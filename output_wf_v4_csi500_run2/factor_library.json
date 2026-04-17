@@ -1,0 +1,717 @@
+[
+  {
+    "id": "W4_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    eps = 1e-6\n    # 代数恒等式: max(o,c)+min(o,c) = open+close\n    # 净卖压 = (high+low - open - close) / (high - low + eps)\n    hl_range = (high - low) + eps\n    net_sell = (high + low - open - close) / hl_range  # [-1, 1]\n    net_sell_5d = net_sell.rolling(window=5, min_periods=3).mean()\n    factor = net_sell_5d.rank(axis=1, pct=True)\n    return factor",
+    "expression": "cs_rank(ts_mean(div(sub(add(high, low), add(open, close)), add(sub(high, low), 1e-6)), 5))",
+    "hypothesis": {
+      "id": "H3",
+      "name": "上影线卖压微结构因子",
+      "category": "microstructure",
+      "time_horizon": "short(1-5d)",
+      "description": "利用日内K线形态提取微观结构信息：上影线比例 = (最高价 - max(开盘,收盘)) / (最高价 - 最低价 + ε)，衡量日内高点被打压回落的程度。对上影线比例取5日滚动均值后做截面排名，高上影线意味着盘中多次冲高均遭空方打压（在涨停板制度下，摸板回落尤为显著），短期空头力量强，预期次1-3日承压下跌。下影线比例 = (min(开盘,收盘) - 最低价) / (最高价 - 最低价 + ε) 反映买方承接力度，与上影线之差作为净卖压信号。",
+      "key_operators": [
+        "sub",
+        "div",
+        "ts_mean",
+        "cs_rank",
+        "add",
+        "clip",
+        "if_else",
+        "gt"
+      ],
+      "fields_used": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "expected_mechanism": "A股涨跌停板制度使得影线形态极具信息含量：上影线越长说明资金在高位分歧越大、获利盘越急于出逃；T+1制度下次日无法当日平仓，高位套牢盘集中出逃压力延续至次日"
+    },
+    "train_ic": 0.006053105999652189
+  },
+  {
+    "id": "W4_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    eps = 1e-6\n\n    # ── 核心信号：净影线压力 ─────────────────────────────────────────\n    # 数学推导：upper_shadow - lower_shadow\n    #   = (H - max(O,C)) / range - (min(O,C) - L) / range\n    #   = (H + L - O - C) / range   [因为 max(O,C)+min(O,C)=O+C 恒成立]\n    # 正值 → 上影线主导 → 日内卖压强\n    # 负值 → 下影线主导 → 日内买盘承接强\n    hl_range = (high - low).clip(lower=eps)          # 防止高低价相等\n    net_shadow = (high + low - open - close) / hl_range\n\n    # ── 成交额加权：近期相对活跃度 ──────────────────────────────────\n    # 5日 vs 20日成交额均值之比，clip至 [0.5, 2.0] 防止极端值\n    # 放量时卖压信号置信度提升，缩量时折扣处理\n    amt_5  = amount.rolling(5,  min_periods=3).mean()\n    amt_20 = amount.rolling(20, min_periods=10).mean()\n    amount_ratio = (amt_5 / amt_20.replace(0, np.nan)).clip(0.5, 2.0)\n\n    # ── 量价融合信号 ─────────────────────────────────────────────────\n    weighted_signal = net_shadow * amount_ratio\n\n    # ── 5日均值平滑（对应T+1制度下1-5日持续承压窗口）────────────────\n    smoothed = weighted_signal.rolling(5, min_periods=3).mean()\n\n    # ── 截面百分比排名 ────────────────────────────────────────────────\n    # 高排名 → 净卖压强且放量 → 预期短期承压下跌\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(mul(div(sub(add(high,low), add(open,close)), add(sub(high,low), 1e-6)), clip(div(ts_mean(amount,5), ts_mean(amount,20)), 0.5, 2.0)), 5))",
+    "hypothesis": {
+      "name": "净影线压力-成交量确认因子",
+      "category": "量价微观结构",
+      "time_horizon": "短期 (1-5日)",
+      "description": "以日内K线净影线压力为核心信号，辅以相对成交额验证其可靠性。净影线压力 = (H+L-O-C)/(H-L+ε)：正值表示上影线主导（日内高点被空头打压回落，卖方强势），负值表示下影线主导（低位获买方承接，多方强势）。将该信号乘以5日/20日成交额比值：放量背景下的卖压信号更具预测力（主力借量出货），缩量时折扣处理。对5日均值做截面排名，高分个股预期短期承压下跌。",
+      "expected_mechanism": "上影线反映日内多次冲高遭空方打压（A股涨停板制度下摸板回落尤为典型），下影线反映低位获承接。净卖压信号（上影线-下影线）在相对放量背景下更可信：成交量放大说明主力参与、博弈激烈，价格被压制的信号具有真实抛压含义，而非流动性不足导致的价格偏移。T+1制度使受压个股次日无法即时平仓解套，承压效应延续，5日平滑恰好捕捉这一持续窗口。",
+      "key_operators": [
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "ts_mean",
+        "cs_rank",
+        "clip"
+      ]
+    },
+    "train_ic": 0.006747316902711138
+  },
+  {
+    "id": "W5_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    eps = 1e-6\n\n    # 净影线压力（日频）：正=上影主导（卖压），负=下影主导（买盘）\n    hl_range = (high - low).clip(lower=eps)\n    net_shadow = (high + low - open - close) / hl_range\n\n    # 时序z-score：捕捉个股相对自身历史的异常卖压强度，而非绝对水平\n    roll20 = net_shadow.rolling(20, min_periods=10)\n    net_shadow_z = (net_shadow - roll20.mean()) / (roll20.std() + eps)\n\n    # 成交额比值：放量验证信号，缩量折扣\n    amt_5  = amount.rolling(5,  min_periods=3).mean()\n    amt_20 = amount.rolling(20, min_periods=10).mean()\n    amount_ratio = (amt_5 / amt_20.replace(0, np.nan)).clip(0.5, 2.0)\n\n    # 量价融合：近期卖压异常 × 成交额放量倍数\n    weighted_signal = net_shadow_z * amount_ratio\n\n    # 截面百分比排名：高分=异常上影压力+放量，预期短期承压\n    factor = weighted_signal.rank(axis=1, pct=True)\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "净影线压力-成交量确认因子",
+      "category": "量价微观结构",
+      "time_horizon": "短期 (1-5日)",
+      "description": "以日内K线净影线压力为核心信号，辅以相对成交额验证其可靠性。净影线压力 = (H+L-O-C)/(H-L+ε)：正值表示上影线主导（日内高点被空头打压回落，卖方强势），负值表示下影线主导（低位获买方承接，多方强势）。将该信号乘以5日/20日成交额比值：放量背景下的卖压信号更具预测力（主力借量出货），缩量时折扣处理。对5日均值做截面排名，高分个股预期短期承压下跌。",
+      "expected_mechanism": "上影线反映日内多次冲高遭空方打压（A股涨停板制度下摸板回落尤为典型），下影线反映低位获承接。净卖压信号（上影线-下影线）在相对放量背景下更可信：成交量放大说明主力参与、博弈激烈，价格被压制的信号具有真实抛压含义，而非流动性不足导致的价格偏移。T+1制度使受压个股次日无法即时平仓解套，承压效应延续，5日平滑恰好捕捉这一持续窗口。",
+      "key_operators": [
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "ts_mean",
+        "cs_rank",
+        "clip"
+      ]
+    },
+    "train_ic": 0.00891267283637557
+  },
+  {
+    "id": "W5_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-6\n\n    # ── 核心净影线压力信号（继承父代A）──\n    # 正值 = 上影线主导（日内高点被空头打压回落，卖方强势，短期承压）\n    # 负值 = 下影线主导（低位获多方承接，买方强势，短期看涨）\n    wick_pressure = (high + low - open - close) / (high - low + epsilon)\n\n    # ── 多尺度EMA平滑（将父代B的多周期思路移植至影线信号）──\n    # 5日EMA：对近期影线形态敏感，快速响应出货启动\n    wp_short = wick_pressure.ewm(span=5, min_periods=3, adjust=False).mean()\n    # 20日EMA：刻画持续性影线压力趋势，过滤单日异常K线噪声\n    wp_medium = wick_pressure.ewm(span=20, min_periods=10, adjust=False).mean()\n\n    # 2:1加权融合：近期信号赋予更高权重，中期信号提供趋势背书\n    wp_combined = 2.0 * wp_short + wp_medium\n\n    # ── 时间序列Z-score标准化（20日滚动窗口）──\n    wp_mean = wp_combined.rolling(window=20, min_periods=10).mean()\n    wp_std  = wp_combined.rolling(window=20, min_periods=10).std()\n    wp_zscore = (wp_combined - wp_mean) / (wp_std + epsilon)\n\n    # ── 成交额量能确认（两个父代均验证有效，完整保留）──\n    # 近5日均量 / 近20日均量：衡量近期资金活跃程度\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    )\n    # 截断至[0.5, 2.0]：避免极端放量/缩量带来过度权重\n    amount_ratio = amount_ratio.clip(lower=0.5, upper=2.0)\n\n    # ── 组合信号：多尺度影线压力 × 量能确认 ──\n    signal = wp_zscore * amount_ratio\n\n    # ── 截面排名（百分位，高分=上影线压力强+放量，预期短期承压下跌）──\n    result = signal.rank(axis=1, pct=True)\n\n    return result",
+    "expression": "cs_rank(mul(ts_zscore(add(mul(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),5),2.0),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010939425562006461
+  },
+  {
+    "id": "W5_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # 净影线压力：(H+L-O-C)/(H-L)，safe div防零\n    hl = (high - low).replace(0, np.nan)\n    net_shadow = (high + low - open - close) / hl\n\n    # 截面排名：消除价格区间异质性，每日归一化至[0,1]\n    cs_shadow = net_shadow.rank(axis=1, pct=True)\n\n    # 量能比值的20日时序排名：捕捉相对量能位置，无压缩失真\n    amt5 = amount.rolling(5, min_periods=3).mean()\n    amt20 = amount.rolling(20, min_periods=10).mean().replace(0, np.nan)\n    amt_ratio = amt5 / amt20\n    ts_amt = amt_ratio.rolling(20, min_periods=10).rank(pct=True)\n\n    # 量价融合：已归一化的影线压力 × 量能分位\n    signal = cs_shadow * ts_amt\n\n    # 5日均值平滑后截面排名\n    smoothed = signal.rolling(5, min_periods=3).mean()\n    return smoothed.rank(axis=1, pct=True)",
+    "expression": "cs_rank(ts_mean(mul(cs_rank(div(sub(add(high,low),add(open,close)),sub(high,low))),ts_rank(div(ts_mean(amount,5),ts_mean(amount,20)),20)),5))",
+    "hypothesis": {
+      "name": "净影线压力-成交量确认因子",
+      "category": "量价微观结构",
+      "time_horizon": "短期 (1-5日)",
+      "description": "以日内K线净影线压力为核心信号，辅以相对成交额验证其可靠性。净影线压力 = (H+L-O-C)/(H-L+ε)：正值表示上影线主导（日内高点被空头打压回落，卖方强势），负值表示下影线主导（低位获买方承接，多方强势）。将该信号乘以5日/20日成交额比值：放量背景下的卖压信号更具预测力（主力借量出货），缩量时折扣处理。对5日均值做截面排名，高分个股预期短期承压下跌。",
+      "expected_mechanism": "上影线反映日内多次冲高遭空方打压（A股涨停板制度下摸板回落尤为典型），下影线反映低位获承接。净卖压信号（上影线-下影线）在相对放量背景下更可信：成交量放大说明主力参与、博弈激烈，价格被压制的信号具有真实抛压含义，而非流动性不足导致的价格偏移。T+1制度使受压个股次日无法即时平仓解套，承压效应延续，5日平滑恰好捕捉这一持续窗口。",
+      "key_operators": [
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "ts_mean",
+        "cs_rank",
+        "clip"
+      ]
+    },
+    "train_ic": 0.006653841195237506
+  },
+  {
+    "id": "W6_LIB_W5_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    eps = 1e-6\n\n    # 净影线压力（日频）：正=上影主导（卖压），负=下影主导（买盘）\n    hl_range = (high - low).clip(lower=eps)\n    net_shadow = (high + low - open - close) / hl_range\n\n    # 时序z-score：捕捉个股相对自身历史的异常卖压强度，而非绝对水平\n    roll20 = net_shadow.rolling(20, min_periods=10)\n    net_shadow_z = (net_shadow - roll20.mean()) / (roll20.std() + eps)\n\n    # 成交额比值：放量验证信号，缩量折扣\n    amt_5  = amount.rolling(5,  min_periods=3).mean()\n    amt_20 = amount.rolling(20, min_periods=10).mean()\n    amount_ratio = (amt_5 / amt_20.replace(0, np.nan)).clip(0.5, 2.0)\n\n    # 量价融合：近期卖压异常 × 成交额放量倍数\n    weighted_signal = net_shadow_z * amount_ratio\n\n    # 截面百分比排名：高分=异常上影压力+放量，预期短期承压\n    factor = weighted_signal.rank(axis=1, pct=True)\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "净影线压力-成交量确认因子",
+      "category": "量价微观结构",
+      "time_horizon": "短期 (1-5日)",
+      "description": "以日内K线净影线压力为核心信号，辅以相对成交额验证其可靠性。净影线压力 = (H+L-O-C)/(H-L+ε)：正值表示上影线主导（日内高点被空头打压回落，卖方强势），负值表示下影线主导（低位获买方承接，多方强势）。将该信号乘以5日/20日成交额比值：放量背景下的卖压信号更具预测力（主力借量出货），缩量时折扣处理。对5日均值做截面排名，高分个股预期短期承压下跌。",
+      "expected_mechanism": "上影线反映日内多次冲高遭空方打压（A股涨停板制度下摸板回落尤为典型），下影线反映低位获承接。净卖压信号（上影线-下影线）在相对放量背景下更可信：成交量放大说明主力参与、博弈激烈，价格被压制的信号具有真实抛压含义，而非流动性不足导致的价格偏移。T+1制度使受压个股次日无法即时平仓解套，承压效应延续，5日平滑恰好捕捉这一持续窗口。",
+      "key_operators": [
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "ts_mean",
+        "cs_rank",
+        "clip"
+      ]
+    },
+    "train_ic": 0.00891267283637557
+  },
+  {
+    "id": "W6_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    epsilon = 1e-6\n\n    # 净影线信号：正=上影线主导(空头打压), 负=下影线主导(多头承接)\n    wick = (high + low - open - close) / (high - low + epsilon)\n\n    # MACD式影线动量：EMA5 - EMA20\n    # 捕捉「近期压力是否正在偏离中期趋势」，而非两者的加权平均水平\n    wp_short  = wick.ewm(span=5,  min_periods=3,  adjust=False).mean()\n    wp_medium = wick.ewm(span=20, min_periods=10, adjust=False).mean()\n    wp_momentum = wp_short - wp_medium  # 动量：>0 表示空头压力加速积累\n\n    # 时序 Z-score 标准化（20日滚动窗口）\n    # 动量信号均值接近0、分布稳定，zscore区分力更强\n    roll = wp_momentum.rolling(window=20, min_periods=10)\n    wp_z = (wp_momentum - roll.mean()) / (roll.std() + epsilon)\n\n    # 成交额量能确认：5日均量 / 20日均量，截断异常\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    ).clip(lower=0.5, upper=2.0)\n\n    # 组合：影线压力动量 × 量能确认，截面百分位排名\n    signal = wp_z * amount_ratio\n    return signal.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(ts_zscore(sub(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),0.000001)),5),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),0.000001)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.012043360600573115
+  },
+  {
+    "id": "W6_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── Step 1: 净影线原始值 ──\n    # 正值=上影线主导(压力/分发), 负值=下影线主导(承接/支撑)\n    epsilon = 1e-8\n    hl_range = (high - low).clip(lower=epsilon)\n    net_shadow = (high + low - open - close) / hl_range  # 值域约 [-1, 1]\n\n    # ── Step 2: 多尺度 EMA 平滑 ──\n    ema5  = net_shadow.ewm(span=5,  min_periods=3,  adjust=False).mean()\n    ema20 = net_shadow.ewm(span=20, min_periods=10, adjust=False).mean()\n\n    # 2:1 加权融合: 近期信号权重2/3, 背景趋势权重1/3\n    multi_scale = (2.0 * ema5 + ema20) / 3.0\n\n    # ── Step 3: 成交额量能确认比 ──\n    # 放量(ratio→2)放大压力信号; 缩量(ratio→0.5)折减信号\n    amt_ma5  = amount.rolling(window=5,  min_periods=3).mean()\n    amt_ma20 = amount.rolling(window=20, min_periods=10).mean()\n    amount_ratio = (amt_ma5 / amt_ma20.where(amt_ma20 > 0, other=np.nan)).clip(0.5, 2.0)\n    amount_ratio = amount_ratio.fillna(1.0)  # 无法计算时视为中性\n\n    # ── Step 4: 信号合成 ──\n    signal = multi_scale * amount_ratio\n\n    # ── Step 5: 20日滚动 z-score 归一化 ──\n    roll = signal.rolling(window=20, min_periods=10)\n    zscore = (signal - roll.mean()) / (roll.std() + epsilon)\n\n    # ── Step 6: 截面百分位排序 ──\n    factor = zscore.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_zscore(mul(div(add(mul(2, ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),5)), ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),20)),3), clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2)),20))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.009565880421433163
+  },
+  {
+    "id": "W6_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-8\n\n    # Step 1: 净影线信号\n    # 净影线 = (H+L-O-C) / (H-L+ε)\n    # 正值: 上影线主导 (日内高点被压制, 卖压强)\n    # 负值: 下影线主导 (低位获承接, 买盘强)\n    hl_range = (high - low).clip(lower=epsilon)  # 防止高低相等时除零\n    net_shadow = (high + low - open - close) / hl_range\n\n    # Step 2: 双EMA融合 (2:1加权, 近期优先)\n    # 5日EMA捕捉近期压力变化 (权重2/3)\n    # 20日EMA刻画持续性趋势 (权重1/3)\n    ema5 = net_shadow.ewm(span=5, adjust=False).mean()\n    ema20 = net_shadow.ewm(span=20, adjust=False).mean()\n    ema_combined = (2.0 * ema5 + ema20) / 3.0\n\n    # Step 3: 20日时序Z-score标准化\n    # 消除不同时期净影线绝对水平的量纲差异, 转化为相对强弱\n    roll_mean = ema_combined.rolling(window=20, min_periods=10).mean()\n    roll_std = ema_combined.rolling(window=20, min_periods=10).std()\n    zscore_signal = (ema_combined - roll_mean) / (roll_std + epsilon)\n\n    # Step 4: 成交额确认比值 (信号置信度放大器)\n    # 5日均额/20日均额: >1放量强化信号, <1缩量衰减信号\n    # 限幅[0.5, 2]防止极端值失真\n    amount_ratio = (\n        amount.rolling(window=5, min_periods=3).mean()\n        / amount.rolling(window=20, min_periods=10).mean()\n    ).clip(lower=0.5, upper=2.0)\n\n    # Step 5: 信号合成\n    # 标准化净影线压力 × 成交额置信度\n    combined = zscore_signal * amount_ratio\n\n    # Step 6: 截面百分比排名\n    factor = combined.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(div(add(mul(2,ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),5)),ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),20)),3),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2)))",
+    "hypothesis": {
+      "name": "MultiScale_NetShadow_VolConfirmed",
+      "category": "量价技术因子",
+      "time_horizon": "短中期（5~20日）",
+      "description": "以日内净影线方向为核心信号，净影线=(H+L-O-C)/(H-L+ε)，正值代表上影线主导（日内高点被打压，卖压强），负值代表下影线主导（低位获承接，买盘强）。通过2:1加权双EMA（5日权重2/3、20日权重1/3）融合近期动量与趋势持续性，再经20日时序z-score标准化消除截面量纲差异，最后以5日/20日成交额比值（限幅至[0.5,2]）作为信号置信度放大器：成交额放量时强化信号，缩量时适度衰减，最终截面排名输出。",
+      "expected_mechanism": "上影线主导（净影线>0）意味着日内多方攻击高位但被抛压打回，净影线均值持续为正且成交额放大说明高位分歧加剧，预示短期回调；反之下影线主导（净影线<0）配合成交额确认，表明低位承接意愿强，预示反弹。A股T+1制度使日内高卖低买无法完成，次日净影线方向对隔夜持仓者具有更强的预测意义。双EMA加权能捕捉近期趋势加速与中期方向一致性的共振。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "cs_rank",
+        "ts_mean",
+        "div",
+        "mul",
+        "add",
+        "sub",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010940063807442335
+  },
+  {
+    "id": "W6_LIB_W5_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-6\n\n    # ── 核心净影线压力信号（继承父代A）──\n    # 正值 = 上影线主导（日内高点被空头打压回落，卖方强势，短期承压）\n    # 负值 = 下影线主导（低位获多方承接，买方强势，短期看涨）\n    wick_pressure = (high + low - open - close) / (high - low + epsilon)\n\n    # ── 多尺度EMA平滑（将父代B的多周期思路移植至影线信号）──\n    # 5日EMA：对近期影线形态敏感，快速响应出货启动\n    wp_short = wick_pressure.ewm(span=5, min_periods=3, adjust=False).mean()\n    # 20日EMA：刻画持续性影线压力趋势，过滤单日异常K线噪声\n    wp_medium = wick_pressure.ewm(span=20, min_periods=10, adjust=False).mean()\n\n    # 2:1加权融合：近期信号赋予更高权重，中期信号提供趋势背书\n    wp_combined = 2.0 * wp_short + wp_medium\n\n    # ── 时间序列Z-score标准化（20日滚动窗口）──\n    wp_mean = wp_combined.rolling(window=20, min_periods=10).mean()\n    wp_std  = wp_combined.rolling(window=20, min_periods=10).std()\n    wp_zscore = (wp_combined - wp_mean) / (wp_std + epsilon)\n\n    # ── 成交额量能确认（两个父代均验证有效，完整保留）──\n    # 近5日均量 / 近20日均量：衡量近期资金活跃程度\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    )\n    # 截断至[0.5, 2.0]：避免极端放量/缩量带来过度权重\n    amount_ratio = amount_ratio.clip(lower=0.5, upper=2.0)\n\n    # ── 组合信号：多尺度影线压力 × 量能确认 ──\n    signal = wp_zscore * amount_ratio\n\n    # ── 截面排名（百分位，高分=上影线压力强+放量，预期短期承压下跌）──\n    result = signal.rank(axis=1, pct=True)\n\n    return result",
+    "expression": "cs_rank(mul(ts_zscore(add(mul(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),5),2.0),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010939425562006461
+  },
+  {
+    "id": "W6_LIB_W5_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # 净影线压力：(H+L-O-C)/(H-L)，safe div防零\n    hl = (high - low).replace(0, np.nan)\n    net_shadow = (high + low - open - close) / hl\n\n    # 截面排名：消除价格区间异质性，每日归一化至[0,1]\n    cs_shadow = net_shadow.rank(axis=1, pct=True)\n\n    # 量能比值的20日时序排名：捕捉相对量能位置，无压缩失真\n    amt5 = amount.rolling(5, min_periods=3).mean()\n    amt20 = amount.rolling(20, min_periods=10).mean().replace(0, np.nan)\n    amt_ratio = amt5 / amt20\n    ts_amt = amt_ratio.rolling(20, min_periods=10).rank(pct=True)\n\n    # 量价融合：已归一化的影线压力 × 量能分位\n    signal = cs_shadow * ts_amt\n\n    # 5日均值平滑后截面排名\n    smoothed = signal.rolling(5, min_periods=3).mean()\n    return smoothed.rank(axis=1, pct=True)",
+    "expression": "cs_rank(ts_mean(mul(cs_rank(div(sub(add(high,low),add(open,close)),sub(high,low))),ts_rank(div(ts_mean(amount,5),ts_mean(amount,20)),20)),5))",
+    "hypothesis": {
+      "name": "净影线压力-成交量确认因子",
+      "category": "量价微观结构",
+      "time_horizon": "短期 (1-5日)",
+      "description": "以日内K线净影线压力为核心信号，辅以相对成交额验证其可靠性。净影线压力 = (H+L-O-C)/(H-L+ε)：正值表示上影线主导（日内高点被空头打压回落，卖方强势），负值表示下影线主导（低位获买方承接，多方强势）。将该信号乘以5日/20日成交额比值：放量背景下的卖压信号更具预测力（主力借量出货），缩量时折扣处理。对5日均值做截面排名，高分个股预期短期承压下跌。",
+      "expected_mechanism": "上影线反映日内多次冲高遭空方打压（A股涨停板制度下摸板回落尤为典型），下影线反映低位获承接。净卖压信号（上影线-下影线）在相对放量背景下更可信：成交量放大说明主力参与、博弈激烈，价格被压制的信号具有真实抛压含义，而非流动性不足导致的价格偏移。T+1制度使受压个股次日无法即时平仓解套，承压效应延续，5日平滑恰好捕捉这一持续窗口。",
+      "key_operators": [
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "ts_mean",
+        "cs_rank",
+        "clip"
+      ]
+    },
+    "train_ic": 0.006653841195237506
+  },
+  {
+    "id": "W7_LIB_W5_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    eps = 1e-6\n\n    # 净影线压力（日频）：正=上影主导（卖压），负=下影主导（买盘）\n    hl_range = (high - low).clip(lower=eps)\n    net_shadow = (high + low - open - close) / hl_range\n\n    # 时序z-score：捕捉个股相对自身历史的异常卖压强度，而非绝对水平\n    roll20 = net_shadow.rolling(20, min_periods=10)\n    net_shadow_z = (net_shadow - roll20.mean()) / (roll20.std() + eps)\n\n    # 成交额比值：放量验证信号，缩量折扣\n    amt_5  = amount.rolling(5,  min_periods=3).mean()\n    amt_20 = amount.rolling(20, min_periods=10).mean()\n    amount_ratio = (amt_5 / amt_20.replace(0, np.nan)).clip(0.5, 2.0)\n\n    # 量价融合：近期卖压异常 × 成交额放量倍数\n    weighted_signal = net_shadow_z * amount_ratio\n\n    # 截面百分比排名：高分=异常上影压力+放量，预期短期承压\n    factor = weighted_signal.rank(axis=1, pct=True)\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "净影线压力-成交量确认因子",
+      "category": "量价微观结构",
+      "time_horizon": "短期 (1-5日)",
+      "description": "以日内K线净影线压力为核心信号，辅以相对成交额验证其可靠性。净影线压力 = (H+L-O-C)/(H-L+ε)：正值表示上影线主导（日内高点被空头打压回落，卖方强势），负值表示下影线主导（低位获买方承接，多方强势）。将该信号乘以5日/20日成交额比值：放量背景下的卖压信号更具预测力（主力借量出货），缩量时折扣处理。对5日均值做截面排名，高分个股预期短期承压下跌。",
+      "expected_mechanism": "上影线反映日内多次冲高遭空方打压（A股涨停板制度下摸板回落尤为典型），下影线反映低位获承接。净卖压信号（上影线-下影线）在相对放量背景下更可信：成交量放大说明主力参与、博弈激烈，价格被压制的信号具有真实抛压含义，而非流动性不足导致的价格偏移。T+1制度使受压个股次日无法即时平仓解套，承压效应延续，5日平滑恰好捕捉这一持续窗口。",
+      "key_operators": [
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "ts_mean",
+        "cs_rank",
+        "clip"
+      ]
+    },
+    "train_ic": 0.00891267283637557
+  },
+  {
+    "id": "W7_LIB_W6_LIB_W5_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    eps = 1e-6\n\n    # 净影线压力（日频）：正=上影主导（卖压），负=下影主导（买盘）\n    hl_range = (high - low).clip(lower=eps)\n    net_shadow = (high + low - open - close) / hl_range\n\n    # 时序z-score：捕捉个股相对自身历史的异常卖压强度，而非绝对水平\n    roll20 = net_shadow.rolling(20, min_periods=10)\n    net_shadow_z = (net_shadow - roll20.mean()) / (roll20.std() + eps)\n\n    # 成交额比值：放量验证信号，缩量折扣\n    amt_5  = amount.rolling(5,  min_periods=3).mean()\n    amt_20 = amount.rolling(20, min_periods=10).mean()\n    amount_ratio = (amt_5 / amt_20.replace(0, np.nan)).clip(0.5, 2.0)\n\n    # 量价融合：近期卖压异常 × 成交额放量倍数\n    weighted_signal = net_shadow_z * amount_ratio\n\n    # 截面百分比排名：高分=异常上影压力+放量，预期短期承压\n    factor = weighted_signal.rank(axis=1, pct=True)\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "净影线压力-成交量确认因子",
+      "category": "量价微观结构",
+      "time_horizon": "短期 (1-5日)",
+      "description": "以日内K线净影线压力为核心信号，辅以相对成交额验证其可靠性。净影线压力 = (H+L-O-C)/(H-L+ε)：正值表示上影线主导（日内高点被空头打压回落，卖方强势），负值表示下影线主导（低位获买方承接，多方强势）。将该信号乘以5日/20日成交额比值：放量背景下的卖压信号更具预测力（主力借量出货），缩量时折扣处理。对5日均值做截面排名，高分个股预期短期承压下跌。",
+      "expected_mechanism": "上影线反映日内多次冲高遭空方打压（A股涨停板制度下摸板回落尤为典型），下影线反映低位获承接。净卖压信号（上影线-下影线）在相对放量背景下更可信：成交量放大说明主力参与、博弈激烈，价格被压制的信号具有真实抛压含义，而非流动性不足导致的价格偏移。T+1制度使受压个股次日无法即时平仓解套，承压效应延续，5日平滑恰好捕捉这一持续窗口。",
+      "key_operators": [
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "ts_mean",
+        "cs_rank",
+        "clip"
+      ]
+    },
+    "train_ic": 0.00891267283637557
+  },
+  {
+    "id": "W7_LIB_W6_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    epsilon = 1e-6\n\n    # 净影线信号：正=上影线主导(空头打压), 负=下影线主导(多头承接)\n    wick = (high + low - open - close) / (high - low + epsilon)\n\n    # MACD式影线动量：EMA5 - EMA20\n    # 捕捉「近期压力是否正在偏离中期趋势」，而非两者的加权平均水平\n    wp_short  = wick.ewm(span=5,  min_periods=3,  adjust=False).mean()\n    wp_medium = wick.ewm(span=20, min_periods=10, adjust=False).mean()\n    wp_momentum = wp_short - wp_medium  # 动量：>0 表示空头压力加速积累\n\n    # 时序 Z-score 标准化（20日滚动窗口）\n    # 动量信号均值接近0、分布稳定，zscore区分力更强\n    roll = wp_momentum.rolling(window=20, min_periods=10)\n    wp_z = (wp_momentum - roll.mean()) / (roll.std() + epsilon)\n\n    # 成交额量能确认：5日均量 / 20日均量，截断异常\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    ).clip(lower=0.5, upper=2.0)\n\n    # 组合：影线压力动量 × 量能确认，截面百分位排名\n    signal = wp_z * amount_ratio\n    return signal.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(ts_zscore(sub(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),0.000001)),5),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),0.000001)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.012043360600573115
+  },
+  {
+    "id": "W7_LIB_W6_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── Step 1: 净影线原始值 ──\n    # 正值=上影线主导(压力/分发), 负值=下影线主导(承接/支撑)\n    epsilon = 1e-8\n    hl_range = (high - low).clip(lower=epsilon)\n    net_shadow = (high + low - open - close) / hl_range  # 值域约 [-1, 1]\n\n    # ── Step 2: 多尺度 EMA 平滑 ──\n    ema5  = net_shadow.ewm(span=5,  min_periods=3,  adjust=False).mean()\n    ema20 = net_shadow.ewm(span=20, min_periods=10, adjust=False).mean()\n\n    # 2:1 加权融合: 近期信号权重2/3, 背景趋势权重1/3\n    multi_scale = (2.0 * ema5 + ema20) / 3.0\n\n    # ── Step 3: 成交额量能确认比 ──\n    # 放量(ratio→2)放大压力信号; 缩量(ratio→0.5)折减信号\n    amt_ma5  = amount.rolling(window=5,  min_periods=3).mean()\n    amt_ma20 = amount.rolling(window=20, min_periods=10).mean()\n    amount_ratio = (amt_ma5 / amt_ma20.where(amt_ma20 > 0, other=np.nan)).clip(0.5, 2.0)\n    amount_ratio = amount_ratio.fillna(1.0)  # 无法计算时视为中性\n\n    # ── Step 4: 信号合成 ──\n    signal = multi_scale * amount_ratio\n\n    # ── Step 5: 20日滚动 z-score 归一化 ──\n    roll = signal.rolling(window=20, min_periods=10)\n    zscore = (signal - roll.mean()) / (roll.std() + epsilon)\n\n    # ── Step 6: 截面百分位排序 ──\n    factor = zscore.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_zscore(mul(div(add(mul(2, ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),5)), ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),20)),3), clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2)),20))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.009565880421433163
+  },
+  {
+    "id": "W7_LIB_W6_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-8\n\n    # Step 1: 净影线信号\n    # 净影线 = (H+L-O-C) / (H-L+ε)\n    # 正值: 上影线主导 (日内高点被压制, 卖压强)\n    # 负值: 下影线主导 (低位获承接, 买盘强)\n    hl_range = (high - low).clip(lower=epsilon)  # 防止高低相等时除零\n    net_shadow = (high + low - open - close) / hl_range\n\n    # Step 2: 双EMA融合 (2:1加权, 近期优先)\n    # 5日EMA捕捉近期压力变化 (权重2/3)\n    # 20日EMA刻画持续性趋势 (权重1/3)\n    ema5 = net_shadow.ewm(span=5, adjust=False).mean()\n    ema20 = net_shadow.ewm(span=20, adjust=False).mean()\n    ema_combined = (2.0 * ema5 + ema20) / 3.0\n\n    # Step 3: 20日时序Z-score标准化\n    # 消除不同时期净影线绝对水平的量纲差异, 转化为相对强弱\n    roll_mean = ema_combined.rolling(window=20, min_periods=10).mean()\n    roll_std = ema_combined.rolling(window=20, min_periods=10).std()\n    zscore_signal = (ema_combined - roll_mean) / (roll_std + epsilon)\n\n    # Step 4: 成交额确认比值 (信号置信度放大器)\n    # 5日均额/20日均额: >1放量强化信号, <1缩量衰减信号\n    # 限幅[0.5, 2]防止极端值失真\n    amount_ratio = (\n        amount.rolling(window=5, min_periods=3).mean()\n        / amount.rolling(window=20, min_periods=10).mean()\n    ).clip(lower=0.5, upper=2.0)\n\n    # Step 5: 信号合成\n    # 标准化净影线压力 × 成交额置信度\n    combined = zscore_signal * amount_ratio\n\n    # Step 6: 截面百分比排名\n    factor = combined.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(div(add(mul(2,ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),5)),ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),20)),3),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2)))",
+    "hypothesis": {
+      "name": "MultiScale_NetShadow_VolConfirmed",
+      "category": "量价技术因子",
+      "time_horizon": "短中期（5~20日）",
+      "description": "以日内净影线方向为核心信号，净影线=(H+L-O-C)/(H-L+ε)，正值代表上影线主导（日内高点被打压，卖压强），负值代表下影线主导（低位获承接，买盘强）。通过2:1加权双EMA（5日权重2/3、20日权重1/3）融合近期动量与趋势持续性，再经20日时序z-score标准化消除截面量纲差异，最后以5日/20日成交额比值（限幅至[0.5,2]）作为信号置信度放大器：成交额放量时强化信号，缩量时适度衰减，最终截面排名输出。",
+      "expected_mechanism": "上影线主导（净影线>0）意味着日内多方攻击高位但被抛压打回，净影线均值持续为正且成交额放大说明高位分歧加剧，预示短期回调；反之下影线主导（净影线<0）配合成交额确认，表明低位承接意愿强，预示反弹。A股T+1制度使日内高卖低买无法完成，次日净影线方向对隔夜持仓者具有更强的预测意义。双EMA加权能捕捉近期趋势加速与中期方向一致性的共振。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "cs_rank",
+        "ts_mean",
+        "div",
+        "mul",
+        "add",
+        "sub",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010940063807442335
+  },
+  {
+    "id": "W7_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    eps = 1e-8\n\n    # ── Step 1: 净影线 (Net Shadow Line) ──\n    # 正值：上影线主导（高位承压）；负值：下影线主导（低位承接）\n    # 使用 A 代的鲁棒分母 clip(lower=1e-8) 防止零除\n    hl_range = (high - low).clip(lower=eps)\n    net_shadow = (high + low - open - close) / hl_range  # shape: [dates × stocks]\n\n    # ── Step 2: 双尺度 EMA 融合 (2:1 加权) ──\n    # EMA5 权重×2：捕捉近期压力变化，灵敏度高\n    # EMA20 权重×1：刻画持续性趋势，稳定性强\n    ema5  = net_shadow.ewm(span=5,  adjust=False).mean()\n    ema20 = net_shadow.ewm(span=20, adjust=False).mean()\n    dual_ema = 2.0 * ema5 + ema20  # 未归一化，保留量级信息供 zscore 使用\n\n    # ── Step 3: 时序 Z-score 标准化 (20日滚动) ──\n    # 消除个股绝对水平差异，聚焦相对偏离程度\n    roll_mean = dual_ema.rolling(window=20, min_periods=10).mean()\n    roll_std  = dual_ema.rolling(window=20, min_periods=10).std().clip(lower=eps)\n    shadow_zscore = (dual_ema - roll_mean) / roll_std\n\n    # ── Step 4: 成交额活跃度质量权重 ──\n    # 5日均量 / 20日均量：比值>1 表示近期活跃（信号更可信），反之缩量（噪声更大）\n    # clip [0.5, 2.0] 防止极端流动性事件扭曲信号\n    amount_5d  = amount.rolling(window=5,  min_periods=3).mean()\n    amount_20d = amount.rolling(window=20, min_periods=10).mean().clip(lower=eps)\n    amount_ratio = (amount_5d / amount_20d).clip(0.5, 2.0)\n\n    # ── Step 5: 信号与质量权重相乘，截面排名输出 ──\n    # B 代结构：先 ts_zscore 标准化，再乘质量权重，层次解耦\n    combined = shadow_zscore * amount_ratio\n\n    # 截面百分位排名：消除日期效应，输出 [0,1] 均匀分布\n    factor = combined.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(add(mul(2.0,ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),5)),ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "MultiScale_NetShadow_VolumeWeighted",
+      "category": "量价结合_蜡烛形态",
+      "time_horizon": "短中期(5-20日)",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）以2:1加权融合，构建多尺度净影线压力指标；经20日时序Z-score标准化后，乘以5日/20日成交额比率作为信号质量权重，最终截面排名输出。净影线=(H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点遭打压，做空压力强），负值代表下影线主导（低位获承接，多方支撑强）。",
+      "expected_mechanism": "A股T+1制度下，主力资金尾盘护盘或砸盘行为显著体现在影线结构中。双EMA融合兼顾信号的及时性(EMA5)与稳定性(EMA20)；成交额比率作为乘性权重，在成交量放大时增强信号置信度，在缩量时抑制噪声，符合A股量价配合的市场微观结构特征。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "cs_rank",
+        "clip",
+        "div",
+        "mul",
+        "add",
+        "sub"
+      ]
+    },
+    "train_ic": 0.010940063807442335
+  },
+  {
+    "id": "W7_LIB_W5_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-6\n\n    # ── 核心净影线压力信号（继承父代A）──\n    # 正值 = 上影线主导（日内高点被空头打压回落，卖方强势，短期承压）\n    # 负值 = 下影线主导（低位获多方承接，买方强势，短期看涨）\n    wick_pressure = (high + low - open - close) / (high - low + epsilon)\n\n    # ── 多尺度EMA平滑（将父代B的多周期思路移植至影线信号）──\n    # 5日EMA：对近期影线形态敏感，快速响应出货启动\n    wp_short = wick_pressure.ewm(span=5, min_periods=3, adjust=False).mean()\n    # 20日EMA：刻画持续性影线压力趋势，过滤单日异常K线噪声\n    wp_medium = wick_pressure.ewm(span=20, min_periods=10, adjust=False).mean()\n\n    # 2:1加权融合：近期信号赋予更高权重，中期信号提供趋势背书\n    wp_combined = 2.0 * wp_short + wp_medium\n\n    # ── 时间序列Z-score标准化（20日滚动窗口）──\n    wp_mean = wp_combined.rolling(window=20, min_periods=10).mean()\n    wp_std  = wp_combined.rolling(window=20, min_periods=10).std()\n    wp_zscore = (wp_combined - wp_mean) / (wp_std + epsilon)\n\n    # ── 成交额量能确认（两个父代均验证有效，完整保留）──\n    # 近5日均量 / 近20日均量：衡量近期资金活跃程度\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    )\n    # 截断至[0.5, 2.0]：避免极端放量/缩量带来过度权重\n    amount_ratio = amount_ratio.clip(lower=0.5, upper=2.0)\n\n    # ── 组合信号：多尺度影线压力 × 量能确认 ──\n    signal = wp_zscore * amount_ratio\n\n    # ── 截面排名（百分位，高分=上影线压力强+放量，预期短期承压下跌）──\n    result = signal.rank(axis=1, pct=True)\n\n    return result",
+    "expression": "cs_rank(mul(ts_zscore(add(mul(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),5),2.0),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010939425562006461
+  },
+  {
+    "id": "W7_LIB_W6_LIB_W5_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-6\n\n    # ── 核心净影线压力信号（继承父代A）──\n    # 正值 = 上影线主导（日内高点被空头打压回落，卖方强势，短期承压）\n    # 负值 = 下影线主导（低位获多方承接，买方强势，短期看涨）\n    wick_pressure = (high + low - open - close) / (high - low + epsilon)\n\n    # ── 多尺度EMA平滑（将父代B的多周期思路移植至影线信号）──\n    # 5日EMA：对近期影线形态敏感，快速响应出货启动\n    wp_short = wick_pressure.ewm(span=5, min_periods=3, adjust=False).mean()\n    # 20日EMA：刻画持续性影线压力趋势，过滤单日异常K线噪声\n    wp_medium = wick_pressure.ewm(span=20, min_periods=10, adjust=False).mean()\n\n    # 2:1加权融合：近期信号赋予更高权重，中期信号提供趋势背书\n    wp_combined = 2.0 * wp_short + wp_medium\n\n    # ── 时间序列Z-score标准化（20日滚动窗口）──\n    wp_mean = wp_combined.rolling(window=20, min_periods=10).mean()\n    wp_std  = wp_combined.rolling(window=20, min_periods=10).std()\n    wp_zscore = (wp_combined - wp_mean) / (wp_std + epsilon)\n\n    # ── 成交额量能确认（两个父代均验证有效，完整保留）──\n    # 近5日均量 / 近20日均量：衡量近期资金活跃程度\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    )\n    # 截断至[0.5, 2.0]：避免极端放量/缩量带来过度权重\n    amount_ratio = amount_ratio.clip(lower=0.5, upper=2.0)\n\n    # ── 组合信号：多尺度影线压力 × 量能确认 ──\n    signal = wp_zscore * amount_ratio\n\n    # ── 截面排名（百分位，高分=上影线压力强+放量，预期短期承压下跌）──\n    result = signal.rank(axis=1, pct=True)\n\n    return result",
+    "expression": "cs_rank(mul(ts_zscore(add(mul(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),5),2.0),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010939425562006461
+  },
+  {
+    "id": "W7_T007",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    eps = 1e-6\n\n    # ① 上影线比率: (H - max(O, C)) / (H - L + eps)\n    # max(open, close): open >= close 时保留 open，否则取 close\n    max_oc = open.where(open >= close, close)\n    hl_range = (high - low).clip(lower=eps)\n    upper_shadow = (high - max_oc) / hl_range\n    # 确保比率非负（浮点精度保护）\n    upper_shadow = upper_shadow.clip(lower=0.0)\n\n    # ② 涨停过滤: close / prev_close >= 1.095 时置 NaN（不贡献滚动均值）\n    prev_close = close.shift(1)\n    # 防止 prev_close 为 0\n    safe_prev = prev_close.replace(0, np.nan)\n    limit_up_mask = (close / safe_prev) >= 1.095\n    upper_shadow_filtered = upper_shadow.where(~limit_up_mask, np.nan)\n\n    # ③ 10日滚动均值平滑（min_periods=5 允许序列初期有效值）\n    smoothed = upper_shadow_filtered.rolling(window=10, min_periods=5).mean()\n\n    # ④ 换手率截面排名二值化确认: 截面分位数 > 60% → 1，否则 0\n    # cs_rank 返回 0~1 的截面百分位\n    turnover_rank = turnover.rank(axis=1, pct=True)\n    high_turnover = (turnover_rank > 0.6).astype(float)\n\n    # ⑤ 二值化确认: 仅高换手时信号有效\n    factor_raw = smoothed * high_turnover\n\n    # ⑥ 截面 z-score 压缩极值\n    cross_mean = factor_raw.mean(axis=1)\n    cross_std = factor_raw.std(axis=1).replace(0, np.nan)\n    factor_z = factor_raw.sub(cross_mean, axis=0).div(cross_std, axis=0)\n    factor_z = factor_z.clip(-3, 3)\n\n    # ⑦ 取反: 高上影线压力 → 预期负收益（做空信号）\n    # 取反后高因子值对应低压力（预期正收益），与多头回测框架对齐\n    return -factor_z",
+    "expression": "cs_zscore(mul(ts_mean(if_else(gt(div(close, ts_delay(close, 1)), 1.095), 0, div(sub(high, max_oc), add(sub(high, low), 1e-6))), 10), gt(cs_rank(turnover), 0.6)))",
+    "hypothesis": {
+      "name": "涨停过滤上影线持续压力因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "单独提取上影线比率 upper_shadow=(H-max(O,C))/(H-L+ε)，剔除涨停日（收盘价/昨收≥1.095）避免方向误判，再以10日RankIC加权平滑，用换手率分位数（非原始比值）作二值化确认：换手率>60分位时信号有效，否则置零。最终对截面排名取z-score压缩极值。",
+      "expected_mechanism": "纯上影线（高点被压回）是日内拒绝高价的明确证据，剔除涨停日后信号方向一致。换手率高分位（异常换手）对应散户追高+主力减仓的典型A股行为模式；二值化确认比线性乘数更稳健，避免换手率连续变量引入噪声。T+1制度下高上影线后次日被困多头的强迫抛压机制仍然有效，但需排除涨停板特殊价格行为的干扰。",
+      "key_operators": [
+        "ts_mean",
+        "ts_zscore",
+        "cs_rank",
+        "div",
+        "sub",
+        "clip",
+        "ts_max",
+        "where",
+        "gt"
+      ]
+    },
+    "train_ic": 0.009101621590695242
+  },
+  {
+    "id": "W8_LIB_W6_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    epsilon = 1e-6\n\n    # 净影线信号：正=上影线主导(空头打压), 负=下影线主导(多头承接)\n    wick = (high + low - open - close) / (high - low + epsilon)\n\n    # MACD式影线动量：EMA5 - EMA20\n    # 捕捉「近期压力是否正在偏离中期趋势」，而非两者的加权平均水平\n    wp_short  = wick.ewm(span=5,  min_periods=3,  adjust=False).mean()\n    wp_medium = wick.ewm(span=20, min_periods=10, adjust=False).mean()\n    wp_momentum = wp_short - wp_medium  # 动量：>0 表示空头压力加速积累\n\n    # 时序 Z-score 标准化（20日滚动窗口）\n    # 动量信号均值接近0、分布稳定，zscore区分力更强\n    roll = wp_momentum.rolling(window=20, min_periods=10)\n    wp_z = (wp_momentum - roll.mean()) / (roll.std() + epsilon)\n\n    # 成交额量能确认：5日均量 / 20日均量，截断异常\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    ).clip(lower=0.5, upper=2.0)\n\n    # 组合：影线压力动量 × 量能确认，截面百分位排名\n    signal = wp_z * amount_ratio\n    return signal.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(ts_zscore(sub(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),0.000001)),5),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),0.000001)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.012043360600573115
+  },
+  {
+    "id": "W8_LIB_W7_LIB_W6_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    epsilon = 1e-6\n\n    # 净影线信号：正=上影线主导(空头打压), 负=下影线主导(多头承接)\n    wick = (high + low - open - close) / (high - low + epsilon)\n\n    # MACD式影线动量：EMA5 - EMA20\n    # 捕捉「近期压力是否正在偏离中期趋势」，而非两者的加权平均水平\n    wp_short  = wick.ewm(span=5,  min_periods=3,  adjust=False).mean()\n    wp_medium = wick.ewm(span=20, min_periods=10, adjust=False).mean()\n    wp_momentum = wp_short - wp_medium  # 动量：>0 表示空头压力加速积累\n\n    # 时序 Z-score 标准化（20日滚动窗口）\n    # 动量信号均值接近0、分布稳定，zscore区分力更强\n    roll = wp_momentum.rolling(window=20, min_periods=10)\n    wp_z = (wp_momentum - roll.mean()) / (roll.std() + epsilon)\n\n    # 成交额量能确认：5日均量 / 20日均量，截断异常\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    ).clip(lower=0.5, upper=2.0)\n\n    # 组合：影线压力动量 × 量能确认，截面百分位排名\n    signal = wp_z * amount_ratio\n    return signal.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(ts_zscore(sub(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),0.000001)),5),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),0.000001)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.012043360600573115
+  },
+  {
+    "id": "W8_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── Step 1: 纯净上影线，涨跌停日（H==L）置零 ──────────────────────\n    hml = (high - low) + 1e-4                          # 分母保护\n    raw_shadow = (high - np.maximum(open, close)) / hml # 上影线比率\n    limit_day  = (high == low)                          # 涨跌停掩码\n    upper_shadow = raw_shadow.where(~limit_day, 0.0)    # 涨跌停日置零\n    upper_shadow = upper_shadow.clip(lower=0, upper=1)  # 剪切至[0,1]\n\n    # ── Step 2: 逐日截面排序，消除量级差异 ────────────────────────────\n    cs_ranked_shadow = upper_shadow.rank(axis=1, pct=True)\n\n    # ── Step 3: 5日滚动均值 → 上影线压力持续性 ────────────────────────\n    pressure = cs_ranked_shadow.rolling(window=5, min_periods=3).mean()\n\n    # ── Step 4: 换手率5日Z-score → 近期量能偏离度 ─────────────────────\n    t_roll_mean = turnover.rolling(window=5, min_periods=3).mean()\n    t_roll_std  = turnover.rolling(window=5, min_periods=3).std() + 1e-8\n    turnover_z  = (turnover - t_roll_mean) / t_roll_std\n\n    # ── Step 5: 量价背离 = 压力持续性 - 换手率Z-score ─────────────────\n    # 放量高上影线 → 差值偏小/负 → 截面排名低 → 强看空\n    # 缩量高上影线 → 差值偏大/正 → 截面排名高 → 信号衰减\n    divergence = pressure - turnover_z\n\n    # ── Step 6: 截面排序，输出均匀分布因子值 ──────────────────────────\n    factor = divergence.rank(axis=1, pct=True)\n    return factor",
+    "expression": "cs_rank(sub(ts_mean(cs_rank(clip(if_else(gt(high,low), div(sub(high,max(open,close)), add(sub(high,low),1e-4)), 0), 0, 1)), 5), ts_zscore(turnover, 5)))",
+    "hypothesis": {
+      "name": "上影线持续压力换手率背离因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（3-7日）",
+      "description": "仅提取上影线压力信号：upper_shadow=(H-max(O,C))/(H-L+1e-4)，剔除涨跌停日（H==L置零）。以5日RankIC加权均值刻画近期压力持续性，再与换手率5日Z-score做差构建背离：放量伴随高上影线（主力借量出货）→强看空；缩量伴随高上影线（无量砸盘，抛压已竭）→信号衰减。最终做截面排序。",
+      "expected_mechanism": "分离上影线后信号方向纯净，避免下影线承接信号对冲。涨跌停日剔除消除价格失真。换手率背离捕捉A股散户追涨模式：主力在散户放量追涨时借助上影线分发，属于量价背离的微结构变体。T+1制度放大次日延续下跌概率。3-7日窗口与5日EMA时滞匹配，减少信号衰减。",
+      "key_operators": [
+        "ts_mean",
+        "ts_zscore",
+        "cs_rank",
+        "div",
+        "sub",
+        "clip",
+        "mul",
+        "where"
+      ]
+    },
+    "train_ic": 0.01221533667195582
+  },
+  {
+    "id": "W8_T007",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    eps = 1e-6\n\n    # ① 上影线比率: (H - max(O, C)) / (H - L + eps)\n    max_oc = open.where(open >= close, close)\n    upper_shadow = (high - max_oc) / (high - low + eps)\n    upper_shadow = upper_shadow.clip(lower=0.0)\n\n    # ② 涨停过滤: 表达式 if_else(limit_up, 0, shadow) → 置0而非NaN\n    #    NaN会被rolling跳过，0才会正确压低10日均值\n    prev_close = close.shift(1)\n    safe_prev = prev_close.replace(0, np.nan)\n    limit_up_mask = (close / safe_prev) >= 1.095\n    upper_shadow_filtered = upper_shadow.where(~limit_up_mask, 0.0)\n\n    # ③ 10日滚动均值平滑（沿时间轴 axis=0）\n    smoothed = upper_shadow_filtered.rolling(window=10, min_periods=5).mean()\n\n    # ④ 换手率截面排名二值化确认\n    turnover_rank = turnover.rank(axis=1, pct=True)\n    high_turnover_mask = turnover_rank > 0.6\n\n    # ⑤ 二值化确认: 用 where 替代乘法，避免 NaN * 0 = NaN 问题\n    #    低换手时强制置0；高换手时保留smoothed（含NaN表示数据不足）\n    factor_raw = smoothed.where(high_turnover_mask, 0.0)\n\n    # ⑥ 截面 z-score 压缩极值\n    cross_mean = factor_raw.mean(axis=1)\n    cross_std = factor_raw.std(axis=1).replace(0, np.nan)\n    factor_z = factor_raw.sub(cross_mean, axis=0).div(cross_std, axis=0)\n    factor_z = factor_z.clip(-3, 3)\n\n    # ⑦ 取反: 高上影线压力 → 预期负收益，与多头框架对齐\n    return -factor_z",
+    "expression": "cs_zscore(mul(ts_mean(if_else(gt(div(close, ts_delay(close, 1)), 1.095), 0, div(sub(high, max_oc), add(sub(high, low), 1e-6))), 10), gt(cs_rank(turnover), 0.6)))",
+    "hypothesis": {
+      "name": "涨停过滤上影线持续压力因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "单独提取上影线比率 upper_shadow=(H-max(O,C))/(H-L+ε)，剔除涨停日（收盘价/昨收≥1.095）避免方向误判，再以10日RankIC加权平滑，用换手率分位数（非原始比值）作二值化确认：换手率>60分位时信号有效，否则置零。最终对截面排名取z-score压缩极值。",
+      "expected_mechanism": "纯上影线（高点被压回）是日内拒绝高价的明确证据，剔除涨停日后信号方向一致。换手率高分位（异常换手）对应散户追高+主力减仓的典型A股行为模式；二值化确认比线性乘数更稳健，避免换手率连续变量引入噪声。T+1制度下高上影线后次日被困多头的强迫抛压机制仍然有效，但需排除涨停板特殊价格行为的干扰。",
+      "key_operators": [
+        "ts_mean",
+        "ts_zscore",
+        "cs_rank",
+        "div",
+        "sub",
+        "clip",
+        "ts_max",
+        "where",
+        "gt"
+      ]
+    },
+    "train_ic": 0.010120155102541956
+  },
+  {
+    "id": "W8_LIB_W7_T007",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    eps = 1e-6\n\n    # ① 上影线比率: (H - max(O, C)) / (H - L + eps)\n    # max(open, close): open >= close 时保留 open，否则取 close\n    max_oc = open.where(open >= close, close)\n    hl_range = (high - low).clip(lower=eps)\n    upper_shadow = (high - max_oc) / hl_range\n    # 确保比率非负（浮点精度保护）\n    upper_shadow = upper_shadow.clip(lower=0.0)\n\n    # ② 涨停过滤: close / prev_close >= 1.095 时置 NaN（不贡献滚动均值）\n    prev_close = close.shift(1)\n    # 防止 prev_close 为 0\n    safe_prev = prev_close.replace(0, np.nan)\n    limit_up_mask = (close / safe_prev) >= 1.095\n    upper_shadow_filtered = upper_shadow.where(~limit_up_mask, np.nan)\n\n    # ③ 10日滚动均值平滑（min_periods=5 允许序列初期有效值）\n    smoothed = upper_shadow_filtered.rolling(window=10, min_periods=5).mean()\n\n    # ④ 换手率截面排名二值化确认: 截面分位数 > 60% → 1，否则 0\n    # cs_rank 返回 0~1 的截面百分位\n    turnover_rank = turnover.rank(axis=1, pct=True)\n    high_turnover = (turnover_rank > 0.6).astype(float)\n\n    # ⑤ 二值化确认: 仅高换手时信号有效\n    factor_raw = smoothed * high_turnover\n\n    # ⑥ 截面 z-score 压缩极值\n    cross_mean = factor_raw.mean(axis=1)\n    cross_std = factor_raw.std(axis=1).replace(0, np.nan)\n    factor_z = factor_raw.sub(cross_mean, axis=0).div(cross_std, axis=0)\n    factor_z = factor_z.clip(-3, 3)\n\n    # ⑦ 取反: 高上影线压力 → 预期负收益（做空信号）\n    # 取反后高因子值对应低压力（预期正收益），与多头回测框架对齐\n    return -factor_z",
+    "expression": "cs_zscore(mul(ts_mean(if_else(gt(div(close, ts_delay(close, 1)), 1.095), 0, div(sub(high, max_oc), add(sub(high, low), 1e-6))), 10), gt(cs_rank(turnover), 0.6)))",
+    "hypothesis": {
+      "name": "涨停过滤上影线持续压力因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "单独提取上影线比率 upper_shadow=(H-max(O,C))/(H-L+ε)，剔除涨停日（收盘价/昨收≥1.095）避免方向误判，再以10日RankIC加权平滑，用换手率分位数（非原始比值）作二值化确认：换手率>60分位时信号有效，否则置零。最终对截面排名取z-score压缩极值。",
+      "expected_mechanism": "纯上影线（高点被压回）是日内拒绝高价的明确证据，剔除涨停日后信号方向一致。换手率高分位（异常换手）对应散户追高+主力减仓的典型A股行为模式；二值化确认比线性乘数更稳健，避免换手率连续变量引入噪声。T+1制度下高上影线后次日被困多头的强迫抛压机制仍然有效，但需排除涨停板特殊价格行为的干扰。",
+      "key_operators": [
+        "ts_mean",
+        "ts_zscore",
+        "cs_rank",
+        "div",
+        "sub",
+        "clip",
+        "ts_max",
+        "where",
+        "gt"
+      ]
+    },
+    "train_ic": 0.009101621590695242
+  },
+  {
+    "id": "W8_T003",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── Component 1: Upper Shadow Pressure Ratio ──\n    # max(open, close) via identity: (a + b + |a - b|) / 2\n    max_oc = (open + close + (close - open).abs()) / 2\n\n    # upper shadow = high - max(open, close), floored at 0\n    upper_shadow = (high - max_oc).clip(lower=0)\n\n    # daily range; replace zero/doji with NaN to avoid inf\n    daily_range = (high - low).where((high - low) > 1e-8, np.nan)\n\n    shadow_ratio = upper_shadow / daily_range          # ∈ [0, 1]\n    shadow_mean  = shadow_ratio.rolling(10).mean()    # 10-day rolling avg\n\n    # ── Component 2: Gap Fill Signal ──\n    prev_close = close.shift(1)\n\n    # overnight gap return: (open - prev_close) / |prev_close|\n    gap_ret = (open - prev_close) / prev_close.abs()\n\n    # intraday return after open: (close - open) / |open|\n    intraday_ret = (close - open) / open.abs()\n\n    # gap fill = gap_ret * (-intraday_ret):\n    #   up-gap (gap_ret > 0) + intraday decline (intraday_ret < 0)  → product > 0 = bearish fill\n    #   down-gap (gap_ret < 0) + intraday bounce (intraday_ret > 0) → product > 0 = bearish fill\n    gap_fill      = gap_ret * (-intraday_ret)\n    gap_fill_mean = gap_fill.rolling(10).mean()\n\n    # ── Cross-sectional Ranking ──\n    shadow_rank = shadow_mean.rank(axis=1, pct=True)   # high rank = high pressure\n    gap_rank    = gap_fill_mean.rank(axis=1, pct=True) # high rank = strong gap-fill = weak\n\n    # Composite pressure signal, then NEGATE:\n    #   factor high  → low pressure → expected outperformance\n    #   factor low   → high pressure → expected underperformance\n    factor = -((shadow_rank + gap_rank) / 2)\n\n    return factor.fillna(0)",
+    "expression": "neg(add(cs_rank(ts_mean(div(sub(high, div(add(add(open,close),abs(sub(close,open))),2)), sub(high,low)), 10)), cs_rank(ts_mean(mul(div(sub(open,ts_delay(close,1)),abs(ts_delay(close,1))), neg(div(sub(close,open),abs(open)))), 10))))",
+    "hypothesis": {
+      "id": "H3",
+      "name": "上下影线微观结构压力因子",
+      "category": "microstructure",
+      "time_horizon": "medium(5-20d)",
+      "description": "K线的上影线（high-close）反映当日盘中遭遇抛压、未能守住高点，下影线（open-low 或 close-low）反映买盘承接力度。构建'上影线压力比'= 上影线长度 / 当日振幅，滚动10日平均后，该比值持续偏高的股票意味着反复在高位遭遇卖压，中期趋势偏弱。同时结合'缺口因子'（open vs 前日close的跳空幅度的滚动累积），衡量市场情绪的跳空强度与可持续性，跳空后快速回补的股票趋势更弱。",
+      "key_operators": [
+        "sub",
+        "div",
+        "ts_mean",
+        "add",
+        "abs",
+        "cs_rank",
+        "ts_sum",
+        "ts_delay"
+      ],
+      "fields_used": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "expected_mechanism": "上影线持续偏长说明该股在某价位区间有密集筹码套牢盘形成的压力位。A股散户持仓成本意识强，套牢盘在解套时集中卖出形成阻力。10日滚动平均上影线压力比高（截面排名靠后）的股票在接下来10-15日面临持续的供给压力，超额收益显著为负。缺口回补速度快进一步确认趋势弱势，两者复合增强预测能力。"
+    },
+    "train_ic": 0.012743786650710404
+  },
+  {
+    "id": "W8_LIB_W6_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-8\n\n    # Step 1: 净影线信号\n    # 净影线 = (H+L-O-C) / (H-L+ε)\n    # 正值: 上影线主导 (日内高点被压制, 卖压强)\n    # 负值: 下影线主导 (低位获承接, 买盘强)\n    hl_range = (high - low).clip(lower=epsilon)  # 防止高低相等时除零\n    net_shadow = (high + low - open - close) / hl_range\n\n    # Step 2: 双EMA融合 (2:1加权, 近期优先)\n    # 5日EMA捕捉近期压力变化 (权重2/3)\n    # 20日EMA刻画持续性趋势 (权重1/3)\n    ema5 = net_shadow.ewm(span=5, adjust=False).mean()\n    ema20 = net_shadow.ewm(span=20, adjust=False).mean()\n    ema_combined = (2.0 * ema5 + ema20) / 3.0\n\n    # Step 3: 20日时序Z-score标准化\n    # 消除不同时期净影线绝对水平的量纲差异, 转化为相对强弱\n    roll_mean = ema_combined.rolling(window=20, min_periods=10).mean()\n    roll_std = ema_combined.rolling(window=20, min_periods=10).std()\n    zscore_signal = (ema_combined - roll_mean) / (roll_std + epsilon)\n\n    # Step 4: 成交额确认比值 (信号置信度放大器)\n    # 5日均额/20日均额: >1放量强化信号, <1缩量衰减信号\n    # 限幅[0.5, 2]防止极端值失真\n    amount_ratio = (\n        amount.rolling(window=5, min_periods=3).mean()\n        / amount.rolling(window=20, min_periods=10).mean()\n    ).clip(lower=0.5, upper=2.0)\n\n    # Step 5: 信号合成\n    # 标准化净影线压力 × 成交额置信度\n    combined = zscore_signal * amount_ratio\n\n    # Step 6: 截面百分比排名\n    factor = combined.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(div(add(mul(2,ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),5)),ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),20)),3),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2)))",
+    "hypothesis": {
+      "name": "MultiScale_NetShadow_VolConfirmed",
+      "category": "量价技术因子",
+      "time_horizon": "短中期（5~20日）",
+      "description": "以日内净影线方向为核心信号，净影线=(H+L-O-C)/(H-L+ε)，正值代表上影线主导（日内高点被打压，卖压强），负值代表下影线主导（低位获承接，买盘强）。通过2:1加权双EMA（5日权重2/3、20日权重1/3）融合近期动量与趋势持续性，再经20日时序z-score标准化消除截面量纲差异，最后以5日/20日成交额比值（限幅至[0.5,2]）作为信号置信度放大器：成交额放量时强化信号，缩量时适度衰减，最终截面排名输出。",
+      "expected_mechanism": "上影线主导（净影线>0）意味着日内多方攻击高位但被抛压打回，净影线均值持续为正且成交额放大说明高位分歧加剧，预示短期回调；反之下影线主导（净影线<0）配合成交额确认，表明低位承接意愿强，预示反弹。A股T+1制度使日内高卖低买无法完成，次日净影线方向对隔夜持仓者具有更强的预测意义。双EMA加权能捕捉近期趋势加速与中期方向一致性的共振。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "cs_rank",
+        "ts_mean",
+        "div",
+        "mul",
+        "add",
+        "sub",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010940063807442335
+  },
+  {
+    "id": "W8_LIB_W7_LIB_W6_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-8\n\n    # Step 1: 净影线信号\n    # 净影线 = (H+L-O-C) / (H-L+ε)\n    # 正值: 上影线主导 (日内高点被压制, 卖压强)\n    # 负值: 下影线主导 (低位获承接, 买盘强)\n    hl_range = (high - low).clip(lower=epsilon)  # 防止高低相等时除零\n    net_shadow = (high + low - open - close) / hl_range\n\n    # Step 2: 双EMA融合 (2:1加权, 近期优先)\n    # 5日EMA捕捉近期压力变化 (权重2/3)\n    # 20日EMA刻画持续性趋势 (权重1/3)\n    ema5 = net_shadow.ewm(span=5, adjust=False).mean()\n    ema20 = net_shadow.ewm(span=20, adjust=False).mean()\n    ema_combined = (2.0 * ema5 + ema20) / 3.0\n\n    # Step 3: 20日时序Z-score标准化\n    # 消除不同时期净影线绝对水平的量纲差异, 转化为相对强弱\n    roll_mean = ema_combined.rolling(window=20, min_periods=10).mean()\n    roll_std = ema_combined.rolling(window=20, min_periods=10).std()\n    zscore_signal = (ema_combined - roll_mean) / (roll_std + epsilon)\n\n    # Step 4: 成交额确认比值 (信号置信度放大器)\n    # 5日均额/20日均额: >1放量强化信号, <1缩量衰减信号\n    # 限幅[0.5, 2]防止极端值失真\n    amount_ratio = (\n        amount.rolling(window=5, min_periods=3).mean()\n        / amount.rolling(window=20, min_periods=10).mean()\n    ).clip(lower=0.5, upper=2.0)\n\n    # Step 5: 信号合成\n    # 标准化净影线压力 × 成交额置信度\n    combined = zscore_signal * amount_ratio\n\n    # Step 6: 截面百分比排名\n    factor = combined.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(div(add(mul(2,ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),5)),ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),20)),3),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2)))",
+    "hypothesis": {
+      "name": "MultiScale_NetShadow_VolConfirmed",
+      "category": "量价技术因子",
+      "time_horizon": "短中期（5~20日）",
+      "description": "以日内净影线方向为核心信号，净影线=(H+L-O-C)/(H-L+ε)，正值代表上影线主导（日内高点被打压，卖压强），负值代表下影线主导（低位获承接，买盘强）。通过2:1加权双EMA（5日权重2/3、20日权重1/3）融合近期动量与趋势持续性，再经20日时序z-score标准化消除截面量纲差异，最后以5日/20日成交额比值（限幅至[0.5,2]）作为信号置信度放大器：成交额放量时强化信号，缩量时适度衰减，最终截面排名输出。",
+      "expected_mechanism": "上影线主导（净影线>0）意味着日内多方攻击高位但被抛压打回，净影线均值持续为正且成交额放大说明高位分歧加剧，预示短期回调；反之下影线主导（净影线<0）配合成交额确认，表明低位承接意愿强，预示反弹。A股T+1制度使日内高卖低买无法完成，次日净影线方向对隔夜持仓者具有更强的预测意义。双EMA加权能捕捉近期趋势加速与中期方向一致性的共振。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "cs_rank",
+        "ts_mean",
+        "div",
+        "mul",
+        "add",
+        "sub",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010940063807442335
+  },
+  {
+    "id": "W8_LIB_W7_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    eps = 1e-8\n\n    # ── Step 1: 净影线 (Net Shadow Line) ──\n    # 正值：上影线主导（高位承压）；负值：下影线主导（低位承接）\n    # 使用 A 代的鲁棒分母 clip(lower=1e-8) 防止零除\n    hl_range = (high - low).clip(lower=eps)\n    net_shadow = (high + low - open - close) / hl_range  # shape: [dates × stocks]\n\n    # ── Step 2: 双尺度 EMA 融合 (2:1 加权) ──\n    # EMA5 权重×2：捕捉近期压力变化，灵敏度高\n    # EMA20 权重×1：刻画持续性趋势，稳定性强\n    ema5  = net_shadow.ewm(span=5,  adjust=False).mean()\n    ema20 = net_shadow.ewm(span=20, adjust=False).mean()\n    dual_ema = 2.0 * ema5 + ema20  # 未归一化，保留量级信息供 zscore 使用\n\n    # ── Step 3: 时序 Z-score 标准化 (20日滚动) ──\n    # 消除个股绝对水平差异，聚焦相对偏离程度\n    roll_mean = dual_ema.rolling(window=20, min_periods=10).mean()\n    roll_std  = dual_ema.rolling(window=20, min_periods=10).std().clip(lower=eps)\n    shadow_zscore = (dual_ema - roll_mean) / roll_std\n\n    # ── Step 4: 成交额活跃度质量权重 ──\n    # 5日均量 / 20日均量：比值>1 表示近期活跃（信号更可信），反之缩量（噪声更大）\n    # clip [0.5, 2.0] 防止极端流动性事件扭曲信号\n    amount_5d  = amount.rolling(window=5,  min_periods=3).mean()\n    amount_20d = amount.rolling(window=20, min_periods=10).mean().clip(lower=eps)\n    amount_ratio = (amount_5d / amount_20d).clip(0.5, 2.0)\n\n    # ── Step 5: 信号与质量权重相乘，截面排名输出 ──\n    # B 代结构：先 ts_zscore 标准化，再乘质量权重，层次解耦\n    combined = shadow_zscore * amount_ratio\n\n    # 截面百分位排名：消除日期效应，输出 [0,1] 均匀分布\n    factor = combined.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(add(mul(2.0,ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),5)),ts_ema(div(sub(add(high,low),add(open,close)),clip(sub(high,low),1e-8,inf)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "MultiScale_NetShadow_VolumeWeighted",
+      "category": "量价结合_蜡烛形态",
+      "time_horizon": "短中期(5-20日)",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）以2:1加权融合，构建多尺度净影线压力指标；经20日时序Z-score标准化后，乘以5日/20日成交额比率作为信号质量权重，最终截面排名输出。净影线=(H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点遭打压，做空压力强），负值代表下影线主导（低位获承接，多方支撑强）。",
+      "expected_mechanism": "A股T+1制度下，主力资金尾盘护盘或砸盘行为显著体现在影线结构中。双EMA融合兼顾信号的及时性(EMA5)与稳定性(EMA20)；成交额比率作为乘性权重，在成交量放大时增强信号置信度，在缩量时抑制噪声，符合A股量价配合的市场微观结构特征。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "cs_rank",
+        "clip",
+        "div",
+        "mul",
+        "add",
+        "sub"
+      ]
+    },
+    "train_ic": 0.010940063807442335
+  },
+  {
+    "id": "W8_LIB_W5_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    epsilon = 1e-6\n\n    # ── 核心净影线压力信号（继承父代A）──\n    # 正值 = 上影线主导（日内高点被空头打压回落，卖方强势，短期承压）\n    # 负值 = 下影线主导（低位获多方承接，买方强势，短期看涨）\n    wick_pressure = (high + low - open - close) / (high - low + epsilon)\n\n    # ── 多尺度EMA平滑（将父代B的多周期思路移植至影线信号）──\n    # 5日EMA：对近期影线形态敏感，快速响应出货启动\n    wp_short = wick_pressure.ewm(span=5, min_periods=3, adjust=False).mean()\n    # 20日EMA：刻画持续性影线压力趋势，过滤单日异常K线噪声\n    wp_medium = wick_pressure.ewm(span=20, min_periods=10, adjust=False).mean()\n\n    # 2:1加权融合：近期信号赋予更高权重，中期信号提供趋势背书\n    wp_combined = 2.0 * wp_short + wp_medium\n\n    # ── 时间序列Z-score标准化（20日滚动窗口）──\n    wp_mean = wp_combined.rolling(window=20, min_periods=10).mean()\n    wp_std  = wp_combined.rolling(window=20, min_periods=10).std()\n    wp_zscore = (wp_combined - wp_mean) / (wp_std + epsilon)\n\n    # ── 成交额量能确认（两个父代均验证有效，完整保留）──\n    # 近5日均量 / 近20日均量：衡量近期资金活跃程度\n    amount_ratio = (\n        amount.rolling(window=5,  min_periods=3).mean() /\n        (amount.rolling(window=20, min_periods=10).mean() + epsilon)\n    )\n    # 截断至[0.5, 2.0]：避免极端放量/缩量带来过度权重\n    amount_ratio = amount_ratio.clip(lower=0.5, upper=2.0)\n\n    # ── 组合信号：多尺度影线压力 × 量能确认 ──\n    signal = wp_zscore * amount_ratio\n\n    # ── 截面排名（百分位，高分=上影线压力强+放量，预期短期承压下跌）──\n    result = signal.rank(axis=1, pct=True)\n\n    return result",
+    "expression": "cs_rank(mul(ts_zscore(add(mul(ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),5),2.0),ts_ema(div(sub(add(high,low),add(open,close)),add(sub(high,low),1e-6)),20)),20),clip(div(ts_mean(amount,5),ts_mean(amount,20)),0.5,2.0)))",
+    "hypothesis": {
+      "name": "多尺度净影线压力量能确认因子",
+      "category": "量价微结构",
+      "time_horizon": "短期（5-10日）",
+      "description": "以日内净影线方向为核心信号，通过5日EMA（捕捉近期压力变化）与20日EMA（刻画持续性趋势）双重平滑融合，构建多尺度净影线压力指标，再以5日/20日成交额比值验证信号质量。净影线 = (H+L-O-C)/(H-L+ε)：正值代表上影线主导（日内高点被打压），负值代表下影线主导（低位获承接）。",
+      "expected_mechanism": "上影线持续主导是主力借量分发的微结构证据：5日EMA捕捉近期出货启动，20日EMA确认中期分发趋势的背景，二者2:1加权既保留信号时效性又抑制单日异常K线的噪声干扰。放量时（amount_ratio→2）上影线压力预示更强的下跌动能（主力主动砸盘出货）；缩量时（amount_ratio→0.5）信号折半（无量空头力量有限）。在A股T+1制度下，日内被打压后次日无法立即止损，导致高上影线持续性下跌效应更显著。",
+      "key_operators": [
+        "ts_ema",
+        "ts_zscore",
+        "ts_mean",
+        "cs_rank",
+        "div",
+        "sub",
+        "add",
+        "mul",
+        "clip"
+      ]
+    },
+    "train_ic": 0.010939425562006461
+  }
+]

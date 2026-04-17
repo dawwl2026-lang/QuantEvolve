@@ -1,0 +1,212 @@
+[
+  {
+    "id": "T0080",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率\n    # ts_ret(close, 1) = pct_change(), 捕捉价格冲击幅度\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: 截面排序消除量纲不可比性\n    # cs_rank(abs_ret): 当日绝对收益的跨股票百分位 -> [0, 1]\n    # cs_rank(amount) : 当日成交额的跨股票百分位 -> [0, 1]\n    # 此步骤是原始表达式缺失的关键——直接除以原始 amount 会产生极度重尾分布\n    cs_rank_ret = abs_ret.rank(axis=1, pct=True, na_option='keep')\n    cs_rank_amt = amount.rank(axis=1, pct=True, na_option='keep')\n\n    # Step 3: 过去5日滚动均值（平滑噪声，增强信号稳定性）\n    # ts_mean(cs_rank_ret, 5): 近5日平均|收益|排名 -> 价格冲击持续性\n    # ts_mean(cs_rank_amt, 5): 近5日平均成交额排名 -> 流动性持续性\n    mean_rank_ret = cs_rank_ret.rolling(window=5, min_periods=3).mean()\n    mean_rank_amt = cs_rank_amt.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 非流动性得分 = 高|收益|排名 - 高成交额排名\n    # sub(ts_mean(cs_rank(|ret|), 5), ts_mean(cs_rank(amount), 5))\n    # 经济含义：同等价格波动、成交越少 -> 非流动性越强 -> 风险溢价越高\n    # 值域约为 [-1, 1]，天然有界，无需额外 clip\n    illiquidity = mean_rank_ret - mean_rank_amt\n\n    # Step 5: 最终截面排序，输出标准化因子值\n    # 非流动性越高 -> 因子值越高 -> 预期未来正超额收益\n    factor = illiquidity.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(sub(ts_mean(cs_rank(abs(ts_ret(close, 1))), 5), ts_mean(cs_rank(amount), 5)))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0098",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 单日收益率绝对值\n    # ts_ret(close, 1) = close/close.shift(1) - 1\n    abs_ret = close.pct_change().abs()  # abs(ts_ret(close, 1))\n\n    # Step 2: 成交额基线归一化分母\n    # ts_mean(amount, 20) —— 各股自身20日均量，消除大盘/小盘量级差异\n    # 避免原始表达式中 log(amount) 主导信号的问题\n    avg_amount_20 = amount.rolling(window=20, min_periods=10).mean()\n    avg_amount_20 = avg_amount_20.clip(lower=1.0)  # 防止除零\n\n    # Step 3: 日度相对 Amihud 非流动性比率\n    # div(abs(ts_ret(close,1)), ts_mean(amount,20))\n    # 含义：单位「本股典型成交额」对应的价格冲击\n    # 不再取 log：去除 log 避免零收益日的 -inf 污染，\n    # cs_rank 在末端已处理分布非正态性，无需内层压缩\n    illiq_rel = abs_ret / avg_amount_20  # 已隐含安全除法\n\n    # Step 4: 5日滚动均值 —— 时序聚合，平滑噪声\n    # ts_mean(div(...), 5)\n    amihud_5d = illiq_rel.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 截面百分位排序\n    # 非流动性高 → amihud_5d 大 → 因子值大 → 预期更高风险溢价\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')  # cs_rank\n\n    return factor",
+    "expression": "cs_rank(ts_mean(div(abs(ts_ret(close, 1)), ts_mean(amount, 20)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0083",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 |r_t| = |close_t/close_{t-1} - 1|\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: 成交额20日滚动基准化 — ts_mean(amount, 20)\n    # 消除市场整体流动性的时序漂移（牛熊/注册制扩容等regime变化）\n    # 使 |ret|/amount_norm 在时序上可比，捕捉的是相对非流动性\n    amount_ma20 = amount.rolling(window=20, min_periods=10).mean()\n    amount_norm = amount_ma20.clip(lower=1.0)          # 防止除零\n\n    # Step 3: 相对 Amihud 非流动性比率 = |ret| / amount_norm\n    # div(abs(ts_ret(close,1)), ts_mean(amount,20))\n    illiq = abs_ret / amount_norm\n\n    # Step 4: 先做5日时序均值 — ts_mean(..., 5)\n    # 核心修正：在原始比率空间做算术均值，保持 Amihud 的真实定义\n    # mean(|ret|/amount) ≠ exp(mean(log(|ret|/amount)))\n    illiq_5d = illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: log压缩 — log(ts_mean(...))\n    # 对均值结果做一次log，压缩幂律尾部；顺序为 log∘mean，而非 mean∘log\n    illiq_log = np.log(illiq_5d.clip(lower=1e-20))\n\n    # Step 6: 截面 z-score — cs_zscore\n    # 消除不同交易日市场整体非流动性水平，聚焦横截面差异\n    cs_mu  = illiq_log.mean(axis=1)\n    cs_sig = illiq_log.std(axis=1).replace(0, float('nan'))\n    illiq_z = illiq_log.sub(cs_mu, axis=0).div(cs_sig, axis=0)\n\n    # Step 7: clip(-3, 3) — 对截面z-score截断，抑制极端异常股\n    illiq_clipped = illiq_z.clip(-3, 3)\n\n    # Step 8: 截面百分位排序 — cs_rank\n    # 非流动性越高 → 因子值越大 → 预期未来风险溢价越高\n    factor = illiq_clipped.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(clip(cs_zscore(log(ts_mean(div(abs(ts_ret(close, 1)), ts_mean(amount, 20)), 5))), -3, 3))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 日收益率（T+1制度，使用昨收→今收）\n    ret = close.pct_change()\n    abs_ret = ret.abs()\n\n    # Step 2: Amihud非流动性比率 = |收益率| / 成交额\n    # 成交额单位：元，缩放至亿元保证数值稳定\n    amount_scaled = amount / 1e8\n    # 避免除以0或极小值\n    amount_safe = amount_scaled.where(amount_scaled > 1e-6, np.nan)\n    illiquidity = abs_ret / amount_safe\n\n    # Step 3: 过去5日滚动均值，至少需要3个有效观测\n    amihud_5d = illiquidity.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 处理极端值后截面排序\n    # clip掉99.9%分位以上的极端非流动性（避免停牌等异常干扰）\n    upper = amihud_5d.quantile(0.999, axis=1)\n    amihud_clipped = amihud_5d.clip(upper=upper, axis=0)\n\n    # 截面百分位排序：非流动性越高 -> 因子值越高 -> 预期超额收益越高\n    factor = amihud_clipped.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(div(abs(ts_ret(close, 1)), amount), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0096",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率 = (close_t - close_{t-1}) / close_{t-1}\n    ret = close.pct_change()\n    abs_ret = ret.abs()\n\n    # Step 2: 5日均量作分母 —— 平滑单日异常成交（大宗/机构集中交易）\n    amount_5d = amount.rolling(window=5, min_periods=3).mean()\n    # 极小值保护，避免零/负数进入log\n    amount_safe = amount_5d.where(amount_5d > 1.0, np.nan)  # 单位：元，至少1元\n\n    # Step 3: Amihud非流动性比率 = |ret| / mean_amount\n    illiquidity = abs_ret / amount_safe\n\n    # Step 4: 【核心改进】log变换 —— Amihud比率服从幂律右偏，log使其近似正态\n    # illiquidity 典型范围 1e-12 ~ 1e-6，取log后约 -28 ~ -14\n    log_illiq = np.log(illiquidity.where(illiquidity > 1e-15, np.nan))\n\n    # Step 5: clip极端值 —— 对数域截断，去除停牌(成交额极低→illiq极大)等异常\n    # -30对应几乎零收益/巨量成交，-5对应涨停+极小成交额\n    log_illiq_clipped = log_illiq.clip(lower=-30, upper=-5)\n\n    # Step 6: 5日滚动均值，至少3个有效观测\n    amihud_5d = log_illiq_clipped.rolling(window=5, min_periods=3).mean()\n\n    # Step 7: 截面百分位排序 —— 非流动性越高→因子值越高→预期超额收益越高\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(clip(log(div(abs(ts_ret(close, 1)), ts_mean(amount, 5))), -30, -5), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0140",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 单日收益率绝对值 — abs(ts_ret(close, 1))\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: 日度 Amihud 非流动性比率 — div(abs_ret, amount)\n    # amount 零值置 NaN，避免除零；A 股正常交易日 amount > 0\n    amount_safe = amount.where(amount > 0, np.nan)\n    illiq = abs_ret / amount_safe  # shape: (T, N)，单位：1/元\n\n    # Step 3: 对数变换 — log(illiq)\n    # |ret|/amount 极度右偏：小盘股、低成交日产生数量级差异极值\n    # log 将乘法尺度差异转化为加法，使截面分布更对称\n    # 零收益日 illiq=0 → log(0)=-inf → 置 NaN 排除（该日无价格冲击信号）\n    log_illiq = np.log(illiq.replace(0, np.nan))\n\n    # Step 4: 截面 Z-score — cs_zscore(log_illiq)\n    # 【关键修正】原方案用 cs_rank → 将 [−∞,+∞] 压缩为 [0,1]\n    # 破坏量级：非流动性 3× 均值 vs 1.1× 均值经 cs_rank 仅剩排名差异\n    # cs_zscore 保留相对量级：3× 均值得 z≈2.0，1.1× 均值得 z≈0.1\n    # 后续 ts_mean 才能正确累积\"持续超额非流动性\"信号\n    cs_mu = log_illiq.mean(axis=1)          # 截面均值，shape (T,)\n    cs_sigma = log_illiq.std(axis=1).replace(0, np.nan)  # 截面标准差\n    cs_z = log_illiq.sub(cs_mu, axis=0).div(cs_sigma, axis=0)\n    # cs_z[t, i]：第 t 日股票 i 的对数非流动性相对截面的标准差倍数\n\n    # Step 5: 5 日滚动均值 — ts_mean(cs_zscore(...), 5)\n    # 聚合\"持续截面超额非流动性\"：连续 5 日均高于截面均值的股票得分高\n    # cs_zscore 保留量级后，ts_mean 的语义是真实的平均相对非流动性水平\n    amihud_5d = cs_z.rolling(window=5, min_periods=3).mean()\n\n    # Step 6: 最终截面排序 — cs_rank(...)\n    # 非流动性持续高 → amihud_5d 大 → 因子值大 → 预期更高风险溢价\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(cs_zscore(log(div(abs(ts_ret(close, 1)), amount))), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0158",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 |r_t|\n    # ts_ret(close, 1) = pct_change()\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: 逐日 Amihud 非流动性比率 = |r_t| / amount_t\n    # 忠实于假设核心：单位成交额引发的价格冲击幅度\n    # div() 安全除法，amount=0 或 NaN 时返回 NaN\n    safe_amount = amount.replace(0, float('nan'))\n    illiq_daily = abs_ret / safe_amount\n\n    # Step 3: 过去5日滚动均值，平滑日间噪声\n    # ts_mean(illiq, 5)：近5日平均非流动性，增强信号稳定性\n    mean_illiq = illiq_daily.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 截面排序，标准化输出\n    # cs_rank：非流动性越高 -> 因子值越高 -> 预期更高风险溢价\n    # cs_rank 本身是单调变换，不改变截面排序，同时压制极端值（heavy tail）\n    factor = mean_illiq.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(div(abs(ts_ret(close, 1)), amount), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0187",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 — Amihud 分子\n    # ts_ret(close, 1) = close/close.shift(1) - 1\n    abs_ret = (close / close.shift(1) - 1).abs()\n\n    # Step 2: 直接计算 Amihud 非流动性比率 |ret|/amount\n    # 使用安全除法：amount=0 时输出 NaN，不引入人工 epsilon 干扰\n    # 相比 log 分解，直接比率忠实还原假设，零收益日比率=0（真实流动性充足）\n    # 而非 log(eps)-log(amount) 这种与流动性无关的巨大负数\n    illiq_ratio = abs_ret / amount.replace(0, np.nan)\n\n    # Step 3: 截面日内排序 — cs_rank（每日）\n    # 作用一：消除大盘股/小盘股 amount 量纲差异（大盘股 amount 大→比率天然偏小）\n    # 作用二：将极端值（涨跌停日比率尖峰）压缩到 [0,1]，防止单日极端值\n    #         主导 5 日均值，比 log 截断更自然\n    # 等价算子: cs_rank(illiq_ratio)\n    illiq_ranked = illiq_ratio.rank(axis=1, pct=True, na_option='keep')\n\n    # Step 4: 5日时序均值 — ts_mean(cs_rank(...), 5)\n    # 聚合短期非流动性的持续性：连续5天排名靠前→结构性非流动性而非噪声\n    # min_periods=3 保证数据不足时仍有合理估计\n    amihud_5d = illiq_ranked.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 截面百分位排序 — cs_rank（最终）\n    # 将均值转为均匀分布因子值，去除截面偏斜\n    # 非流动性高 → illiq_ranked 大 → amihud_5d 大 → factor 大 → 预期正超额收益\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(cs_rank(div(abs(ts_ret(close, 1)), amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0095",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 |r_t|\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: 分子 — 5日|收益率|均值，捕捉近期价格冲击强度\n    # ts_mean(abs(ts_ret(close, 1)), 5)\n    mean_abs_ret_5d = abs_ret.rolling(window=5, min_periods=3).mean()\n\n    # Step 3: 分母 — 5日成交额均值，用相同窗口平滑噪声但保留截面差异\n    # ts_mean(amount, 5)  —— 关键修正：不再用20日均值归一化，保留截面流动性分层\n    mean_amount_5d = amount.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: log Amihud 比率 = log(mean|ret|_5d) - log(mean_amount_5d)\n    # 等价于 log(mean|ret| / mean_amount)，对数压缩幂律尾部\n    # sub(log(ts_mean(abs(ts_ret(close,1)), 5)), log(ts_mean(amount, 5)))\n    log_ret  = np.log(mean_abs_ret_5d.clip(lower=1e-10))\n    log_amt  = np.log(mean_amount_5d.clip(lower=1.0))\n    log_illiq = log_ret - log_amt   # 截面大盘股~小，小盘股~大，保留分层\n\n    # Step 5: 截面 z-score — cs_zscore\n    # 消除同日市场整体流动性水平漂移，聚焦截面排序信号\n    cs_mu  = log_illiq.mean(axis=1)\n    cs_sig = log_illiq.std(axis=1).replace(0, float('nan'))\n    illiq_z = log_illiq.sub(cs_mu, axis=0).div(cs_sig, axis=0)\n\n    # Step 6: clip(-3, 3) — 截断极端异常股（停牌、数据错误等）\n    illiq_clipped = illiq_z.clip(-3, 3)\n\n    # Step 7: 截面百分位排序 — cs_rank\n    # 非流动性越高 → 因子值越大 → 预期风险溢价越高\n    factor = illiq_clipped.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(clip(cs_zscore(sub(log(ts_mean(abs(ts_ret(close, 1)), 5)), log(ts_mean(amount, 5)))), -3, 3))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0124",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 |r_t| = |close_t/close_{t-1} - 1|\n    # abs(ts_ret(close, 1))\n    abs_ret = close.pct_change(1).abs()  # shape: (T, N)\n\n    # Step 2: 逐日 Amihud 比率 = |r_t| / amount_t\n    # div(abs(ts_ret(close,1)), amount)  — 关键修正：先算每日比值，再均值\n    # 安全除法：amount 理论上 >0，但防御性 clip\n    safe_amount = amount.clip(lower=1.0)          # 单位：元，最小值 1 元防零除\n    daily_illiq = abs_ret / safe_amount            # 量纲：1/(元)，保留日频截面差异\n\n    # Step 3: 5日均值 — ts_mean(div(...), 5)\n    # 先比后均，等于 Amihud(2002) 原始定义\n    illiq_5d = daily_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 对数压缩 — log(ts_mean(...))\n    # Amihud 比率跨截面跨时序呈幂律分布，log 压缩使其近似正态\n    log_illiq = np.log(illiq_5d.clip(lower=1e-12))\n\n    # Step 5: 截面 z-score — cs_zscore\n    # 去除同日市场整体流动性水平漂移（如节前缩量、月末放量等系统性偏移）\n    cs_mu  = log_illiq.mean(axis=1)\n    cs_sig = log_illiq.std(axis=1).replace(0.0, float('nan'))\n    illiq_z = log_illiq.sub(cs_mu, axis=0).div(cs_sig, axis=0)\n\n    # Step 6: clip(-3, 3) — 截断极端异常值（停牌首日、数据污染等）\n    illiq_clipped = illiq_z.clip(-3, 3)\n\n    # Step 7: 截面百分位排序 — cs_rank\n    # 非流动性越高 → 因子值越大 → 预期风险溢价越高\n    factor = illiq_clipped.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(clip(cs_zscore(log(ts_mean(div(abs(ts_ret(close, 1)), amount), 5))), -3, 3))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0171",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 |r_t|\n    # ts_ret(close, 1) = close.pct_change()\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: Amihud 比率 = |r_t| / amount_t\n    # 直接除法才能捕捉「单位成交额引起的价格冲击」\n    # 分母 amount 已做安全除法（零值替换为 NaN）\n    safe_amount = amount.replace(0, np.nan)\n    amihud_ratio = abs_ret / safe_amount   # div(abs(ts_ret(close,1)), amount)\n\n    # Step 3: 截面排名消除极值 / 量纲影响\n    # cs_rank(amihud_ratio): 当日非流动性的跨股票百分位 -> [0, 1]\n    # 用排名而非原始比值，防止极端值主导后续均值\n    cs_rank_ratio = amihud_ratio.rank(axis=1, pct=True, na_option='keep')\n\n    # Step 4: 过去5日滚动均值平滑噪声\n    # ts_mean(cs_rank_ratio, 5): 近5日平均非流动性排名 -> 结构性非流动性\n    mean_rank_ratio = cs_rank_ratio.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 最终截面排名输出标准化因子值\n    # 非流动性越高 -> 因子值越高 -> 预期未来正超额收益（风险溢价补偿）\n    factor = mean_rank_ratio.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(cs_rank(div(abs(ts_ret(close, 1)), amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0175",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率（前收盘→当日收盘）\n    ret = close.pct_change()\n    abs_ret = ret.abs()\n\n    # Step 2: Amihud非流动性原始比率 = |收益率| / 成交额\n    # 屏蔽极小成交额（停牌或数据异常），不做亿元缩放（log后量级无关）\n    amount_safe = amount.where(amount > 1e4, np.nan)\n    illiquidity_raw = abs_ret / amount_safe\n\n    # Step 3: 【关键改进①】log变换——Amihud比率服从对数正态分布\n    # log(|ret|/amount) ≈ log(|ret|) - log(amount)，分布趋于正态\n    # 极端值的影响从「乘性」压缩为「加性」，均值不再被尾部主导\n    log_illiq = np.log(illiquidity_raw.where(illiquidity_raw > 0, np.nan))\n\n    # Step 4: 【关键改进②】每日截面排名——消除两个干扰源：\n    #   a. 市值效应：小盘股原始比率系统性高于大盘股，log后仍有残差\n    #   b. 流动性时变性：牛市成交额整体放大，熊市萎缩，截面排名使每日分布一致\n    daily_cs_rank = log_illiq.rank(axis=1, pct=True, na_option='keep')\n\n    # Step 5: 过去5日均值平滑——对已标准化的截面排名做均值，噪声更小\n    amihud_5d = daily_cs_rank.rolling(window=5, min_periods=3).mean()\n\n    # Step 6: 最终截面百分位排名\n    # 非流动性越高（排名越高）→ 风险溢价越高 → 预期超额收益越高\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(cs_rank(log(div(abs(ts_ret(close, 1)), amount))), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0109",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 |r_t|\n    # abs(ts_ret(close, 1))\n    daily_ret = close.pct_change()\n    abs_ret = daily_ret.abs()\n\n    # Step 2: 逐日 Amihud 非流动性比率 = |r_t| / amount_t\n    # div(abs(ts_ret(close, 1)), amount)\n    # 核心修正：先求每日比率，再时序平均\n    # 原始表达式错误地分别平均后再相除（均值之比 ≠ 比率之均值）\n    safe_amount = amount.replace(0, float('nan'))\n    daily_illiq = abs_ret / safe_amount\n\n    # Step 3: 5日均值 Amihud\n    # ts_mean(div(abs(ts_ret(close, 1)), amount), 5)\n    mean_illiq_5d = daily_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: log 压缩幂律重尾\n    # log(ts_mean(...))\n    log_illiq = np.log(mean_illiq_5d.clip(lower=1e-12))\n\n    # Step 5: 截面 z-score — cs_zscore\n    # 消除同日市场整体流动性水平漂移，聚焦截面排序信号\n    cs_mu  = log_illiq.mean(axis=1)\n    cs_sig = log_illiq.std(axis=1).replace(0, float('nan'))\n    illiq_z = log_illiq.sub(cs_mu, axis=0).div(cs_sig, axis=0)\n\n    # Step 6: clip(-3, 3) — 截断停牌/数据异常极端值\n    illiq_clipped = illiq_z.clip(-3, 3)\n\n    # Step 7: 截面百分位排序 — cs_rank\n    # 非流动性越高 → 因子值越大 → 预期风险溢价越高\n    factor = illiq_clipped.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(clip(cs_zscore(log(ts_mean(div(abs(ts_ret(close, 1)), amount), 5))), -3, 3))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0106",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 —— Amihud 分子\n    # ts_ret(close, 1) = close/close.shift(1) - 1\n    abs_ret = close.pct_change(fill_method=None).abs()  # abs(ts_ret(close, 1))\n\n    # Step 2: 真实 Amihud 日度比率 = |ret_t| / amount_t\n    # 关键修正：使用当日 amount 而非 ts_mean(amount,20)\n    # 保留成交额的日间波动信息，分母变化才能捕捉流动性冲击\n    amount_safe = amount.clip(lower=1.0)  # 防止除零\n    illiq_daily = abs_ret / amount_safe   # div(abs(ts_ret(close,1)), amount)\n\n    # Step 3: 截面 Z-score —— cs_zscore(illiq_daily)\n    # 每日消除市场整体流动性水平漂移，压缩极度右偏分布的极端值\n    # 将绝对非流动性转换为\"相对同日截面的非流动性偏离程度\"\n    day_mean = illiq_daily.mean(axis=1)   # 截面均值\n    day_std  = illiq_daily.std(axis=1).replace(0, np.nan)  # 截面标准差\n    illiq_cs = illiq_daily.sub(day_mean, axis=0).div(day_std, axis=0)  # cs_zscore\n\n    # Step 4: 5日时序均值 —— ts_mean(cs_zscore(...), 5)\n    # 对量纲已对齐的截面 Z-score 做时序聚合，平滑噪声\n    # 均值稳定反映「近5日持续非流动性程度相对截面的偏离」\n    amihud_5d = illiq_cs.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 截面百分位排序 —— cs_rank\n    # 非流动性高 → amihud_5d 大 → 因子值大 → 预期更高风险溢价\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(cs_zscore(div(abs(ts_ret(close, 1)), amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0021",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 — ts_ret(close, 1) + abs\n    ret = close.pct_change()\n    abs_ret = ret.abs()\n\n    # Step 2: Amihud 非流动性比率 = |ret| / amount\n    # clip amount 下界避免除 0（amount 单位：元，正常交易日不会为 0）\n    amount_safe = amount.clip(lower=1.0)\n    illiq = abs_ret / amount_safe\n\n    # Step 3: log 变换 — 将幂律分布压缩为近似对称分布\n    # 这是最关键的修正：原表达式完全缺失此步\n    illiq_safe = illiq.clip(lower=1e-20)   # 防止 log(0)\n    log_illiq = np.log(illiq_safe)          # log(div(abs(ts_ret), amount))\n\n    # Step 4: 截面 z-score — cs_zscore(log_illiq)\n    # 每日跨股票标准化，消除不同市值/流通盘股票之间的量纲差异\n    cs_mu  = log_illiq.mean(axis=1)\n    cs_sig = log_illiq.std(axis=1).replace(0, np.nan)\n    log_illiq_z = log_illiq.sub(cs_mu, axis=0).div(cs_sig, axis=0)\n\n    # Step 5: clip(-3, 3) — 截断截面异常值\n    # 停牌首日、地量异动等极端观测在进入时序均值前被压制\n    log_illiq_clipped = log_illiq_z.clip(-3, 3)\n\n    # Step 6: 5 日滚动均值 — ts_mean(..., 5)\n    # 此时参与均值的已是经过 log + z-score + clip 三重处理的干净信号\n    amihud_5d = log_illiq_clipped.rolling(window=5, min_periods=3).mean()\n\n    # Step 7: 截面百分位排序 — cs_rank\n    # 非流动性越高 → 因子值越大 → 预期风险溢价越高\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(clip(cs_zscore(log(div(abs(ts_ret(close, 1)), amount))), -3, 3), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0149",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 — Amihud 分子\n    # ts_ret(close, 1) = close/close.shift(1) - 1\n    abs_ret = (close / close.shift(1) - 1).abs()\n\n    # Step 2: 对数分解 — log(|ret| + eps) - log(amount)\n    # 等价于 log(|ret|/amount)，但数值稳定性远优于 log(|ret|/amount + eps)\n    # 关键：eps=1e-4 与收益率量级相当（典型日收益~0.01），不会主导信号\n    # 相比原式 eps=1e-8 加在比率（~1e-10量级）上导致信号被常数淹没\n    eps = 1e-4  # 1bp量级，合理保护 log(0) 同时不破坏信号\n    log_abs_ret = np.log(abs_ret + eps)   # log(add(abs(ts_ret(close,1)), 0.0001))\n    log_amount  = np.log(amount.clip(lower=1.0))  # log(amount)，防止 log(0)\n\n    # Step 3: 对数差 — sub(log_abs_ret, log_amount)\n    # = log(|ret|/amount)，截面相对非流动性的对数尺度表示\n    # log(amount) 单独处理消除了成交额跨数量级的截面偏差\n    log_illiq = log_abs_ret - log_amount\n\n    # Step 4: 5日时序均值 — ts_mean(log_illiq, 5)\n    # 聚合短期非流动性，平滑单日噪声，保留持续性非流动性结构\n    amihud_5d = log_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 截面百分位排序 — cs_rank\n    # 非流动性高 → amihud_5d 大 → 因子值大 → 预期正超额收益（风险溢价）\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(sub(log(add(abs(ts_ret(close, 1)), 0.0001)), log(amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0126",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 —— Amihud 分子\n    abs_ret = close.pct_change(fill_method=None).abs()  # abs(ts_ret(close,1))\n\n    # Step 2: 原始 Amihud 日度比率 = |ret_t| / amount_t\n    # 关键：保留原始比值，不做截面归一化，保留跨股票的绝对非流动性差异\n    amount_safe = amount.clip(lower=1.0)  # 防止除零\n    illiq_daily = abs_ret / amount_safe   # div(abs(ts_ret(close,1)), amount)\n\n    # Step 3: 对数变换压缩右偏 —— log(illiq + eps)\n    # 文献标准 log-Amihud 变换：将乘法结构转为加法，极端值压缩\n    # 修正原表达式用 cs_zscore 逐日归一化的问题：\n    #   cs_zscore 每日强制 mean=0 std=1，再取均值 → 5个零均值信号叠加 → 信号衰减\n    #   log 变换在保留截面相对排序的同时压缩极端值，且不破坏跨日可比性\n    eps = 1e-12  # 防止 log(0)，amount 量级大，ratio 极小时的保护\n    log_illiq = np.log(illiq_daily + eps)\n\n    # Step 4: 5日时序均值 —— ts_mean(log_illiq, 5)\n    # 正确的 Amihud 构造：先对原始(对数)比值做时序聚合，再做截面归一化\n    # 5日均值平滑噪声，同时保留持续性非流动性信号\n    amihud_5d = log_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 截面百分位排序 —— cs_rank\n    # 归一化放在时序聚合之后，保证排序基于真实5日平均非流动性水平\n    # 非流动性高 → amihud_5d 大（绝对值小负数更大）→ 因子值大 → 预期正超额收益\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(log(add(div(abs(ts_ret(close, 1)), amount), 0.00000001)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0133",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 单日收益率绝对值 |r_t| = |close_t/close_{t-1} - 1|\n    # 对应算子: abs(ts_ret(close, 1))\n    abs_ret = close.pct_change(1).abs()\n\n    # Step 2: 真实 Amihud 日度非流动性比率 = |r_t| / amount_t\n    # 关键修正：用「当日 amount」而非 ts_mean(amount,20)\n    # 每日独立计算，才能捕捉单位成交额对应的真实价格冲击\n    # 对应算子: div(abs(ts_ret(close, 1)), amount)\n    safe_amount = amount.clip(lower=1.0)  # 防除零（安全除法）\n    illiq_daily = abs_ret / safe_amount\n\n    # Step 3: 截面排序消除量级差异\n    # 大市值 amount 动辄数十亿，小市值仅千万，直接比较被量级主导\n    # cs_rank 将每日各股非流动性映射到 [0,1] 截面百分位，保留相对排名\n    # 对应算子: cs_rank(div(abs(ts_ret(close, 1)), amount))\n    illiq_cs = illiq_daily.rank(axis=1, pct=True, na_option='keep')\n\n    # Step 4: 5日滚动均值——时序聚合，平滑单日噪声，捕捉持续非流动性水平\n    # 对应算子: ts_mean(cs_rank(...), 5)\n    amihud_5d = illiq_cs.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 最终截面百分位排序输出\n    # 非流动性持续偏高 → amihud_5d 大 → 因子值大 → 预期更高风险溢价\n    # 对应算子: cs_rank(ts_mean(...))\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(cs_rank(div(abs(ts_ret(close, 1)), amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0118",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 |r_t|\n    # ts_ret(close, 1) = pct_change()\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: 逐日计算 log-Amihud 比值\n    # log(|ret| / amount) = log(|ret| + eps) - log(amount)\n    # 取对数的原因：\n    #   a) amount 量级差异巨大(亿级)，直接相除产生极端重尾分布\n    #   b) log 变换后仍与原始 Amihud 单调等价，但数值更稳定\n    #   c) 保留了每日内 |ret| 与 amount 的『比值』关系，\n    #      而非原表达式中丢失比值的『排名差』\n    eps = 1e-6  # 防止 log(0)，对 pct_change 结果影响可忽略\n    log_illiq = np.log(abs_ret + eps) - np.log(amount)\n\n    # Step 3: 过去5日时序均值，平滑噪声，捕捉流动性持续性\n    # ts_mean(log(|ret|/amount), 5)\n    # 此处对『真实比值的对数』求均值，等价于对几何均值取对数，\n    # 含义清晰：近5日平均单位成交额价格冲击\n    mean_log_illiq = log_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 截面排名标准化输出\n    # cs_rank：非流动性越高（log比值越大）-> 因子值越高\n    #          -> 要求更高风险溢价 -> 预期正超额收益\n    factor = mean_log_illiq.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(sub(log(add(abs(ts_ret(close, 1)), 0.000001)), log(amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0186",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 单日对数收益率绝对值\n    # ts_ret(close, 1) = close/close.shift(1) - 1\n    # 使用 pct_change 与算子语义一致\n    abs_ret = close.pct_change(1).abs()  # abs(ts_ret(close, 1))\n\n    # Step 2: 分子 —— 5日 |return| 累计\n    # ts_sum(abs(ts_ret(close,1)), 5)\n    # 含义：5日内总价格波动幅度\n    sum_abs_ret_5 = abs_ret.rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 分母 —— 5日成交额累计（与分子完全同窗口）\n    # ts_sum(amount, 5)\n    # 关键修正：分母从「20日均量（长期基线）」改为「5日累计量（当期流动性）」\n    # 保证分子分母时间窗口对齐，Amihud比率语义正确\n    sum_amount_5 = amount.rolling(window=5, min_periods=3).sum()\n    sum_amount_5 = sum_amount_5.clip(lower=1.0)  # 防止除零\n\n    # Step 4: 5日 Amihud 非流动性比率\n    # div(ts_sum(abs(ts_ret(close,1)), 5), ts_sum(amount, 5))\n    # 语义：5日单位成交额引起的总价格冲击\n    # 正确聚合顺序：先分别累积再相除，而非逐日相除后再均值\n    amihud_5d = sum_abs_ret_5 / sum_amount_5\n\n    # Step 5: 截面百分位排序\n    # cs_rank —— 非流动性高 → amihud_5d 大 → 因子值大 → 预期正溢价\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(div(ts_sum(abs(ts_ret(close, 1)), 5), ts_sum(amount, 5)))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0112",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 单日收益率绝对值\n    # ts_ret(close, 1) = close/close.shift(1) - 1\n    ret = close.pct_change()\n    abs_ret = ret.abs()                            # abs(ts_ret(close, 1))\n\n    # Step 2: 日度 Amihud 非流动性比率 = |ret| / amount\n    # div(abs_ret, amount) — 保留量纲，amount正常交易日远大于0\n    amount_safe = amount.clip(lower=1.0)           # 防止除零，不影响正常数据\n    illiq = abs_ret / amount_safe                  # div(abs(ts_ret(close,1)), amount)\n\n    # Step 3: 日度截面百分位排序 — 核心修正，替代 log 变换\n    # cs_rank(illiq) 将每日截面映射到 [0,1]\n    # 作用1：消除大/小市值 amount 量纲差异（原 log 只压缩不消除）\n    # 作用2：对零收益（abs_ret=0）鲁棒 — 零收益股获得低截面排名（流动性强），\n    #         而非 log(clip) 伪造极端负值的错误信号\n    # 作用3：rank 变换自动处理右偏肥尾，无需额外截断\n    daily_cs_rank = illiq.rank(axis=1, pct=True, na_option='keep')  # cs_rank\n\n    # Step 4: 5日滚动均值 — 在截面标准化后聚合\n    # 此时 ts_mean 作用于已规范化的截面百分位 [0,1]\n    # 语义：过去5日该股票在截面中的平均相对非流动性水平\n    amihud_5d = daily_cs_rank.rolling(window=5, min_periods=3).mean()\n                                                   # ts_mean(cs_rank(div(...)), 5)\n\n    # Step 5: 最终截面百分位排序\n    # 非流动性高 → daily_cs_rank 高 → amihud_5d 大 → 因子值大 → 预期更高风险溢价\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')     # cs_rank\n\n    return factor",
+    "expression": "cs_rank(ts_mean(cs_rank(div(abs(ts_ret(close, 1)), amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0189",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 |r_t| = |close_t/close_{t-1} - 1|\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: 原始 Amihud 非流动性比率 = |r_t| / amount_t\n    # 安全除法：amount 为 0 或 NaN 时置 NaN\n    safe_amount = amount.replace(0, float('nan'))\n    illiq_daily = abs_ret / safe_amount\n\n    # Step 3: 对数变换压缩重尾（Amihud文献标准处理）\n    # clip 避免 log(0) = -inf；1e-16 远小于正常比率下限，不影响有效值\n    illiq_log = np.log(illiq_daily.clip(lower=1e-16))\n\n    # Step 4: 每日截面 z-score，消除市场整体流动性的共因子波动\n    # 确保每日贡献同等量级，截面内比较更纯粹\n    daily_mean = illiq_log.mean(axis=1)\n    daily_std  = illiq_log.std(axis=1).replace(0, float('nan'))\n    illiq_cs_norm = illiq_log.sub(daily_mean, axis=0).div(daily_std, axis=0)\n\n    # Step 5: 过去5日滚动均值，平滑短期噪声，稳定信号\n    # 对已标准化的日信号聚合，不再受量纲和尾部影响\n    mean_illiq = illiq_cs_norm.rolling(window=5, min_periods=3).mean()\n\n    # Step 6: 截面排序，单调变换输出 [0,1]，压制残余极端值\n    factor = mean_illiq.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(cs_zscore(log(div(abs(ts_ret(close, 1)), amount))), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0152",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 |r_t| = |close_t/close_{t-1} - 1|\n    # abs(ts_ret(close, 1))\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: 核心修正 — 先算每日 Amihud 比率，再取滚动均值\n    # 错误原式：log(mean|ret|) - log(mean_amount) = log(mean|ret| / mean_amount)\n    # 正确定义：mean(|ret_t| / amount_t)，保留日级别价格冲击强度的协动信息\n    # div(abs(ts_ret(close, 1)), amount)\n    daily_illiq = abs_ret / amount.replace(0, float('nan'))   # shape: (T, N)\n\n    # Step 3: 5日滚动均值 — ts_mean(..., 5)\n    mean_illiq_5d = daily_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 对数变换压缩重尾 — log(...)\n    # Amihud 比率量级极小（~1e-10），对数映射到合理数值范围\n    log_illiq = np.log(mean_illiq_5d.clip(lower=1e-20))\n\n    # Step 5: 截面 z-score — cs_zscore\n    # 消除同日市场整体流动性水平的时序漂移，聚焦截面相对信号\n    cs_mu  = log_illiq.mean(axis=1)\n    cs_sig = log_illiq.std(axis=1).replace(0, float('nan'))\n    illiq_z = log_illiq.sub(cs_mu, axis=0).div(cs_sig, axis=0)\n\n    # Step 6: clip(-3, 3) — 截断停牌、数据异常等极端值\n    illiq_clipped = illiq_z.clip(-3, 3)\n\n    # Step 7: 截面百分位排序 — cs_rank\n    # 非流动性越高 → 因子值越大 → 预期风险溢价越高\n    factor = illiq_clipped.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(clip(cs_zscore(log(ts_mean(div(abs(ts_ret(close, 1)), amount), 5))), -3, 3))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0139",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率 r_t = close_t / close_{t-1} - 1\n    # ts_ret(close, 1)\n    daily_ret = close.pct_change(periods=1)\n\n    # Step 2: |r_t| 绝对收益率\n    # abs(ts_ret(close, 1))\n    abs_ret = daily_ret.abs()\n\n    # Step 3: 逐日 Amihud 比值 = |r_t| / amount_t\n    # div(abs(ts_ret(close, 1)), amount)\n    # 关键修正：先配对再平均，而非分别平均后再相除\n    daily_illiq = abs_ret / amount.replace(0, float('nan'))\n\n    # Step 4: 5日均值 mean(|r_t|/amount_t)\n    # ts_mean(div(abs(ts_ret(close, 1)), amount), 5)\n    mean_illiq_5d = daily_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: log 压缩幂律尾部\n    # log(ts_mean(...))\n    log_illiq = np.log(mean_illiq_5d.clip(lower=1e-16))\n\n    # Step 6: 截面 z-score，消除同日市场整体流动性水平漂移\n    # cs_zscore(...)\n    cs_mu  = log_illiq.mean(axis=1)\n    cs_sig = log_illiq.std(axis=1).replace(0, float('nan'))\n    illiq_z = log_illiq.sub(cs_mu, axis=0).div(cs_sig, axis=0)\n\n    # Step 7: clip(-3, 3) 截断停牌/数据异常极值\n    illiq_clipped = illiq_z.clip(-3, 3)\n\n    # Step 8: 截面百分位排序\n    # cs_rank(...)\n    # 非流动性越高 → 因子值越大 → 预期风险溢价越高\n    factor = illiq_clipped.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(clip(cs_zscore(log(ts_mean(div(abs(ts_ret(close, 1)), amount), 5))), -3, 3))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0136",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 —— Amihud 分子\n    # ts_ret(close, 1) 等价于 pct_change(1)\n    abs_ret = close.pct_change(fill_method=None).abs()\n\n    # Step 2: 拆分 log 避免 epsilon 量纲污染\n    # 原始表达式: log(|ret|/amount + 1e-8)\n    #   |ret| ~ 1e-2, amount ~ 1e8(元) => |ret|/amount ~ 1e-10 << eps=1e-8\n    #   eps 主导 log 参数，所有股票 log ≈ log(1e-8) = -18.4，截面方差归零\n    # 修正: log(|ret| + eps) - log(amount) 数学等价于 log(|ret|/amount)\n    #   eps=1e-6 << |ret|~1e-2，不主导；log(amount) 合法（amount 恒正）\n    #   截面分散度完整保留，Amihud 排序信号得以还原\n    eps = 1e-6\n    log_abs_ret = np.log(abs_ret + eps)   # log(|ret| + eps)，eps 不主导\n    log_amount  = np.log(amount)           # log(amount)，amount 恒正，无需 eps\n    log_illiq   = log_abs_ret - log_amount # ≈ log(|ret|/amount)\n\n    # Step 3: 5日时序均值平滑噪声 —— ts_mean(log_illiq, 5)\n    # 先时序聚合，保留跨股票绝对非流动性差异，不提前做截面归一化\n    amihud_5d = log_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 截面百分位排序 —— cs_rank\n    # 非流动性高 => log_illiq 大（|ret| 大 / amount 小）=> amihud_5d 大\n    # => 因子值大 => 预期正超额收益（Amihud 风险溢价假设）\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(sub(log(add(abs(ts_ret(close, 1)), 0.000001)), log(amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0069",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日绝对收益率 — abs(ts_ret(close, 1))\n    abs_ret = close.pct_change().abs()\n\n    # Step 2: Amihud 非流动性比率 = |ret| / amount\n    amount_safe = amount.clip(lower=1.0)          # 防止除零\n    illiq = abs_ret / amount_safe\n\n    # Step 3: log 变换压缩幂律分布 — log(div(abs_ret, amount))\n    illiq_safe = illiq.clip(lower=1e-20)           # 防止 log(0)\n    log_illiq  = np.log(illiq_safe)\n\n    # Step 4: 【关键修正】先做 5 日时序均值 — ts_mean(..., 5)\n    # 原表达式在此步之前已 cs_zscore+clip，等于平均的是截面排位而非原始水平，\n    # 正确做法：先在时序维度聚合原始 log-illiq，再截面比较。\n    illiq_5d = log_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 截面 z-score — cs_zscore(illiq_5d)\n    # 消除不同日期市场整体流动性水平变化，聚焦截面差异\n    cs_mu  = illiq_5d.mean(axis=1)\n    cs_sig = illiq_5d.std(axis=1).replace(0, float('nan'))\n    illiq_z = illiq_5d.sub(cs_mu, axis=0).div(cs_sig, axis=0)\n\n    # Step 6: clip(-3, 3) — 对 5 日聚合后的值截断，不再对每日单独截断\n    illiq_clipped = illiq_z.clip(-3, 3)\n\n    # Step 7: 截面百分位排序 — cs_rank\n    # 非流动性越高 → 因子值越大 → 预期风险溢价越高\n    factor = illiq_clipped.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(clip(cs_zscore(ts_mean(log(div(abs(ts_ret(close, 1)), amount)), 5)), -3, 3))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0073",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率\n    returns = close.pct_change()\n\n    # Step 2: 5日已实现波动率（短期）\n    short_vol = returns.rolling(window=5, min_periods=3).std()\n\n    # Step 3: 20日已实现波动率（长期）\n    long_vol = returns.rolling(window=20, min_periods=10).std()\n\n    # Step 4: 波动率比值 short/long（安全除法）\n    vol_ratio = short_vol / long_vol.replace(0, np.nan)\n\n    # Step 5: 60日时序百分位排名\n    # 修正①：用 ts_rank(60) 替代 ts_zscore(20)\n    # - 窗口从20扩大到60，避免与长周期波动率窗口(20)重叠，减少循环依赖\n    # - rank 比 zscore 对尾部离群值更鲁棒\n    # - percentile 输出[0,1]，清晰表达「比值处于历史高位/低位」\n    vol_ratio_rank = vol_ratio.rolling(window=60, min_periods=30).rank(pct=True)\n\n    # Step 6: 截面 z-score 归一化波动率趋势信号\n    # 消除不同时间点截面均值漂移\n    vol_cs_mean = vol_ratio_rank.mean(axis=1)\n    vol_cs_std  = vol_ratio_rank.std(axis=1).replace(0, np.nan)\n    vol_signal  = vol_ratio_rank.sub(vol_cs_mean, axis=0).div(vol_cs_std, axis=0)\n\n    # Step 7: 近5日均收益（保留幅度，不折叠为 sign）\n    ret_mean = returns.rolling(window=5, min_periods=3).mean()\n\n    # Step 8: 截面 z-score 归一化收益方向信号\n    # 修正②：cs_zscore 替代 sign\n    # - 保留幅度信息（强势股权重更大，弱势股权重更小）\n    # - 与 vol_signal 量纲对齐（均为标准正态分布），乘法组合更均衡\n    ret_cs_mean = ret_mean.mean(axis=1)\n    ret_cs_std  = ret_mean.std(axis=1).replace(0, np.nan)\n    ret_signal  = ret_mean.sub(ret_cs_mean, axis=0).div(ret_cs_std, axis=0)\n\n    # Step 9: 乘法组合\n    # 两个信号均已 cs_zscore 归一化，量纲对称，乘积保留正负方向含义：\n    # 波动率上升趋势(vol_signal>0) × 正收益方向(ret_signal>0) = 正值（多头信号）\n    # 波动率上升趋势(vol_signal>0) × 负收益方向(ret_signal<0) = 负值（空头信号）\n    combined = vol_signal * ret_signal\n\n    # Step 10: 截面百分位排名，消除绝对水平差异\n    factor = combined.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(cs_zscore(ts_rank(div(ts_std(ts_ret(close, 1), 5), ts_std(ts_ret(close, 1), 20)), 60)), cs_zscore(ts_mean(ts_ret(close, 1), 5))))",
+    "hypothesis": "波动率动量（波动率趋势延续）",
+    "train_ic": 0
+  },
+  {
+    "id": "T0178",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 ——  abs(ts_ret(close, 1))\n    abs_ret = close.pct_change(fill_method=None).abs()\n\n    # Step 2: log(|ret| + eps)  —— eps=1e-6 远小于典型 |ret|~1e-2，不扭曲信号\n    # 修正原表达式：log(|ret|/amount + 1e-8) 中 1e-8 与 |ret|/amount 同量级，eps主导 log\n    # 拆分为 log(|ret|+eps) - log(amount)，等价于 log(|ret|/amount) 但数值稳定\n    log_ret = np.log(abs_ret + 1e-6)\n\n    # Step 3: log(amount) —— amount 量级 1e7~1e9，直接取对数无需 eps\n    log_amount = np.log(amount.clip(lower=1.0))\n\n    # Step 4: 日度 log-Amihud = log(|ret|/amount)，截面分辨率完整保留\n    log_illiq = log_ret - log_amount\n\n    # Step 5: 5日时序均值，平滑噪声，保留持续性非流动性信号\n    amihud_5d = log_illiq.rolling(window=5, min_periods=3).mean()\n\n    # Step 6: 截面百分位排序，非流动性高→因子值大→预期正超额收益\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(sub(log(add(abs(ts_ret(close, 1)), 0.000001)), log(amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0164",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值 |ret_t|\n    abs_ret = close.pct_change(fill_method=None).abs()\n\n    # Step 2: 分拆对数 —— log(|ret|/amount) = log(|ret|+eps) - log(amount)\n    # 【核心修复】原式 log(ratio + 1e-8)：ratio ~ 1e-10 << eps=1e-8\n    #   → log(1e-8) = -18.4 对所有股票近似相等，截面信号归零\n    # 分拆后 eps=1e-6 施加于分子：典型 |ret|~0.01 >> 1e-6\n    #   → eps 不再主导，log(|ret|+eps) ≈ log(|ret|) 保留真实截面差异\n    eps = 1e-6\n    log_abs_ret = np.log(abs_ret + eps)             # log(|ret| + eps)，分子对数\n    log_amount  = np.log(amount.clip(lower=1.0))    # log(amount)，分母对数，amount>0无需eps\n\n    # Step 3: 对数 Amihud 日度比率 = log(|ret|) - log(amount)\n    # 等价于 log(|ret|/amount)，但避免了合并形式下 eps 主导的数值陷阱\n    log_illiq_daily = log_abs_ret - log_amount\n\n    # Step 4: 5日时序均值平滑噪声 —— ts_mean(log_illiq, 5)\n    # 先时序聚合、再截面排序，保留跨股票绝对非流动性水平的可比性\n    amihud_5d = log_illiq_daily.rolling(window=5, min_periods=3).mean()\n\n    # Step 5: 截面百分位排序 —— cs_rank\n    # 非流动性高（价格冲击大）→ amihud_5d 大（|ret|大/amount小）→ 因子值大 → 预期正超额收益\n    factor = amihud_5d.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(ts_mean(sub(log(add(abs(ts_ret(close, 1)), 0.000001)), log(amount)), 5))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  },
+  {
+    "id": "T0057",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日收益率绝对值  abs(ts_ret(close, 1))\n    ret = close.pct_change()\n    abs_ret = ret.abs()\n\n    # Step 2: Amihud 非流动性比率 = |ret| / amount\n    # clip amount 下界避免除 0\n    amount_safe = amount.clip(lower=1.0)\n    illiq = abs_ret / amount_safe\n\n    # Step 3: log 变换——将幂律分布压缩为近似对称分布\n    illiq_safe = illiq.clip(lower=1e-20)\n    log_illiq = np.log(illiq_safe)          # log(div(abs(ts_ret), amount))\n\n    # Step 4: 5日滚动均值 —— 关键修正：先聚合再归一化\n    # 在原始 log 尺度上做时序均值，保留跨期非流动性水平信息\n    amihud_5d = log_illiq.rolling(window=5, min_periods=3).mean()  # ts_mean(..., 5)\n\n    # Step 5: 截面 z-score —— 聚合之后再做截面标准化\n    # 此时比较的是5日平均非流动性，而非单日随机噪声\n    cs_mu  = amihud_5d.mean(axis=1)\n    cs_sig = amihud_5d.std(axis=1).replace(0, np.nan)\n    amihud_z = amihud_5d.sub(cs_mu, axis=0).div(cs_sig, axis=0)  # cs_zscore\n\n    # Step 6: clip(-3, 3) —— 截断截面异常值（停牌首日、地量异动等）\n    amihud_clipped = amihud_z.clip(-3, 3)\n\n    # Step 7: 截面百分位排序 —— 非流动性越高 → 因子值越大 → 预期风险溢价越高\n    factor = amihud_clipped.rank(axis=1, pct=True, na_option='keep')  # cs_rank\n\n    return factor",
+    "expression": "cs_rank(clip(cs_zscore(ts_mean(log(div(abs(ts_ret(close, 1)), amount)), 5)), -3, 3))",
+    "hypothesis": "成交额冲击流动性溢价",
+    "train_ic": 0
+  }
+]

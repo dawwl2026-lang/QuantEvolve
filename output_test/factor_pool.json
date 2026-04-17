@@ -1,0 +1,52 @@
+{
+  "summary": {
+    "total": 2,
+    "tiers": {
+      "C": 2
+    },
+    "categories": {
+      "mean_reversion": 1,
+      "momentum": 1
+    },
+    "avg_ic": 0.010127469216583359,
+    "best_ic": 0.014113154537370111,
+    "avg_composite": 1.590265908208127,
+    "best_composite": 1.678222650006977
+  },
+  "factors": [
+    {
+      "trajectory_id": "T0005",
+      "tier": "C",
+      "category": "momentum",
+      "hypothesis": "量价背离动量因子",
+      "expression": "cs_zscore(sub(0, ts_corr(ts_ret(close, 1), div(ts_delta(volume, 1), ts_delay(volume, 1)), 20)))",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日价格收益率 ts_ret(close, 1) = (close_t - close_{t-1}) / close_{t-1}\n    close_ret = close.pct_change()\n\n    # Step 2: 日成交量变化率 div(ts_delta(volume, 1), ts_delay(volume, 1))\n    #          = (volume_t - volume_{t-1}) / volume_{t-1}\n    volume_prev = volume.shift(1)\n    volume_prev_safe = volume_prev.replace(0, np.nan)\n    volume_change = (volume - volume_prev_safe) / volume_prev_safe\n\n    # Step 3: ts_corr(close_ret, volume_change, 20) — 逐股票列计算滚动时序相关系数\n    # 修复：DataFrame.rolling().corr(other_DataFrame) 会计算所有列对的 pairwise 相关\n    # 并返回 MultiIndex 结果，而非逐列时序相关；必须按列分别计算。\n    window = 20\n    min_p = int(window * 0.8)\n    corr = pd.DataFrame(\n        {\n            col: close_ret[col]\n                 .rolling(window=window, min_periods=min_p)\n                 .corr(volume_change[col])\n            for col in close_ret.columns\n        },\n        index=close_ret.index\n    )\n\n    # Step 4: sub(0, ts_corr(...)) — 取负值，量价背离（负相关）→ 正因子\n    factor_raw = -corr\n\n    # Step 5: cs_zscore — 截面 z-score 标准化（axis=1 求截面统计量，axis=0 广播对齐日期）\n    factor_mean = factor_raw.mean(axis=1)\n    factor_std  = factor_raw.std(axis=1).replace(0, np.nan)\n    factor = factor_raw.sub(factor_mean, axis=0).div(factor_std, axis=0)\n\n    # Step 6: 截断极端值\n    factor = factor.clip(lower=-3, upper=3)\n\n    # Step 7: A股 T+1 制度 — 收盘后计算的因子值对应次日持仓，向后移一期对齐收益\n    factor = factor.shift(1)\n\n    return factor",
+      "ic_mean": 0.0141,
+      "rank_ic_mean": 0.0172,
+      "sharpe": 0.71,
+      "calmar": 0.71,
+      "annual_return": 0.1408,
+      "max_drawdown": -0.1989,
+      "novelty_score": 0.863,
+      "composite_score": 1.68,
+      "generation_added": 1
+    },
+    {
+      "trajectory_id": "T0004",
+      "tier": "C",
+      "category": "mean_reversion",
+      "hypothesis": "量价背离派发压力因子",
+      "expression": "neg(cs_rank(div(ts_mean(div(ts_ret(close, 1), turnover), 5), ts_mean(div(ts_ret(close, 1), turnover), 60))))",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # --- 日收益率 (T+1安全：用昨收到今收) ---\n    returns = close.pct_change()\n\n    # --- 量价效率：单位换手率对应的价格涨幅 ---\n    # 屏蔽零换手（停牌/无成交）避免inf\n    turnover_safe = turnover.where(turnover > 0.0, np.nan)\n    efficiency = returns / turnover_safe          # shape: (days, stocks)\n\n    # --- 短期量价效率：近5日均值 ---\n    short_eff = efficiency.rolling(5, min_periods=3).mean()\n\n    # --- 长期基准效率：近60日均值（个股自身历史均值）---\n    long_eff = efficiency.rolling(60, min_periods=30).mean()\n\n    # --- 相对量价效率：短期 / 长期，剔除绝对水平差异 ---\n    # 屏蔽长期均值接近零（分母不稳定）\n    long_eff_safe = long_eff.where(long_eff.abs() > 1e-9, np.nan)\n    relative_eff = short_eff / long_eff_safe\n\n    # --- 截面排名取反 ---\n    # 相对效率越低 = 量价背离越严重 = 派发压力越大 = 预期负收益\n    # 取反后高值对应更强的看空信号\n    cs_ranked = relative_eff.rank(axis=1, pct=True)\n    factor = -cs_ranked\n\n    return factor",
+      "ic_mean": 0.0061,
+      "rank_ic_mean": 0.001,
+      "sharpe": 1.31,
+      "calmar": 2.08,
+      "annual_return": 0.2491,
+      "max_drawdown": -0.12,
+      "novelty_score": 1.0,
+      "composite_score": 1.5,
+      "generation_added": 1
+    }
+  ]
+}

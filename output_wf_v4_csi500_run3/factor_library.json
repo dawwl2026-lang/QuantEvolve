@@ -1,0 +1,647 @@
+[
+  {
+    "id": "W4_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- Step 1: 归一化日振幅 (high-low) / close ---\n    amplitude = (high - low) / close\n\n    # --- Step 2: 振幅扩张信号 — 20日 z-score ---\n    amp_mean_20 = amplitude.rolling(20, min_periods=15).mean()\n    amp_std_20  = amplitude.rolling(20, min_periods=15).std()\n    amp_zscore  = (amplitude - amp_mean_20) / amp_std_20.replace(0, np.nan)\n\n    # --- Step 3: 压缩乘数 — hist_vov / curr_vov ---\n    # 当前 vol-of-vol: 10日振幅滚动标准差 (B的窗口更灵敏)\n    vov_10      = amplitude.rolling(10, min_periods=8).std()\n    # 历史平均 vol-of-vol: 对 vov_10 再取20日均值\n    vov_mean_20 = vov_10.rolling(20, min_periods=15).mean()\n    # 压缩比: > 1 表示当前处于历史压缩状态，数值越大压缩越深\n    compress_mult = vov_mean_20 / vov_10.replace(0, np.nan)\n    # 截断极端值，避免除以极小std产生爆炸数值\n    compress_mult = compress_mult.clip(upper=5.0)\n\n    # --- Step 4: 方向信号 — 日内收盘偏离开盘 (B的简洁形式) ---\n    direction = np.sign(close - open)\n\n    # --- Step 5: 量能扩张 — 成交量5日/20日均值比 ---\n    vol_5  = volume.rolling(5,  min_periods=4).mean()\n    vol_20 = volume.rolling(20, min_periods=15).mean()\n    vol_ratio = vol_5 / vol_20.replace(0, np.nan)\n\n    # --- Step 6: A股特色 — 换手率5日/20日均值比 (双重确认) ---\n    turn_5  = turnover.rolling(5,  min_periods=4).mean()\n    turn_20 = turnover.rolling(20, min_periods=15).mean()\n    turn_ratio = turn_5 / turn_20.replace(0, np.nan)\n\n    # 成交量与换手率几何均值，两者同步扩张时信号更强\n    vol_confirm = (vol_ratio * turn_ratio).clip(lower=0).pow(0.5)\n\n    # --- Step 7: 合成原始因子值 ---\n    # amp_zscore: 振幅扩张强度\n    # compress_mult: 压缩程度放大系数\n    # direction: 方向±1\n    # vol_confirm: 量能确认\n    raw = amp_zscore * compress_mult * direction * vol_confirm\n\n    # --- Step 8: 截面排名归一化 ---\n    factor = raw.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_zscore(div(sub(high,low),close),20),div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10))),sign(sub(close,open))),div(ts_mean(volume,5),ts_mean(volume,20))))",
+    "hypothesis": {
+      "name": "VolCompressionBreakout_v2",
+      "category": "量价结合",
+      "time_horizon": "短期(1-5日)",
+      "description": "检测A股涨跌停板制度下，波动率压缩结束后的放量方向性突破信号。以历史平均vol-of-vol与当前vol-of-vol之比作为压缩程度乘数，结合振幅z-score衡量当前扩张强度，方向由日内收盘偏离开盘决定，量能与换手率双重确认。",
+      "expected_mechanism": "A股涨跌停板使得强趋势行情中博弈能量持续累积于振幅压缩期(vol-of-vol极低)；当振幅开始扩张(amp_zscore>0)且方向明确时，压缩乘数(hist_vov/curr_vov>>1)放大信号强度；同步的成交量与换手率双双扩张确认资金介入，从而产生预测性方向信号。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "div",
+        "mul"
+      ]
+    },
+    "train_ic": 0.007257821002312474
+  },
+  {
+    "id": "W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    amp = (high - low) / close\n\n    # vol-of-vol 压缩比（历史均值 / 当前），滞后3日避免与zscore自反对冲\n    vov_curr = amp.rolling(10, min_periods=8).std()\n    vov_hist = vov_curr.rolling(20, min_periods=15).mean()\n    compress = (vov_hist / vov_curr.replace(0, np.nan)).clip(upper=5.0)\n    compress_lag = compress.shift(3)          # KEY FIX: 捕捉突破前的压缩深度\n\n    # 振幅扩张 z-score（当期，反映突破强度）\n    amp_mean = amp.rolling(20, min_periods=15).mean()\n    amp_std  = amp.rolling(20, min_periods=15).std().replace(0, np.nan)\n    amp_z    = (amp - amp_mean) / amp_std\n\n    # 方向：收盘偏离开盘\n    direction = np.sign(close - open)\n\n    # 量能确认：5日/20日成交量比（去除换手率几何均值，减少噪声项）\n    vol_ratio = (volume.rolling(5, min_periods=4).mean() /\n                 volume.rolling(20, min_periods=15).mean().replace(0, np.nan))\n\n    raw = compress_lag * amp_z * direction * vol_ratio\n\n    # 截面百分位排名\n    return raw.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),div(ts_mean(volume,5),ts_mean(volume,20))))",
+    "hypothesis": {
+      "name": "VolCompressionBreakout_v2",
+      "category": "量价结合",
+      "time_horizon": "短期(1-5日)",
+      "description": "检测A股涨跌停板制度下，波动率压缩结束后的放量方向性突破信号。以历史平均vol-of-vol与当前vol-of-vol之比作为压缩程度乘数，结合振幅z-score衡量当前扩张强度，方向由日内收盘偏离开盘决定，量能与换手率双重确认。",
+      "expected_mechanism": "A股涨跌停板使得强趋势行情中博弈能量持续累积于振幅压缩期(vol-of-vol极低)；当振幅开始扩张(amp_zscore>0)且方向明确时，压缩乘数(hist_vov/curr_vov>>1)放大信号强度；同步的成交量与换手率双双扩张确认资金介入，从而产生预测性方向信号。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "div",
+        "mul"
+      ]
+    },
+    "train_ic": 0.007580508870033196
+  },
+  {
+    "id": "W5_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- 基础振幅序列: (high - low) / close ---\n    amp = (high - low) / close\n\n    # --- 压缩比率模块 (父代A核心) ---\n    # 10日滚动振幅标准差，衡量当前vol水平\n    amp_std_10 = amp.rolling(10).std()\n    # 20日均值的vol-of-vol，衡量历史压缩基准\n    amp_vov_mean_20 = amp_std_10.rolling(20).mean()\n    # 压缩比率：历史均值/当前 → 值越大说明当前越压缩\n    compression_ratio = amp_vov_mean_20 / (amp_std_10 + 1e-8)\n    # 延迟3日：等压缩期确认结束后再触发信号\n    compression_delayed = compression_ratio.shift(3)\n\n    # --- 扩张强度模块 (父代B语义清晰化) ---\n    # 20日振幅z-score：衡量当前振幅相对历史的扩张程度\n    amp_mean_20 = amp.rolling(20).mean()\n    amp_std_20 = amp.rolling(20).std()\n    amp_zscore = (amp - amp_mean_20) / (amp_std_20 + 1e-8)\n\n    # --- 方向模块 ---\n    # 日内收盘相对开盘的方向（open>0恒成立，与B等价）\n    direction = np.sign(close - open)\n\n    # --- 双重流动性确认模块 (融合A假设中换手率确认) ---\n    # 5/20日成交量比：量能扩张确认\n    vol_ratio = volume.rolling(5).mean() / (volume.rolling(20).mean() + 1e-8)\n    # 5/20日换手率比：资金真实参与度确认（消除大市值稀释）\n    turnover_ratio = turnover.rolling(5).mean() / (turnover.rolling(20).mean() + 1e-8)\n    # 双重确认取均值：同时满足量能与换手率扩张\n    dual_liquidity = (vol_ratio + turnover_ratio) / 2.0\n\n    # --- 因子合成 ---\n    # 压缩时机 × 扩张强度 × 方向 × 双重流动性\n    raw_factor = compression_delayed * amp_zscore * direction * dual_liquidity\n\n    # 截面排名标准化\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),div(add(div(ts_mean(volume,5),ts_mean(volume,20)),div(ts_mean(turnover,5),ts_mean(turnover,20))),2)))",
+    "hypothesis": {
+      "name": "Vol-Compression Delayed Breakout with Dual Liquidity Confirmation",
+      "category": "量价因子/波动率突破",
+      "time_horizon": "5-10日",
+      "description": "检测A股涨跌停板制度下波动率压缩结束后的放量方向性突破信号。以历史20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）衡量前期压缩程度，延迟3日确保压缩期已结束；当日振幅z-score衡量当前扩张强度；方向由日内收盘相对开盘的正负决定；同时以5/20日成交量比值与5/20日换手率比值的均值实现量能与换手率双重流动性确认，换手率补充消除大市值股票成交量稀释噪声。",
+      "expected_mechanism": "涨跌停板制度下市场能量在低波动期被压缩积累，压缩比率高（历史vol-of-vol远大于当前）延迟3日后若振幅开始放大（zscore上升）、方向明确、量能与换手率同步扩张，则预示短期趋势性突破延续，产生有效做多/做空信号。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub",
+        "add"
+      ]
+    },
+    "train_ic": 0.0076303884454672335
+  },
+  {
+    "id": "W5_LIB_W4_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- Step 1: 归一化日振幅 (high-low) / close ---\n    amplitude = (high - low) / close\n\n    # --- Step 2: 振幅扩张信号 — 20日 z-score ---\n    amp_mean_20 = amplitude.rolling(20, min_periods=15).mean()\n    amp_std_20  = amplitude.rolling(20, min_periods=15).std()\n    amp_zscore  = (amplitude - amp_mean_20) / amp_std_20.replace(0, np.nan)\n\n    # --- Step 3: 压缩乘数 — hist_vov / curr_vov ---\n    # 当前 vol-of-vol: 10日振幅滚动标准差 (B的窗口更灵敏)\n    vov_10      = amplitude.rolling(10, min_periods=8).std()\n    # 历史平均 vol-of-vol: 对 vov_10 再取20日均值\n    vov_mean_20 = vov_10.rolling(20, min_periods=15).mean()\n    # 压缩比: > 1 表示当前处于历史压缩状态，数值越大压缩越深\n    compress_mult = vov_mean_20 / vov_10.replace(0, np.nan)\n    # 截断极端值，避免除以极小std产生爆炸数值\n    compress_mult = compress_mult.clip(upper=5.0)\n\n    # --- Step 4: 方向信号 — 日内收盘偏离开盘 (B的简洁形式) ---\n    direction = np.sign(close - open)\n\n    # --- Step 5: 量能扩张 — 成交量5日/20日均值比 ---\n    vol_5  = volume.rolling(5,  min_periods=4).mean()\n    vol_20 = volume.rolling(20, min_periods=15).mean()\n    vol_ratio = vol_5 / vol_20.replace(0, np.nan)\n\n    # --- Step 6: A股特色 — 换手率5日/20日均值比 (双重确认) ---\n    turn_5  = turnover.rolling(5,  min_periods=4).mean()\n    turn_20 = turnover.rolling(20, min_periods=15).mean()\n    turn_ratio = turn_5 / turn_20.replace(0, np.nan)\n\n    # 成交量与换手率几何均值，两者同步扩张时信号更强\n    vol_confirm = (vol_ratio * turn_ratio).clip(lower=0).pow(0.5)\n\n    # --- Step 7: 合成原始因子值 ---\n    # amp_zscore: 振幅扩张强度\n    # compress_mult: 压缩程度放大系数\n    # direction: 方向±1\n    # vol_confirm: 量能确认\n    raw = amp_zscore * compress_mult * direction * vol_confirm\n\n    # --- Step 8: 截面排名归一化 ---\n    factor = raw.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_zscore(div(sub(high,low),close),20),div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10))),sign(sub(close,open))),div(ts_mean(volume,5),ts_mean(volume,20))))",
+    "hypothesis": {
+      "name": "VolCompressionBreakout_v2",
+      "category": "量价结合",
+      "time_horizon": "短期(1-5日)",
+      "description": "检测A股涨跌停板制度下，波动率压缩结束后的放量方向性突破信号。以历史平均vol-of-vol与当前vol-of-vol之比作为压缩程度乘数，结合振幅z-score衡量当前扩张强度，方向由日内收盘偏离开盘决定，量能与换手率双重确认。",
+      "expected_mechanism": "A股涨跌停板使得强趋势行情中博弈能量持续累积于振幅压缩期(vol-of-vol极低)；当振幅开始扩张(amp_zscore>0)且方向明确时，压缩乘数(hist_vov/curr_vov>>1)放大信号强度；同步的成交量与换手率双双扩张确认资金介入，从而产生预测性方向信号。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "div",
+        "mul"
+      ]
+    },
+    "train_ic": 0.007257821002312474
+  },
+  {
+    "id": "W5_LIB_W3_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step1: 日振幅\n    amplitude = (high - low) / close\n\n    # Step2: 滞后1日的vol-of-vol —— 捕捉'昨日仍处压缩态'\n    # 关键修正：shift(1)将当日突破排除在分母之外，避免自我稀释\n    vol_of_vol_lag = amplitude.rolling(10).std().shift(1)\n    vol_of_vol_lag = vol_of_vol_lag.replace(0, np.nan)\n\n    # Step3: 当日振幅20日z-score（衡量突破强度）\n    amp_mean = amplitude.rolling(20).mean()\n    amp_std  = amplitude.rolling(20).std().replace(0, np.nan)\n    amp_zscore = (amplitude - amp_mean) / amp_std\n\n    # Step4: 日内方向\n    direction = np.sign(close - open)\n\n    # Step5: 因子 = 方向 × 突破强度 / 压缩深度(滞后)\n    # vol_of_vol_lag越小 => 昨日压缩越深 => 同等突破信号被放大\n    raw = direction * amp_zscore / vol_of_vol_lag\n\n    # Step6: 横截面排序\n    return raw.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(sign(sub(close, open)), div(ts_zscore(div(sub(high, low), close), 20), ts_delay(ts_std(div(sub(high, low), close), 10), 1))))",
+    "hypothesis": {
+      "id": "H3",
+      "name": "振幅压缩后的波动率突破预期",
+      "category": "volatility",
+      "time_horizon": "short(1-5d)",
+      "description": "A股涨跌停板制度使得真实波动率被人为压制，当股票经历连续多日低振幅（高低价差/收盘价的10日标准差极低）后，往往积累了大量未释放的博弈能量，即将迎来方向性突破。因子构造：计算日振幅=(high-low)/close，取10日振幅的滚动标准差衡量波动率的波动率（vol-of-vol），用当日振幅相对20日均值的z-score衡量当前状态；当vol-of-vol极低且当日振幅开始放大时，信号触发。做多刚刚突破压缩区间的个股（动能释放方向跟随当日收盘相对开盘的方向）。",
+      "key_operators": [
+        "sub",
+        "div",
+        "ts_std",
+        "ts_mean",
+        "ts_zscore",
+        "sign",
+        "mul",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "high",
+        "low",
+        "close",
+        "open"
+      ],
+      "expected_mechanism": "涨跌停板限制使得股价在消息积累期无法充分定价，低振幅压缩期结束后的首个放量振幅日往往是方向确认信号；日内open-close方向提供趋势偏向，vol-of-vol极低过滤随机波动，只捕捉真正的压缩-释放结构，预测持有1-3日的短期方向性收益。"
+    },
+    "train_ic": 0.006305227955536369
+  },
+  {
+    "id": "W5_LIB_W1_T003",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 日振幅 = (high - low) / close\n    amplitude = (high - low) / close\n\n    # Step 2: vol-of-vol = 振幅的10日滚动标准差\n    # 值极低 => 处于振幅压缩态（涨跌停板积累博弈能量）\n    vol_of_vol = amplitude.rolling(10).std()\n    vol_of_vol = vol_of_vol.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 振幅20日 z-score\n    # 正大值 => 当日振幅相对近期明显放大 => 突破信号\n    amp_mean = amplitude.rolling(20).mean()\n    amp_std  = amplitude.rolling(20).std().replace(0, np.nan)\n    amplitude_zscore = (amplitude - amp_mean) / amp_std\n\n    # Step 4: 日内方向 = sign(close - open)\n    # +1 => 收盘高于开盘（多头突破），-1 => 空头突破\n    direction = np.sign(close - open)\n\n    # Step 5: 原始因子 = direction * amplitude_zscore / vol_of_vol\n    # 解读：vol-of-vol 越小（压缩越久），同等振幅扩张信号越强；\n    #       方向决定做多/做空\n    raw = direction * amplitude_zscore / vol_of_vol\n\n    # Step 6: 横截面百分位排序，消除绝对量级噪声\n    factor = raw.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(div(mul(sign(sub(close, open)), ts_zscore(div(sub(high, low), close), 20)), ts_std(div(sub(high, low), close), 10)))",
+    "hypothesis": {
+      "id": "H3",
+      "name": "振幅压缩后的波动率突破预期",
+      "category": "volatility",
+      "time_horizon": "short(1-5d)",
+      "description": "A股涨跌停板制度使得真实波动率被人为压制，当股票经历连续多日低振幅（高低价差/收盘价的10日标准差极低）后，往往积累了大量未释放的博弈能量，即将迎来方向性突破。因子构造：计算日振幅=(high-low)/close，取10日振幅的滚动标准差衡量波动率的波动率（vol-of-vol），用当日振幅相对20日均值的z-score衡量当前状态；当vol-of-vol极低且当日振幅开始放大时，信号触发。做多刚刚突破压缩区间的个股（动能释放方向跟随当日收盘相对开盘的方向）。",
+      "key_operators": [
+        "sub",
+        "div",
+        "ts_std",
+        "ts_mean",
+        "ts_zscore",
+        "sign",
+        "mul",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "high",
+        "low",
+        "close",
+        "open"
+      ],
+      "expected_mechanism": "涨跌停板限制使得股价在消息积累期无法充分定价，低振幅压缩期结束后的首个放量振幅日往往是方向确认信号；日内open-close方向提供趋势偏向，vol-of-vol极低过滤随机波动，只捕捉真正的压缩-释放结构，预测持有1-3日的短期方向性收益。"
+    },
+    "train_ic": 0.005446316198212052
+  },
+  {
+    "id": "W5_LIB_W2_LIB_W1_T003",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 日振幅 = (high - low) / close\n    amplitude = (high - low) / close\n\n    # Step 2: vol-of-vol = 振幅的10日滚动标准差\n    # 值极低 => 处于振幅压缩态（涨跌停板积累博弈能量）\n    vol_of_vol = amplitude.rolling(10).std()\n    vol_of_vol = vol_of_vol.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 振幅20日 z-score\n    # 正大值 => 当日振幅相对近期明显放大 => 突破信号\n    amp_mean = amplitude.rolling(20).mean()\n    amp_std  = amplitude.rolling(20).std().replace(0, np.nan)\n    amplitude_zscore = (amplitude - amp_mean) / amp_std\n\n    # Step 4: 日内方向 = sign(close - open)\n    # +1 => 收盘高于开盘（多头突破），-1 => 空头突破\n    direction = np.sign(close - open)\n\n    # Step 5: 原始因子 = direction * amplitude_zscore / vol_of_vol\n    # 解读：vol-of-vol 越小（压缩越久），同等振幅扩张信号越强；\n    #       方向决定做多/做空\n    raw = direction * amplitude_zscore / vol_of_vol\n\n    # Step 6: 横截面百分位排序，消除绝对量级噪声\n    factor = raw.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(div(mul(sign(sub(close, open)), ts_zscore(div(sub(high, low), close), 20)), ts_std(div(sub(high, low), close), 10)))",
+    "hypothesis": {
+      "id": "H3",
+      "name": "振幅压缩后的波动率突破预期",
+      "category": "volatility",
+      "time_horizon": "short(1-5d)",
+      "description": "A股涨跌停板制度使得真实波动率被人为压制，当股票经历连续多日低振幅（高低价差/收盘价的10日标准差极低）后，往往积累了大量未释放的博弈能量，即将迎来方向性突破。因子构造：计算日振幅=(high-low)/close，取10日振幅的滚动标准差衡量波动率的波动率（vol-of-vol），用当日振幅相对20日均值的z-score衡量当前状态；当vol-of-vol极低且当日振幅开始放大时，信号触发。做多刚刚突破压缩区间的个股（动能释放方向跟随当日收盘相对开盘的方向）。",
+      "key_operators": [
+        "sub",
+        "div",
+        "ts_std",
+        "ts_mean",
+        "ts_zscore",
+        "sign",
+        "mul",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "high",
+        "low",
+        "close",
+        "open"
+      ],
+      "expected_mechanism": "涨跌停板限制使得股价在消息积累期无法充分定价，低振幅压缩期结束后的首个放量振幅日往往是方向确认信号；日内open-close方向提供趋势偏向，vol-of-vol极低过滤随机波动，只捕捉真正的压缩-释放结构，预测持有1-3日的短期方向性收益。"
+    },
+    "train_ic": 0.005446316198212052
+  },
+  {
+    "id": "W5_LIB_W2_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── 基础衍生序列 ──────────────────────────────────────────────\n    # 日内振幅（涨跌停板制度下的博弈能量代理）\n    amplitude = (high - low) / close.replace(0, np.nan)\n\n    # 实体方向：收盘相对开盘，正=多头，负=空头\n    body = (close - open) / open.replace(0, np.nan)\n\n    # ── Vol-of-Vol（波动率的波动率）：20日振幅标准差 ──────────────\n    # 越小 → 压缩越深 → 后续突破信号权重越高\n    amp_mean_20 = amplitude.rolling(20).mean()\n    vol_of_vol  = amplitude.rolling(20).std()          # shape: (T, N)\n\n    # ── 振幅 z-score：当日振幅超出近期均值几个 sigma ───────────────\n    # 上升 → 开始放量突破\n    amp_zscore = (amplitude - amp_mean_20) / (vol_of_vol + 1e-8)\n\n    # ── 突破强度 = amp_zscore / vol_of_vol ────────────────────────\n    # 等价于 (amplitude - mean) / vol_of_vol²\n    # 深度压缩时 vol_of_vol 极小，该项被平方放大 → 给予更高权重\n    breakout_strength = amp_zscore / (vol_of_vol + 1e-8)\n\n    # ── 方向信号：收盘>开盘=+1，收盘<开盘=-1 ─────────────────────\n    direction = np.sign(body)\n\n    # ── 量能扩张确认：5日均量 / 20日均量 ─────────────────────────\n    # >1 表示近期成交明显放大，有效过滤无量假突破\n    vol_5d    = volume.rolling(5).mean()\n    vol_20d   = volume.rolling(20).mean()\n    vol_ratio = (vol_5d / (vol_20d + 1e-8)).clip(0, 5)  # 避免极端离群\n\n    # ── 合成因子：突破强度 × 方向 × 量能确认 ─────────────────────\n    raw_factor = breakout_strength * direction * vol_ratio\n\n    # ── 截面排序：消除不同日期的量纲差异 ─────────────────────────\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(div(ts_zscore(div(sub(high, low), close), 20), ts_std(div(sub(high, low), close), 20)), sign(div(sub(close, open), open))), div(ts_mean(volume, 5), ts_mean(volume, 20))))",
+    "hypothesis": {
+      "name": "CompressedVolBreakout_VolumeConfirmed",
+      "category": "量价复合",
+      "time_horizon": "1-5日",
+      "description": "检测A股涨跌停板制度下波动率压缩后的放量方向性突破信号。当个股经历连续低振幅压缩（vol-of-vol极低）后，若当日振幅开始放大（振幅z-score上升）、方向明确（收盘相对开盘），且同步伴随5日成交量均值超越20日均值（量能扩张确认），则产生强做多/做空信号。",
+      "expected_mechanism": "A股T+1+涨跌停双重制度使博弈能量在低波动期积累。真正有效的突破需要量能配合——无量突破是假突破。vol-of-vol作为分母使深度压缩后的信号获得更高权重，5d/20d成交量比值过滤无效噪声，方向跟随当日价格行为避免逆势持仓。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub"
+      ]
+    },
+    "train_ic": 0.0069430624686036505
+  },
+  {
+    "id": "W5_LIB_W3_LIB_W2_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── 基础衍生序列 ──────────────────────────────────────────────\n    # 日内振幅（涨跌停板制度下的博弈能量代理）\n    amplitude = (high - low) / close.replace(0, np.nan)\n\n    # 实体方向：收盘相对开盘，正=多头，负=空头\n    body = (close - open) / open.replace(0, np.nan)\n\n    # ── Vol-of-Vol（波动率的波动率）：20日振幅标准差 ──────────────\n    # 越小 → 压缩越深 → 后续突破信号权重越高\n    amp_mean_20 = amplitude.rolling(20).mean()\n    vol_of_vol  = amplitude.rolling(20).std()          # shape: (T, N)\n\n    # ── 振幅 z-score：当日振幅超出近期均值几个 sigma ───────────────\n    # 上升 → 开始放量突破\n    amp_zscore = (amplitude - amp_mean_20) / (vol_of_vol + 1e-8)\n\n    # ── 突破强度 = amp_zscore / vol_of_vol ────────────────────────\n    # 等价于 (amplitude - mean) / vol_of_vol²\n    # 深度压缩时 vol_of_vol 极小，该项被平方放大 → 给予更高权重\n    breakout_strength = amp_zscore / (vol_of_vol + 1e-8)\n\n    # ── 方向信号：收盘>开盘=+1，收盘<开盘=-1 ─────────────────────\n    direction = np.sign(body)\n\n    # ── 量能扩张确认：5日均量 / 20日均量 ─────────────────────────\n    # >1 表示近期成交明显放大，有效过滤无量假突破\n    vol_5d    = volume.rolling(5).mean()\n    vol_20d   = volume.rolling(20).mean()\n    vol_ratio = (vol_5d / (vol_20d + 1e-8)).clip(0, 5)  # 避免极端离群\n\n    # ── 合成因子：突破强度 × 方向 × 量能确认 ─────────────────────\n    raw_factor = breakout_strength * direction * vol_ratio\n\n    # ── 截面排序：消除不同日期的量纲差异 ─────────────────────────\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(div(ts_zscore(div(sub(high, low), close), 20), ts_std(div(sub(high, low), close), 20)), sign(div(sub(close, open), open))), div(ts_mean(volume, 5), ts_mean(volume, 20))))",
+    "hypothesis": {
+      "name": "CompressedVolBreakout_VolumeConfirmed",
+      "category": "量价复合",
+      "time_horizon": "1-5日",
+      "description": "检测A股涨跌停板制度下波动率压缩后的放量方向性突破信号。当个股经历连续低振幅压缩（vol-of-vol极低）后，若当日振幅开始放大（振幅z-score上升）、方向明确（收盘相对开盘），且同步伴随5日成交量均值超越20日均值（量能扩张确认），则产生强做多/做空信号。",
+      "expected_mechanism": "A股T+1+涨跌停双重制度使博弈能量在低波动期积累。真正有效的突破需要量能配合——无量突破是假突破。vol-of-vol作为分母使深度压缩后的信号获得更高权重，5d/20d成交量比值过滤无效噪声，方向跟随当日价格行为避免逆势持仓。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub"
+      ]
+    },
+    "train_ic": 0.0069430624686036505
+  },
+  {
+    "id": "W5_LIB_W2_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ---- Step 1: 日振幅 = (high - low) / close ----\n    amplitude = (high - low) / close\n\n    # ---- Step 2: 当日价格方向 (来自父代A) ----\n    # sign(close - open): 阳线=+1, 阴线=-1, 十字星=0\n    direction = np.sign(close - open)\n\n    # ---- Step 3: 振幅扩张信号 — 20日z-score (来自父代A假设核心) ----\n    amp_mean_20 = amplitude.rolling(window=20, min_periods=10).mean()\n    amp_std_20 = amplitude.rolling(window=20, min_periods=10).std()\n    amp_zscore = (amplitude - amp_mean_20) / (amp_std_20 + 1e-8)\n\n    # ---- Step 4: 波动率压缩度 — 10日振幅标准差 vol-of-vol (来自父代A) ----\n    # 分母: vol-of-vol越小 => 深度压缩 => 突破信号权重越大\n    vol_of_vol = amplitude.rolling(window=10, min_periods=5).std()\n\n    # ---- Step 5: 量能扩张确认 — 5日/20日成交量均值比 (来自父代B表达式精华) ----\n    vol_ma5 = volume.rolling(window=5, min_periods=3).mean()\n    vol_ma20 = volume.rolling(window=20, min_periods=10).mean()\n    vol_ratio = vol_ma5 / (vol_ma20 + 1e-8)\n\n    # ---- Step 6: 合成原始信号 ----\n    # 分子: 方向 × 振幅扩张强度 × 量能确认\n    # 分母: 波动率压缩度 (深压缩=小分母=高权重)\n    numerator = direction * amp_zscore * vol_ratio\n    denominator = vol_of_vol + 1e-8\n    raw_signal = numerator / denominator\n\n    # ---- Step 7: 截面排序标准化 (来自父代B表达式设计) ----\n    # rank(pct=True) 等价于 cs_rank, 消除截面异常值影响\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(div(mul(mul(sign(sub(close, open)), ts_zscore(div(sub(high, low), close), 20)), div(ts_mean(volume, 5), ts_mean(volume, 20))), ts_std(div(sub(high, low), close), 10)))",
+    "hypothesis": {
+      "name": "CompressedVolBreakout_VolumeConfirmed",
+      "category": "量价复合",
+      "time_horizon": "1-5日",
+      "description": "检测A股涨跌停板制度下波动率压缩后的放量方向性突破信号。当个股经历连续低振幅压缩（vol-of-vol极低）后，若当日振幅开始放大（振幅z-score上升）、方向明确（收盘相对开盘），且同步伴随5日成交量均值超越20日均值（量能扩张确认），则产生强做多/做空信号。",
+      "expected_mechanism": "A股T+1+涨跌停双重制度使博弈能量在低波动期积累。真正有效的突破需要量能配合——无量突破是假突破。vol-of-vol作为分母使深度压缩后的信号获得更高权重，5d/20d成交量比值过滤无效噪声，方向跟随当日价格行为避免逆势持仓。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub"
+      ]
+    },
+    "train_ic": 0.005923663827705021
+  },
+  {
+    "id": "W7_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    def ts_std(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).std()\n\n    def ts_mean(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).mean()\n\n    def ts_zscore(df, w):\n        mu  = df.rolling(w, min_periods=max(1, w // 2)).mean()\n        sig = df.rolling(w, min_periods=max(1, w // 2)).std()\n        return (df - mu) / (sig + 1e-8)\n\n    def ts_rank(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).rank(pct=True)\n\n    def cs_rank(df):\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    # 振幅序列（量纲无关）\n    amp = (high - low) / (close + 1e-8)\n\n    # 压缩比率：5d vov（敏感窗口）vs 40d历史基准（充分拉开对比），延迟5日确认前期压缩\n    vov = ts_std(amp, 5)\n    compression = vov.shift(5).pipe(lambda delayed_vov:\n        ts_mean(vov, 40).shift(5) / (delayed_vov + 1e-8)\n    )\n    # 直接实现：避免闭包复杂度\n    vov_hist = ts_mean(vov, 40)\n    compression = vov_hist.shift(5) / (vov.shift(5) + 1e-8)\n\n    # 当日振幅扩张强度（20日z-score）\n    expansion = ts_zscore(amp, 20)\n\n    # 方向含幅度：百分比收益率，保留突破强弱信息\n    direction = (close - open) / (open + 1e-8)\n\n    # 双重流动性确认：时序rank消除截面规模差异，乘积要求两项同时共振\n    liquidity = ts_rank(volume, 20) * ts_rank(turnover, 20)\n\n    factor = compression * expansion * direction * liquidity\n    return cs_rank(factor)",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),5),40),ts_std(div(sub(high,low),close),5)),5),ts_zscore(div(sub(high,low),close),20)),div(sub(close,open),open)),mul(ts_rank(volume,20),ts_rank(turnover,20))))",
+    "hypothesis": {
+      "name": "VolCompressionBreakoutDualLiquidity",
+      "category": "量价动量",
+      "time_horizon": "短期（5-10日）",
+      "description": "在A股涨跌停板制度背景下，检测vol-of-vol压缩期结束后的放量方向性突破。以20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）量化前期压缩程度；以当日振幅z-score衡量扩张强度；以(close-open)/open百分比收益率方向确保规模不变性；以5/20日成交量比值与换手率比值的均值实现双重流动性确认，换手率项消除大市值股票成交量稀释噪声。四因子联乘确保压缩充分、扩张明确、方向一致、量能共振时才产生强信号。",
+      "expected_mechanism": "涨跌停板限制导致波动在压缩期被人为压抑，压缩结束后能量释放产生方向性突破；换手率双重确认过滤纯噪声放量，提升信号精度；3日延迟确保观测到压缩期已结束而非仍在进行中。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "sign",
+        "div",
+        "cs_rank"
+      ]
+    },
+    "train_ic": 0.009050868905535872
+  },
+  {
+    "id": "W7_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 辅助函数 ──────────────────────────────────────────────────────────────\n    def ts_std(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).std()\n\n    def ts_mean(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).mean()\n\n    def ts_delay(df, d):\n        return df.shift(d)\n\n    def ts_zscore(df, w):\n        mu = df.rolling(w, min_periods=max(1, w // 2)).mean()\n        sigma = df.rolling(w, min_periods=max(1, w // 2)).std()\n        return (df - mu) / (sigma + 1e-8)\n\n    def cs_rank(df):\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 1: 振幅序列（归一化至价格量纲无关）─────────────────────────────\n    amplitude = (high - low) / (close + 1e-8)\n\n    # ── Step 2: Vol-of-Vol（10日窗口振幅的滚动标准差）────────────────────────\n    vol_of_vol = ts_std(amplitude, 10)\n\n    # ── Step 3: 压缩比率，延迟3日（来自父代A核心贡献）──────────────────────\n    # 历史20日vol-of-vol均值 / 当前vol-of-vol：值越大说明前期压缩越充分\n    compression_ratio = ts_delay(\n        ts_mean(vol_of_vol, 20) / (vol_of_vol + 1e-8),\n        3\n    )\n\n    # ── Step 4: 当日振幅扩张强度（z-score）──────────────────────────────────\n    amp_zscore = ts_zscore(amplitude, 20)\n\n    # ── Step 5: 方向信号（来自父代B改进：百分比收益率，规模不变）────────────\n    direction = np.sign((close - open) / (open + 1e-8))\n\n    # ── Step 6: 双重流动性确认（来自父代A核心贡献）──────────────────────────\n    # 成交量比值：短期/长期，捕捉量能扩张\n    vol_ratio = ts_mean(volume, 5) / (ts_mean(volume, 20) + 1e-8)\n    # 换手率比值：消除大市值股票成交量稀释噪声\n    turn_ratio = ts_mean(turnover, 5) / (ts_mean(turnover, 20) + 1e-8)\n    dual_liquidity = (vol_ratio + turn_ratio) / 2.0\n\n    # ── Step 7: 四因子联乘（所有条件同时成立才产生强信号）────────────────────\n    raw_factor = compression_ratio * amp_zscore * direction * dual_liquidity\n\n    # ── Step 8: 截面排名去量纲，输出标准化因子值 ─────────────────────────────\n    factor = cs_rank(raw_factor)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(div(sub(close,open),open))),div(add(div(ts_mean(volume,5),ts_mean(volume,20)),div(ts_mean(turnover,5),ts_mean(turnover,20))),2)))",
+    "hypothesis": {
+      "name": "VolCompressionBreakoutDualLiquidity",
+      "category": "量价动量",
+      "time_horizon": "短期（5-10日）",
+      "description": "在A股涨跌停板制度背景下，检测vol-of-vol压缩期结束后的放量方向性突破。以20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）量化前期压缩程度；以当日振幅z-score衡量扩张强度；以(close-open)/open百分比收益率方向确保规模不变性；以5/20日成交量比值与换手率比值的均值实现双重流动性确认，换手率项消除大市值股票成交量稀释噪声。四因子联乘确保压缩充分、扩张明确、方向一致、量能共振时才产生强信号。",
+      "expected_mechanism": "涨跌停板限制导致波动在压缩期被人为压抑，压缩结束后能量释放产生方向性突破；换手率双重确认过滤纯噪声放量，提升信号精度；3日延迟确保观测到压缩期已结束而非仍在进行中。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "sign",
+        "div",
+        "cs_rank"
+      ]
+    },
+    "train_ic": 0.007800662656700244
+  },
+  {
+    "id": "W7_LIB_W5_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- 基础振幅序列: (high - low) / close ---\n    amp = (high - low) / close\n\n    # --- 压缩比率模块 (父代A核心) ---\n    # 10日滚动振幅标准差，衡量当前vol水平\n    amp_std_10 = amp.rolling(10).std()\n    # 20日均值的vol-of-vol，衡量历史压缩基准\n    amp_vov_mean_20 = amp_std_10.rolling(20).mean()\n    # 压缩比率：历史均值/当前 → 值越大说明当前越压缩\n    compression_ratio = amp_vov_mean_20 / (amp_std_10 + 1e-8)\n    # 延迟3日：等压缩期确认结束后再触发信号\n    compression_delayed = compression_ratio.shift(3)\n\n    # --- 扩张强度模块 (父代B语义清晰化) ---\n    # 20日振幅z-score：衡量当前振幅相对历史的扩张程度\n    amp_mean_20 = amp.rolling(20).mean()\n    amp_std_20 = amp.rolling(20).std()\n    amp_zscore = (amp - amp_mean_20) / (amp_std_20 + 1e-8)\n\n    # --- 方向模块 ---\n    # 日内收盘相对开盘的方向（open>0恒成立，与B等价）\n    direction = np.sign(close - open)\n\n    # --- 双重流动性确认模块 (融合A假设中换手率确认) ---\n    # 5/20日成交量比：量能扩张确认\n    vol_ratio = volume.rolling(5).mean() / (volume.rolling(20).mean() + 1e-8)\n    # 5/20日换手率比：资金真实参与度确认（消除大市值稀释）\n    turnover_ratio = turnover.rolling(5).mean() / (turnover.rolling(20).mean() + 1e-8)\n    # 双重确认取均值：同时满足量能与换手率扩张\n    dual_liquidity = (vol_ratio + turnover_ratio) / 2.0\n\n    # --- 因子合成 ---\n    # 压缩时机 × 扩张强度 × 方向 × 双重流动性\n    raw_factor = compression_delayed * amp_zscore * direction * dual_liquidity\n\n    # 截面排名标准化\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),div(add(div(ts_mean(volume,5),ts_mean(volume,20)),div(ts_mean(turnover,5),ts_mean(turnover,20))),2)))",
+    "hypothesis": {
+      "name": "Vol-Compression Delayed Breakout with Dual Liquidity Confirmation",
+      "category": "量价因子/波动率突破",
+      "time_horizon": "5-10日",
+      "description": "检测A股涨跌停板制度下波动率压缩结束后的放量方向性突破信号。以历史20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）衡量前期压缩程度，延迟3日确保压缩期已结束；当日振幅z-score衡量当前扩张强度；方向由日内收盘相对开盘的正负决定；同时以5/20日成交量比值与5/20日换手率比值的均值实现量能与换手率双重流动性确认，换手率补充消除大市值股票成交量稀释噪声。",
+      "expected_mechanism": "涨跌停板制度下市场能量在低波动期被压缩积累，压缩比率高（历史vol-of-vol远大于当前）延迟3日后若振幅开始放大（zscore上升）、方向明确、量能与换手率同步扩张，则预示短期趋势性突破延续，产生有效做多/做空信号。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub",
+        "add"
+      ]
+    },
+    "train_ic": 0.0076303884454672335
+  },
+  {
+    "id": "W7_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    amp = (high - low) / close\n\n    # vol-of-vol 压缩比（历史均值 / 当前），滞后3日避免与zscore自反对冲\n    vov_curr = amp.rolling(10, min_periods=8).std()\n    vov_hist = vov_curr.rolling(20, min_periods=15).mean()\n    compress = (vov_hist / vov_curr.replace(0, np.nan)).clip(upper=5.0)\n    compress_lag = compress.shift(3)          # KEY FIX: 捕捉突破前的压缩深度\n\n    # 振幅扩张 z-score（当期，反映突破强度）\n    amp_mean = amp.rolling(20, min_periods=15).mean()\n    amp_std  = amp.rolling(20, min_periods=15).std().replace(0, np.nan)\n    amp_z    = (amp - amp_mean) / amp_std\n\n    # 方向：收盘偏离开盘\n    direction = np.sign(close - open)\n\n    # 量能确认：5日/20日成交量比（去除换手率几何均值，减少噪声项）\n    vol_ratio = (volume.rolling(5, min_periods=4).mean() /\n                 volume.rolling(20, min_periods=15).mean().replace(0, np.nan))\n\n    raw = compress_lag * amp_z * direction * vol_ratio\n\n    # 截面百分位排名\n    return raw.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),div(ts_mean(volume,5),ts_mean(volume,20))))",
+    "hypothesis": {
+      "name": "VolCompressionBreakout_v2",
+      "category": "量价结合",
+      "time_horizon": "短期(1-5日)",
+      "description": "检测A股涨跌停板制度下，波动率压缩结束后的放量方向性突破信号。以历史平均vol-of-vol与当前vol-of-vol之比作为压缩程度乘数，结合振幅z-score衡量当前扩张强度，方向由日内收盘偏离开盘决定，量能与换手率双重确认。",
+      "expected_mechanism": "A股涨跌停板使得强趋势行情中博弈能量持续累积于振幅压缩期(vol-of-vol极低)；当振幅开始扩张(amp_zscore>0)且方向明确时，压缩乘数(hist_vov/curr_vov>>1)放大信号强度；同步的成交量与换手率双双扩张确认资金介入，从而产生预测性方向信号。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "div",
+        "mul"
+      ]
+    },
+    "train_ic": 0.007580508870033196
+  },
+  {
+    "id": "W7_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 基础序列 ──────────────────────────────────────────\n    # 归一化振幅（range ratio），消除价格量纲\n    range_ratio = (high - low) / close.replace(0, np.nan)\n\n    # ── 组件1：vol-of-vol 压缩比（延迟3日）────────────────\n    # 短期波动：5日滚动标准差\n    vol_short = range_ratio.rolling(window=5, min_periods=3).std()\n    # 长期波动均值：20日滚动均值\n    vol_long_mean = vol_short.rolling(window=20, min_periods=10).mean()\n    # 压缩比：长均/当前短期，值越大说明过去越压缩\n    compression_ratio = vol_long_mean / vol_short.replace(0, np.nan)\n    # 延迟3日：确保信号基于充分压缩后的历史状态\n    compression_delayed = compression_ratio.shift(3)\n\n    # ── 组件2：振幅扩张强度（z-score）────────────────────\n    amp_roll_mean = range_ratio.rolling(window=20, min_periods=10).mean()\n    amp_roll_std  = range_ratio.rolling(window=20, min_periods=10).std()\n    amp_zscore = (range_ratio - amp_roll_mean) / amp_roll_std.replace(0, np.nan)\n\n    # ── 组件3：纯方向信号（sign，规模不变）───────────────\n    direction = np.sign(close - open)\n\n    # ── 组件4a：量能扩张（5日/20日均值比，连续量化）──────\n    vol_ma5  = volume.rolling(window=5,  min_periods=3).mean()\n    vol_ma20 = volume.rolling(window=20, min_periods=10).mean()\n    vol_ratio = vol_ma5 / vol_ma20.replace(0, np.nan)\n\n    # ── 组件4b：换手率滚动rank（消除大市值稀释噪声）────────\n    # 利用20日滚动百分位rank近似ts_rank，保留时序信息\n    turnover_rank = turnover.rolling(window=20, min_periods=10).rank(pct=True)\n\n    # 双重流动性确认：量能比 × 换手率rank\n    liquidity = vol_ratio * turnover_rank\n\n    # ── 信号合成：四项联乘 ────────────────────────────────\n    # 逻辑：先压缩(compression_delayed) × 后扩张(amp_zscore)\n    #       × 方向一致(direction) × 量能共振(liquidity)\n    raw_signal = compression_delayed * amp_zscore * direction * liquidity\n\n    # ── 截面归一化：消除市场整体偏差 ─────────────────────\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),5),20),ts_std(div(sub(high,low),close),5)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),mul(div(ts_mean(volume,5),ts_mean(volume,20)),ts_rank(turnover,20))))",
+    "hypothesis": {
+      "name": "VolCompression_BreakoutConfirmed_Hybrid",
+      "category": "量价动量",
+      "time_horizon": "短期（3-10日）",
+      "description": "在A股涨跌停板制度背景下，识别波动率压缩期结束后的方向性放量突破。以20日vol-of-vol均值与当前5日vol-of-vol之比（延迟3日）量化前期压缩充分程度；以振幅20日z-score衡量当日扩张强度；以sign(close-open)提取纯方向信号（规模不变）；以5/20日成交量均值比（连续量化）乘以换手率20日滚动rank（消除大市值稀释）实现双重流动性确认。四项联乘确保'先压缩-后扩张-方向一致-量能共振'条件同时满足时才产生强信号。",
+      "expected_mechanism": "涨跌停板制度下筹码锁定效应导致波动率周期性压缩，压缩期结束后首日放量突破蕴含显著的动量预测力。延迟3日的压缩比确保信号产生于充分酝酿后，振幅z-score过滤噪声日，双重流动性确认降低流动性陷阱风险，换手率项特别针对A股大市值低换手股票的量能失真问题。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "ts_rank",
+        "sign",
+        "cs_rank",
+        "div",
+        "mul",
+        "sub"
+      ]
+    },
+    "train_ic": 0.007630664196233384
+  },
+  {
+    "id": "W7_LIB_W2_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── 基础衍生序列 ──────────────────────────────────────────────\n    # 日内振幅（涨跌停板制度下的博弈能量代理）\n    amplitude = (high - low) / close.replace(0, np.nan)\n\n    # 实体方向：收盘相对开盘，正=多头，负=空头\n    body = (close - open) / open.replace(0, np.nan)\n\n    # ── Vol-of-Vol（波动率的波动率）：20日振幅标准差 ──────────────\n    # 越小 → 压缩越深 → 后续突破信号权重越高\n    amp_mean_20 = amplitude.rolling(20).mean()\n    vol_of_vol  = amplitude.rolling(20).std()          # shape: (T, N)\n\n    # ── 振幅 z-score：当日振幅超出近期均值几个 sigma ───────────────\n    # 上升 → 开始放量突破\n    amp_zscore = (amplitude - amp_mean_20) / (vol_of_vol + 1e-8)\n\n    # ── 突破强度 = amp_zscore / vol_of_vol ────────────────────────\n    # 等价于 (amplitude - mean) / vol_of_vol²\n    # 深度压缩时 vol_of_vol 极小，该项被平方放大 → 给予更高权重\n    breakout_strength = amp_zscore / (vol_of_vol + 1e-8)\n\n    # ── 方向信号：收盘>开盘=+1，收盘<开盘=-1 ─────────────────────\n    direction = np.sign(body)\n\n    # ── 量能扩张确认：5日均量 / 20日均量 ─────────────────────────\n    # >1 表示近期成交明显放大，有效过滤无量假突破\n    vol_5d    = volume.rolling(5).mean()\n    vol_20d   = volume.rolling(20).mean()\n    vol_ratio = (vol_5d / (vol_20d + 1e-8)).clip(0, 5)  # 避免极端离群\n\n    # ── 合成因子：突破强度 × 方向 × 量能确认 ─────────────────────\n    raw_factor = breakout_strength * direction * vol_ratio\n\n    # ── 截面排序：消除不同日期的量纲差异 ─────────────────────────\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(div(ts_zscore(div(sub(high, low), close), 20), ts_std(div(sub(high, low), close), 20)), sign(div(sub(close, open), open))), div(ts_mean(volume, 5), ts_mean(volume, 20))))",
+    "hypothesis": {
+      "name": "CompressedVolBreakout_VolumeConfirmed",
+      "category": "量价复合",
+      "time_horizon": "1-5日",
+      "description": "检测A股涨跌停板制度下波动率压缩后的放量方向性突破信号。当个股经历连续低振幅压缩（vol-of-vol极低）后，若当日振幅开始放大（振幅z-score上升）、方向明确（收盘相对开盘），且同步伴随5日成交量均值超越20日均值（量能扩张确认），则产生强做多/做空信号。",
+      "expected_mechanism": "A股T+1+涨跌停双重制度使博弈能量在低波动期积累。真正有效的突破需要量能配合——无量突破是假突破。vol-of-vol作为分母使深度压缩后的信号获得更高权重，5d/20d成交量比值过滤无效噪声，方向跟随当日价格行为避免逆势持仓。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub"
+      ]
+    },
+    "train_ic": 0.0069430624686036505
+  },
+  {
+    "id": "W7_LIB_W3_LIB_W2_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── 基础衍生序列 ──────────────────────────────────────────────\n    # 日内振幅（涨跌停板制度下的博弈能量代理）\n    amplitude = (high - low) / close.replace(0, np.nan)\n\n    # 实体方向：收盘相对开盘，正=多头，负=空头\n    body = (close - open) / open.replace(0, np.nan)\n\n    # ── Vol-of-Vol（波动率的波动率）：20日振幅标准差 ──────────────\n    # 越小 → 压缩越深 → 后续突破信号权重越高\n    amp_mean_20 = amplitude.rolling(20).mean()\n    vol_of_vol  = amplitude.rolling(20).std()          # shape: (T, N)\n\n    # ── 振幅 z-score：当日振幅超出近期均值几个 sigma ───────────────\n    # 上升 → 开始放量突破\n    amp_zscore = (amplitude - amp_mean_20) / (vol_of_vol + 1e-8)\n\n    # ── 突破强度 = amp_zscore / vol_of_vol ────────────────────────\n    # 等价于 (amplitude - mean) / vol_of_vol²\n    # 深度压缩时 vol_of_vol 极小，该项被平方放大 → 给予更高权重\n    breakout_strength = amp_zscore / (vol_of_vol + 1e-8)\n\n    # ── 方向信号：收盘>开盘=+1，收盘<开盘=-1 ─────────────────────\n    direction = np.sign(body)\n\n    # ── 量能扩张确认：5日均量 / 20日均量 ─────────────────────────\n    # >1 表示近期成交明显放大，有效过滤无量假突破\n    vol_5d    = volume.rolling(5).mean()\n    vol_20d   = volume.rolling(20).mean()\n    vol_ratio = (vol_5d / (vol_20d + 1e-8)).clip(0, 5)  # 避免极端离群\n\n    # ── 合成因子：突破强度 × 方向 × 量能确认 ─────────────────────\n    raw_factor = breakout_strength * direction * vol_ratio\n\n    # ── 截面排序：消除不同日期的量纲差异 ─────────────────────────\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(div(ts_zscore(div(sub(high, low), close), 20), ts_std(div(sub(high, low), close), 20)), sign(div(sub(close, open), open))), div(ts_mean(volume, 5), ts_mean(volume, 20))))",
+    "hypothesis": {
+      "name": "CompressedVolBreakout_VolumeConfirmed",
+      "category": "量价复合",
+      "time_horizon": "1-5日",
+      "description": "检测A股涨跌停板制度下波动率压缩后的放量方向性突破信号。当个股经历连续低振幅压缩（vol-of-vol极低）后，若当日振幅开始放大（振幅z-score上升）、方向明确（收盘相对开盘），且同步伴随5日成交量均值超越20日均值（量能扩张确认），则产生强做多/做空信号。",
+      "expected_mechanism": "A股T+1+涨跌停双重制度使博弈能量在低波动期积累。真正有效的突破需要量能配合——无量突破是假突破。vol-of-vol作为分母使深度压缩后的信号获得更高权重，5d/20d成交量比值过滤无效噪声，方向跟随当日价格行为避免逆势持仓。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub"
+      ]
+    },
+    "train_ic": 0.0069430624686036505
+  },
+  {
+    "id": "W7_LIB_W5_LIB_W2_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── 基础衍生序列 ──────────────────────────────────────────────\n    # 日内振幅（涨跌停板制度下的博弈能量代理）\n    amplitude = (high - low) / close.replace(0, np.nan)\n\n    # 实体方向：收盘相对开盘，正=多头，负=空头\n    body = (close - open) / open.replace(0, np.nan)\n\n    # ── Vol-of-Vol（波动率的波动率）：20日振幅标准差 ──────────────\n    # 越小 → 压缩越深 → 后续突破信号权重越高\n    amp_mean_20 = amplitude.rolling(20).mean()\n    vol_of_vol  = amplitude.rolling(20).std()          # shape: (T, N)\n\n    # ── 振幅 z-score：当日振幅超出近期均值几个 sigma ───────────────\n    # 上升 → 开始放量突破\n    amp_zscore = (amplitude - amp_mean_20) / (vol_of_vol + 1e-8)\n\n    # ── 突破强度 = amp_zscore / vol_of_vol ────────────────────────\n    # 等价于 (amplitude - mean) / vol_of_vol²\n    # 深度压缩时 vol_of_vol 极小，该项被平方放大 → 给予更高权重\n    breakout_strength = amp_zscore / (vol_of_vol + 1e-8)\n\n    # ── 方向信号：收盘>开盘=+1，收盘<开盘=-1 ─────────────────────\n    direction = np.sign(body)\n\n    # ── 量能扩张确认：5日均量 / 20日均量 ─────────────────────────\n    # >1 表示近期成交明显放大，有效过滤无量假突破\n    vol_5d    = volume.rolling(5).mean()\n    vol_20d   = volume.rolling(20).mean()\n    vol_ratio = (vol_5d / (vol_20d + 1e-8)).clip(0, 5)  # 避免极端离群\n\n    # ── 合成因子：突破强度 × 方向 × 量能确认 ─────────────────────\n    raw_factor = breakout_strength * direction * vol_ratio\n\n    # ── 截面排序：消除不同日期的量纲差异 ─────────────────────────\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(div(ts_zscore(div(sub(high, low), close), 20), ts_std(div(sub(high, low), close), 20)), sign(div(sub(close, open), open))), div(ts_mean(volume, 5), ts_mean(volume, 20))))",
+    "hypothesis": {
+      "name": "CompressedVolBreakout_VolumeConfirmed",
+      "category": "量价复合",
+      "time_horizon": "1-5日",
+      "description": "检测A股涨跌停板制度下波动率压缩后的放量方向性突破信号。当个股经历连续低振幅压缩（vol-of-vol极低）后，若当日振幅开始放大（振幅z-score上升）、方向明确（收盘相对开盘），且同步伴随5日成交量均值超越20日均值（量能扩张确认），则产生强做多/做空信号。",
+      "expected_mechanism": "A股T+1+涨跌停双重制度使博弈能量在低波动期积累。真正有效的突破需要量能配合——无量突破是假突破。vol-of-vol作为分母使深度压缩后的信号获得更高权重，5d/20d成交量比值过滤无效噪声，方向跟随当日价格行为避免逆势持仓。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub"
+      ]
+    },
+    "train_ic": 0.0069430624686036505
+  },
+  {
+    "id": "W8_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    def ts_std(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).std()\n    def ts_mean(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).mean()\n    def ts_zscore(df, w):\n        mu = df.rolling(w, min_periods=max(1, w // 2)).mean()\n        sig = df.rolling(w, min_periods=max(1, w // 2)).std()\n        return (df - mu) / (sig + 1e-8)\n    def cs_rank(df):\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    amp = (high - low) / (close + 1e-8)\n\n    # 压缩比：20d历史均值vov / 当前10d vov，整体延迟3日（假设：20d/10d/delay=3）\n    vov10 = ts_std(amp, 10)\n    compression = ts_mean(vov10, 20).shift(3) / (vov10.shift(3) + 1e-8)\n\n    # 振幅扩张强度（20日z-score）\n    expansion = ts_zscore(amp, 20)\n\n    # 方向：百分比收益率，保留突破幅度\n    direction = (close - open) / (open + 1e-8)\n\n    # 双重流动性：5/20日量比 与 换手率比 的算术均值（非ts_rank，保留比值量级）\n    vol_ratio = ts_mean(volume, 5) / (ts_mean(volume, 20) + 1e-8)\n    turn_ratio = ts_mean(turnover, 5) / (ts_mean(turnover, 20) + 1e-8)\n    liquidity = (vol_ratio + turn_ratio) / 2\n\n    factor = compression * expansion * direction * liquidity\n    return cs_rank(factor)",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),div(sub(close,open),open)),div(add(div(ts_mean(volume,5),ts_mean(volume,20)),div(ts_mean(turnover,5),ts_mean(turnover,20))),2)))",
+    "hypothesis": {
+      "name": "VolCompressionBreakoutDualLiquidity",
+      "category": "量价动量",
+      "time_horizon": "短期（5-10日）",
+      "description": "在A股涨跌停板制度背景下，检测vol-of-vol压缩期结束后的放量方向性突破。以20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）量化前期压缩程度；以当日振幅z-score衡量扩张强度；以(close-open)/open百分比收益率方向确保规模不变性；以5/20日成交量比值与换手率比值的均值实现双重流动性确认，换手率项消除大市值股票成交量稀释噪声。四因子联乘确保压缩充分、扩张明确、方向一致、量能共振时才产生强信号。",
+      "expected_mechanism": "涨跌停板限制导致波动在压缩期被人为压抑，压缩结束后能量释放产生方向性突破；换手率双重确认过滤纯噪声放量，提升信号精度；3日延迟确保观测到压缩期已结束而非仍在进行中。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "sign",
+        "div",
+        "cs_rank"
+      ]
+    },
+    "train_ic": 0.009315712131357729
+  },
+  {
+    "id": "W8_LIB_W7_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    def ts_std(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).std()\n\n    def ts_mean(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).mean()\n\n    def ts_zscore(df, w):\n        mu  = df.rolling(w, min_periods=max(1, w // 2)).mean()\n        sig = df.rolling(w, min_periods=max(1, w // 2)).std()\n        return (df - mu) / (sig + 1e-8)\n\n    def ts_rank(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).rank(pct=True)\n\n    def cs_rank(df):\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    # 振幅序列（量纲无关）\n    amp = (high - low) / (close + 1e-8)\n\n    # 压缩比率：5d vov（敏感窗口）vs 40d历史基准（充分拉开对比），延迟5日确认前期压缩\n    vov = ts_std(amp, 5)\n    compression = vov.shift(5).pipe(lambda delayed_vov:\n        ts_mean(vov, 40).shift(5) / (delayed_vov + 1e-8)\n    )\n    # 直接实现：避免闭包复杂度\n    vov_hist = ts_mean(vov, 40)\n    compression = vov_hist.shift(5) / (vov.shift(5) + 1e-8)\n\n    # 当日振幅扩张强度（20日z-score）\n    expansion = ts_zscore(amp, 20)\n\n    # 方向含幅度：百分比收益率，保留突破强弱信息\n    direction = (close - open) / (open + 1e-8)\n\n    # 双重流动性确认：时序rank消除截面规模差异，乘积要求两项同时共振\n    liquidity = ts_rank(volume, 20) * ts_rank(turnover, 20)\n\n    factor = compression * expansion * direction * liquidity\n    return cs_rank(factor)",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),5),40),ts_std(div(sub(high,low),close),5)),5),ts_zscore(div(sub(high,low),close),20)),div(sub(close,open),open)),mul(ts_rank(volume,20),ts_rank(turnover,20))))",
+    "hypothesis": {
+      "name": "VolCompressionBreakoutDualLiquidity",
+      "category": "量价动量",
+      "time_horizon": "短期（5-10日）",
+      "description": "在A股涨跌停板制度背景下，检测vol-of-vol压缩期结束后的放量方向性突破。以20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）量化前期压缩程度；以当日振幅z-score衡量扩张强度；以(close-open)/open百分比收益率方向确保规模不变性；以5/20日成交量比值与换手率比值的均值实现双重流动性确认，换手率项消除大市值股票成交量稀释噪声。四因子联乘确保压缩充分、扩张明确、方向一致、量能共振时才产生强信号。",
+      "expected_mechanism": "涨跌停板限制导致波动在压缩期被人为压抑，压缩结束后能量释放产生方向性突破；换手率双重确认过滤纯噪声放量，提升信号精度；3日延迟确保观测到压缩期已结束而非仍在进行中。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "sign",
+        "div",
+        "cs_rank"
+      ]
+    },
+    "train_ic": 0.009050868905535872
+  },
+  {
+    "id": "W8_LIB_W7_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 基础序列 ──────────────────────────────────────────\n    # 归一化振幅（range ratio），消除价格量纲\n    range_ratio = (high - low) / close.replace(0, np.nan)\n\n    # ── 组件1：vol-of-vol 压缩比（延迟3日）────────────────\n    # 短期波动：5日滚动标准差\n    vol_short = range_ratio.rolling(window=5, min_periods=3).std()\n    # 长期波动均值：20日滚动均值\n    vol_long_mean = vol_short.rolling(window=20, min_periods=10).mean()\n    # 压缩比：长均/当前短期，值越大说明过去越压缩\n    compression_ratio = vol_long_mean / vol_short.replace(0, np.nan)\n    # 延迟3日：确保信号基于充分压缩后的历史状态\n    compression_delayed = compression_ratio.shift(3)\n\n    # ── 组件2：振幅扩张强度（z-score）────────────────────\n    amp_roll_mean = range_ratio.rolling(window=20, min_periods=10).mean()\n    amp_roll_std  = range_ratio.rolling(window=20, min_periods=10).std()\n    amp_zscore = (range_ratio - amp_roll_mean) / amp_roll_std.replace(0, np.nan)\n\n    # ── 组件3：纯方向信号（sign，规模不变）───────────────\n    direction = np.sign(close - open)\n\n    # ── 组件4a：量能扩张（5日/20日均值比，连续量化）──────\n    vol_ma5  = volume.rolling(window=5,  min_periods=3).mean()\n    vol_ma20 = volume.rolling(window=20, min_periods=10).mean()\n    vol_ratio = vol_ma5 / vol_ma20.replace(0, np.nan)\n\n    # ── 组件4b：换手率滚动rank（消除大市值稀释噪声）────────\n    # 利用20日滚动百分位rank近似ts_rank，保留时序信息\n    turnover_rank = turnover.rolling(window=20, min_periods=10).rank(pct=True)\n\n    # 双重流动性确认：量能比 × 换手率rank\n    liquidity = vol_ratio * turnover_rank\n\n    # ── 信号合成：四项联乘 ────────────────────────────────\n    # 逻辑：先压缩(compression_delayed) × 后扩张(amp_zscore)\n    #       × 方向一致(direction) × 量能共振(liquidity)\n    raw_signal = compression_delayed * amp_zscore * direction * liquidity\n\n    # ── 截面归一化：消除市场整体偏差 ─────────────────────\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),5),20),ts_std(div(sub(high,low),close),5)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),mul(div(ts_mean(volume,5),ts_mean(volume,20)),ts_rank(turnover,20))))",
+    "hypothesis": {
+      "name": "VolCompression_BreakoutConfirmed_Hybrid",
+      "category": "量价动量",
+      "time_horizon": "短期（3-10日）",
+      "description": "在A股涨跌停板制度背景下，识别波动率压缩期结束后的方向性放量突破。以20日vol-of-vol均值与当前5日vol-of-vol之比（延迟3日）量化前期压缩充分程度；以振幅20日z-score衡量当日扩张强度；以sign(close-open)提取纯方向信号（规模不变）；以5/20日成交量均值比（连续量化）乘以换手率20日滚动rank（消除大市值稀释）实现双重流动性确认。四项联乘确保'先压缩-后扩张-方向一致-量能共振'条件同时满足时才产生强信号。",
+      "expected_mechanism": "涨跌停板制度下筹码锁定效应导致波动率周期性压缩，压缩期结束后首日放量突破蕴含显著的动量预测力。延迟3日的压缩比确保信号产生于充分酝酿后，振幅z-score过滤噪声日，双重流动性确认降低流动性陷阱风险，换手率项特别针对A股大市值低换手股票的量能失真问题。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "ts_rank",
+        "sign",
+        "cs_rank",
+        "div",
+        "mul",
+        "sub"
+      ]
+    },
+    "train_ic": 0.007630664196233384
+  },
+  {
+    "id": "W8_LIB_W7_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 辅助函数 ──────────────────────────────────────────────────────────────\n    def ts_std(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).std()\n\n    def ts_mean(df, w):\n        return df.rolling(w, min_periods=max(1, w // 2)).mean()\n\n    def ts_delay(df, d):\n        return df.shift(d)\n\n    def ts_zscore(df, w):\n        mu = df.rolling(w, min_periods=max(1, w // 2)).mean()\n        sigma = df.rolling(w, min_periods=max(1, w // 2)).std()\n        return (df - mu) / (sigma + 1e-8)\n\n    def cs_rank(df):\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 1: 振幅序列（归一化至价格量纲无关）─────────────────────────────\n    amplitude = (high - low) / (close + 1e-8)\n\n    # ── Step 2: Vol-of-Vol（10日窗口振幅的滚动标准差）────────────────────────\n    vol_of_vol = ts_std(amplitude, 10)\n\n    # ── Step 3: 压缩比率，延迟3日（来自父代A核心贡献）──────────────────────\n    # 历史20日vol-of-vol均值 / 当前vol-of-vol：值越大说明前期压缩越充分\n    compression_ratio = ts_delay(\n        ts_mean(vol_of_vol, 20) / (vol_of_vol + 1e-8),\n        3\n    )\n\n    # ── Step 4: 当日振幅扩张强度（z-score）──────────────────────────────────\n    amp_zscore = ts_zscore(amplitude, 20)\n\n    # ── Step 5: 方向信号（来自父代B改进：百分比收益率，规模不变）────────────\n    direction = np.sign((close - open) / (open + 1e-8))\n\n    # ── Step 6: 双重流动性确认（来自父代A核心贡献）──────────────────────────\n    # 成交量比值：短期/长期，捕捉量能扩张\n    vol_ratio = ts_mean(volume, 5) / (ts_mean(volume, 20) + 1e-8)\n    # 换手率比值：消除大市值股票成交量稀释噪声\n    turn_ratio = ts_mean(turnover, 5) / (ts_mean(turnover, 20) + 1e-8)\n    dual_liquidity = (vol_ratio + turn_ratio) / 2.0\n\n    # ── Step 7: 四因子联乘（所有条件同时成立才产生强信号）────────────────────\n    raw_factor = compression_ratio * amp_zscore * direction * dual_liquidity\n\n    # ── Step 8: 截面排名去量纲，输出标准化因子值 ─────────────────────────────\n    factor = cs_rank(raw_factor)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(div(sub(close,open),open))),div(add(div(ts_mean(volume,5),ts_mean(volume,20)),div(ts_mean(turnover,5),ts_mean(turnover,20))),2)))",
+    "hypothesis": {
+      "name": "VolCompressionBreakoutDualLiquidity",
+      "category": "量价动量",
+      "time_horizon": "短期（5-10日）",
+      "description": "在A股涨跌停板制度背景下，检测vol-of-vol压缩期结束后的放量方向性突破。以20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）量化前期压缩程度；以当日振幅z-score衡量扩张强度；以(close-open)/open百分比收益率方向确保规模不变性；以5/20日成交量比值与换手率比值的均值实现双重流动性确认，换手率项消除大市值股票成交量稀释噪声。四因子联乘确保压缩充分、扩张明确、方向一致、量能共振时才产生强信号。",
+      "expected_mechanism": "涨跌停板限制导致波动在压缩期被人为压抑，压缩结束后能量释放产生方向性突破；换手率双重确认过滤纯噪声放量，提升信号精度；3日延迟确保观测到压缩期已结束而非仍在进行中。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "sign",
+        "div",
+        "cs_rank"
+      ]
+    },
+    "train_ic": 0.007800662656700244
+  },
+  {
+    "id": "W8_T007",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 基础归一化振幅（相对波动率，消除价格量纲）──\n    hl_ratio = (high - low) / close.replace(0, np.nan)\n\n    # ── 信号1：振幅zscore扩张强度（置于首位确保乘积分布对称稳定）──\n    hl_mean_20 = hl_ratio.rolling(20, min_periods=10).mean()\n    hl_std_20  = hl_ratio.rolling(20, min_periods=10).std()\n    expansion_zscore = (hl_ratio - hl_mean_20) / hl_std_20.replace(0, np.nan)\n\n    # ── 信号2：vol-of-vol压缩比（延迟3日，捕捉压缩结束后的滞后确认）──\n    #    当前10日vol-of-vol\n    vov_10 = hl_ratio.rolling(10, min_periods=5).std()\n    #    历史20日平均vol-of-vol（压缩基准）\n    vov_mean_20 = vov_10.rolling(20, min_periods=10).mean()\n    #    压缩比：历史均值 / 当前值；延迟3日确认压缩已在3日前形成\n    compression_ratio = vov_mean_20 / vov_10.replace(0, np.nan)\n    compression_delayed = compression_ratio.shift(3)\n\n    # ── 信号3：规模不变性日内方向因子（百分比收益率，消除绝对价格影响）──\n    pct_intraday = (close - open) / open.replace(0, np.nan)\n    direction = np.sign(pct_intraday)\n\n    # ── 信号4：双重流动性均值（成交量比 + 换手率比，换手率消除大市值稀释）──\n    vol_ma5  = volume.rolling(5,  min_periods=3).mean()\n    vol_ma20 = volume.rolling(20, min_periods=10).mean()\n    vol_ratio = vol_ma5 / vol_ma20.replace(0, np.nan)\n\n    turn_ma5  = turnover.rolling(5,  min_periods=3).mean()\n    turn_ma20 = turnover.rolling(20, min_periods=10).mean()\n    turn_ratio = turn_ma5 / turn_ma20.replace(0, np.nan)\n\n    dual_liquidity = (vol_ratio + turn_ratio) / 2.0\n\n    # ── 四因子联乘：扩张强度 × 延迟压缩比 × 方向 × 双重流动性 ──\n    #    顺序：zscore先行（分布稳定）→ 压缩比（时序确认）→ 方向（多空）→ 流动性（共振）\n    raw_factor = (\n        expansion_zscore\n        * compression_delayed\n        * direction\n        * dual_liquidity\n    )\n\n    # ── 截面排名标准化（消除行业/市值系统性偏差）──\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_zscore(div(sub(high,low),close),20),ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3)),sign(div(sub(close,open),open))),div(add(div(ts_mean(volume,5),ts_mean(volume,20)),div(ts_mean(turnover,5),ts_mean(turnover,20))),2)))",
+    "hypothesis": {
+      "name": "VolVol_Compression_DualLiquidity_Breakout",
+      "category": "量价技术因子",
+      "time_horizon": "短中期（5-20日持有）",
+      "description": "在A股涨跌停板制度背景下，以zscore扩张强度为主信号、3日延迟vol-of-vol压缩比为时序确认、规模不变性日内方向为多空判断、成交量与换手率双重流动性均值为共振过滤的四因子联乘因子。zscore置于首位确保乘积分布稳定，延迟3日的压缩比确认压缩已充分发生而非实时过拟合，换手率项消除大市值股票成交量稀释噪声，四条件同时满足时产生强烈方向信号。",
+      "expected_mechanism": "波动率压缩期结束后，市场能量积聚释放导致振幅显著扩张（zscore高正值）；3日前已形成的历史vol-of-vol均值显著高于当前值（压缩比>1）提供时序先验；价格收盘强于开盘确认多方主导；成交量与换手率同步放大排除游资短线扰动。四重条件联乘在A股T+1制度下形成次日持有的预测优势。截面cs_rank消除行业和市值系统性偏差。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "cs_rank",
+        "sign",
+        "div",
+        "mul",
+        "add",
+        "sub"
+      ]
+    },
+    "train_ic": 0.007695323690266238
+  },
+  {
+    "id": "W8_LIB_W5_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- 基础振幅序列: (high - low) / close ---\n    amp = (high - low) / close\n\n    # --- 压缩比率模块 (父代A核心) ---\n    # 10日滚动振幅标准差，衡量当前vol水平\n    amp_std_10 = amp.rolling(10).std()\n    # 20日均值的vol-of-vol，衡量历史压缩基准\n    amp_vov_mean_20 = amp_std_10.rolling(20).mean()\n    # 压缩比率：历史均值/当前 → 值越大说明当前越压缩\n    compression_ratio = amp_vov_mean_20 / (amp_std_10 + 1e-8)\n    # 延迟3日：等压缩期确认结束后再触发信号\n    compression_delayed = compression_ratio.shift(3)\n\n    # --- 扩张强度模块 (父代B语义清晰化) ---\n    # 20日振幅z-score：衡量当前振幅相对历史的扩张程度\n    amp_mean_20 = amp.rolling(20).mean()\n    amp_std_20 = amp.rolling(20).std()\n    amp_zscore = (amp - amp_mean_20) / (amp_std_20 + 1e-8)\n\n    # --- 方向模块 ---\n    # 日内收盘相对开盘的方向（open>0恒成立，与B等价）\n    direction = np.sign(close - open)\n\n    # --- 双重流动性确认模块 (融合A假设中换手率确认) ---\n    # 5/20日成交量比：量能扩张确认\n    vol_ratio = volume.rolling(5).mean() / (volume.rolling(20).mean() + 1e-8)\n    # 5/20日换手率比：资金真实参与度确认（消除大市值稀释）\n    turnover_ratio = turnover.rolling(5).mean() / (turnover.rolling(20).mean() + 1e-8)\n    # 双重确认取均值：同时满足量能与换手率扩张\n    dual_liquidity = (vol_ratio + turnover_ratio) / 2.0\n\n    # --- 因子合成 ---\n    # 压缩时机 × 扩张强度 × 方向 × 双重流动性\n    raw_factor = compression_delayed * amp_zscore * direction * dual_liquidity\n\n    # 截面排名标准化\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),div(add(div(ts_mean(volume,5),ts_mean(volume,20)),div(ts_mean(turnover,5),ts_mean(turnover,20))),2)))",
+    "hypothesis": {
+      "name": "Vol-Compression Delayed Breakout with Dual Liquidity Confirmation",
+      "category": "量价因子/波动率突破",
+      "time_horizon": "5-10日",
+      "description": "检测A股涨跌停板制度下波动率压缩结束后的放量方向性突破信号。以历史20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）衡量前期压缩程度，延迟3日确保压缩期已结束；当日振幅z-score衡量当前扩张强度；方向由日内收盘相对开盘的正负决定；同时以5/20日成交量比值与5/20日换手率比值的均值实现量能与换手率双重流动性确认，换手率补充消除大市值股票成交量稀释噪声。",
+      "expected_mechanism": "涨跌停板制度下市场能量在低波动期被压缩积累，压缩比率高（历史vol-of-vol远大于当前）延迟3日后若振幅开始放大（zscore上升）、方向明确、量能与换手率同步扩张，则预示短期趋势性突破延续，产生有效做多/做空信号。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub",
+        "add"
+      ]
+    },
+    "train_ic": 0.0076303884454672335
+  },
+  {
+    "id": "W8_LIB_W7_LIB_W5_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- 基础振幅序列: (high - low) / close ---\n    amp = (high - low) / close\n\n    # --- 压缩比率模块 (父代A核心) ---\n    # 10日滚动振幅标准差，衡量当前vol水平\n    amp_std_10 = amp.rolling(10).std()\n    # 20日均值的vol-of-vol，衡量历史压缩基准\n    amp_vov_mean_20 = amp_std_10.rolling(20).mean()\n    # 压缩比率：历史均值/当前 → 值越大说明当前越压缩\n    compression_ratio = amp_vov_mean_20 / (amp_std_10 + 1e-8)\n    # 延迟3日：等压缩期确认结束后再触发信号\n    compression_delayed = compression_ratio.shift(3)\n\n    # --- 扩张强度模块 (父代B语义清晰化) ---\n    # 20日振幅z-score：衡量当前振幅相对历史的扩张程度\n    amp_mean_20 = amp.rolling(20).mean()\n    amp_std_20 = amp.rolling(20).std()\n    amp_zscore = (amp - amp_mean_20) / (amp_std_20 + 1e-8)\n\n    # --- 方向模块 ---\n    # 日内收盘相对开盘的方向（open>0恒成立，与B等价）\n    direction = np.sign(close - open)\n\n    # --- 双重流动性确认模块 (融合A假设中换手率确认) ---\n    # 5/20日成交量比：量能扩张确认\n    vol_ratio = volume.rolling(5).mean() / (volume.rolling(20).mean() + 1e-8)\n    # 5/20日换手率比：资金真实参与度确认（消除大市值稀释）\n    turnover_ratio = turnover.rolling(5).mean() / (turnover.rolling(20).mean() + 1e-8)\n    # 双重确认取均值：同时满足量能与换手率扩张\n    dual_liquidity = (vol_ratio + turnover_ratio) / 2.0\n\n    # --- 因子合成 ---\n    # 压缩时机 × 扩张强度 × 方向 × 双重流动性\n    raw_factor = compression_delayed * amp_zscore * direction * dual_liquidity\n\n    # 截面排名标准化\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),div(add(div(ts_mean(volume,5),ts_mean(volume,20)),div(ts_mean(turnover,5),ts_mean(turnover,20))),2)))",
+    "hypothesis": {
+      "name": "Vol-Compression Delayed Breakout with Dual Liquidity Confirmation",
+      "category": "量价因子/波动率突破",
+      "time_horizon": "5-10日",
+      "description": "检测A股涨跌停板制度下波动率压缩结束后的放量方向性突破信号。以历史20日vol-of-vol均值与当前10日vol-of-vol之比（延迟3日）衡量前期压缩程度，延迟3日确保压缩期已结束；当日振幅z-score衡量当前扩张强度；方向由日内收盘相对开盘的正负决定；同时以5/20日成交量比值与5/20日换手率比值的均值实现量能与换手率双重流动性确认，换手率补充消除大市值股票成交量稀释噪声。",
+      "expected_mechanism": "涨跌停板制度下市场能量在低波动期被压缩积累，压缩比率高（历史vol-of-vol远大于当前）延迟3日后若振幅开始放大（zscore上升）、方向明确、量能与换手率同步扩张，则预示短期趋势性突破延续，产生有效做多/做空信号。",
+      "key_operators": [
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "ts_zscore",
+        "cs_rank",
+        "sign",
+        "mul",
+        "div",
+        "sub",
+        "add"
+      ]
+    },
+    "train_ic": 0.0076303884454672335
+  },
+  {
+    "id": "W8_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    amp = (high - low) / close\n\n    # vol-of-vol 压缩比（历史均值 / 当前），滞后3日避免与zscore自反对冲\n    vov_curr = amp.rolling(10, min_periods=8).std()\n    vov_hist = vov_curr.rolling(20, min_periods=15).mean()\n    compress = (vov_hist / vov_curr.replace(0, np.nan)).clip(upper=5.0)\n    compress_lag = compress.shift(3)          # KEY FIX: 捕捉突破前的压缩深度\n\n    # 振幅扩张 z-score（当期，反映突破强度）\n    amp_mean = amp.rolling(20, min_periods=15).mean()\n    amp_std  = amp.rolling(20, min_periods=15).std().replace(0, np.nan)\n    amp_z    = (amp - amp_mean) / amp_std\n\n    # 方向：收盘偏离开盘\n    direction = np.sign(close - open)\n\n    # 量能确认：5日/20日成交量比（去除换手率几何均值，减少噪声项）\n    vol_ratio = (volume.rolling(5, min_periods=4).mean() /\n                 volume.rolling(20, min_periods=15).mean().replace(0, np.nan))\n\n    raw = compress_lag * amp_z * direction * vol_ratio\n\n    # 截面百分位排名\n    return raw.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),div(ts_mean(volume,5),ts_mean(volume,20))))",
+    "hypothesis": {
+      "name": "VolCompressionBreakout_v2",
+      "category": "量价结合",
+      "time_horizon": "短期(1-5日)",
+      "description": "检测A股涨跌停板制度下，波动率压缩结束后的放量方向性突破信号。以历史平均vol-of-vol与当前vol-of-vol之比作为压缩程度乘数，结合振幅z-score衡量当前扩张强度，方向由日内收盘偏离开盘决定，量能与换手率双重确认。",
+      "expected_mechanism": "A股涨跌停板使得强趋势行情中博弈能量持续累积于振幅压缩期(vol-of-vol极低)；当振幅开始扩张(amp_zscore>0)且方向明确时，压缩乘数(hist_vov/curr_vov>>1)放大信号强度；同步的成交量与换手率双双扩张确认资金介入，从而产生预测性方向信号。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "div",
+        "mul"
+      ]
+    },
+    "train_ic": 0.007580508870033196
+  },
+  {
+    "id": "W8_LIB_W7_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    amp = (high - low) / close\n\n    # vol-of-vol 压缩比（历史均值 / 当前），滞后3日避免与zscore自反对冲\n    vov_curr = amp.rolling(10, min_periods=8).std()\n    vov_hist = vov_curr.rolling(20, min_periods=15).mean()\n    compress = (vov_hist / vov_curr.replace(0, np.nan)).clip(upper=5.0)\n    compress_lag = compress.shift(3)          # KEY FIX: 捕捉突破前的压缩深度\n\n    # 振幅扩张 z-score（当期，反映突破强度）\n    amp_mean = amp.rolling(20, min_periods=15).mean()\n    amp_std  = amp.rolling(20, min_periods=15).std().replace(0, np.nan)\n    amp_z    = (amp - amp_mean) / amp_std\n\n    # 方向：收盘偏离开盘\n    direction = np.sign(close - open)\n\n    # 量能确认：5日/20日成交量比（去除换手率几何均值，减少噪声项）\n    vol_ratio = (volume.rolling(5, min_periods=4).mean() /\n                 volume.rolling(20, min_periods=15).mean().replace(0, np.nan))\n\n    raw = compress_lag * amp_z * direction * vol_ratio\n\n    # 截面百分位排名\n    return raw.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(mul(mul(ts_delay(div(ts_mean(ts_std(div(sub(high,low),close),10),20),ts_std(div(sub(high,low),close),10)),3),ts_zscore(div(sub(high,low),close),20)),sign(sub(close,open))),div(ts_mean(volume,5),ts_mean(volume,20))))",
+    "hypothesis": {
+      "name": "VolCompressionBreakout_v2",
+      "category": "量价结合",
+      "time_horizon": "短期(1-5日)",
+      "description": "检测A股涨跌停板制度下，波动率压缩结束后的放量方向性突破信号。以历史平均vol-of-vol与当前vol-of-vol之比作为压缩程度乘数，结合振幅z-score衡量当前扩张强度，方向由日内收盘偏离开盘决定，量能与换手率双重确认。",
+      "expected_mechanism": "A股涨跌停板使得强趋势行情中博弈能量持续累积于振幅压缩期(vol-of-vol极低)；当振幅开始扩张(amp_zscore>0)且方向明确时，压缩乘数(hist_vov/curr_vov>>1)放大信号强度；同步的成交量与换手率双双扩张确认资金介入，从而产生预测性方向信号。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_std",
+        "ts_mean",
+        "cs_rank",
+        "sign",
+        "div",
+        "mul"
+      ]
+    },
+    "train_ic": 0.007580508870033196
+  }
+]

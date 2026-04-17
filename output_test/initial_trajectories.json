@@ -1,0 +1,59 @@
+[
+  {
+    "id": "T0001",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H3",
+      "name": "日内振幅压缩波动率因子",
+      "category": "volatility",
+      "time_horizon": "long(20-60d)",
+      "description": "当个股日内振幅（(high-low)/close）在近10日持续压缩且低于60日历史水平时，往往预示着能量积聚、即将爆发。结合收盘价相对开盘价的位置（(close-open)/(high-low)，即实体占振幅比），判断盘中力量方向。构建复合因子：先计算近10日振幅均值除以近60日振幅均值（振幅压缩比），再乘以近10日收盘强度均值（实体方向），得到'方向性振幅压缩因子'。振幅持续压缩且收盘偏强的股票，预期后续向上突破概率更高。",
+      "key_operators": [
+        "sub",
+        "div",
+        "ts_mean",
+        "mul",
+        "cs_rank"
+      ],
+      "expected_mechanism": "A股涨跌停板制度使得强势股在连续涨停附近形成振幅自然压缩（接近涨停开板或封板整理），日内波动率的历史分位压缩反映市场分歧收敛。当振幅压缩同时伴随收盘价偏强（实体偏多），说明多空博弈中多方占优且成本集中，形成类似'弹簧压缩'效应。60日窗口过滤掉短期噪音，聚焦中长期趋势性的波动率结构变化，适合捕捉机构建仓阶段的低波动吸筹特征。"
+    },
+    "expression": "cs_rank(mul(ts_mean(div(sub(close, open), sub(high, low)), 10), div(ts_mean(div(sub(high, low), close), 60), ts_mean(div(sub(high, low), close), 10))))",
+    "rationale": "分三步构建复合因子：① 日内振幅 hl_range=(high-low)/close；② 振幅压缩比 = ts_mean(hl_range,10)/ts_mean(hl_range,60)，值<1表示近期振幅相对历史收窄，即'弹簧压缩'；③ 收盘强度 body=(close-open)/(high-low)，取近10日均值衡量多空方向；④ 将收盘强度除以振幅压缩比（等价于乘以range60/range10），使'压缩越强+收盘越偏多'的股票因子值越大；⑤ 截面排名消除量纲差异。这忠实捕捉了假设：振幅持续压缩（能量积聚）且多方主导（方向明确）的个股预期向上突破。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    hl = high - low\n    hl_safe = hl.mask(hl <= 0)\n    close_safe = close.mask(close <= 0)\n\n    hl_range = hl_safe / close_safe\n\n    roll10 = hl_range.rolling(10, min_periods=8)\n    roll60 = hl_range.rolling(60, min_periods=40)\n    r10 = roll10.mean()\n    r60 = roll60.mean()\n\n    r10_safe = r10.mask(r10 <= 0)\n    inv_comp = r60 / r10_safe\n\n    body_raw = (close - open) / hl_safe\n    body = body_raw.clip(-1, 1)\n\n    roll_body = body.rolling(10, min_periods=8)\n    mean_body = roll_body.mean()\n\n    factor = mean_body * inv_comp\n    return factor.rank(axis=1, pct=True)",
+    "train_metrics": {
+      "ic_mean": 0.009211325407010012,
+      "ic_std": 0.31164040701793794,
+      "ic_ir": 0.029557545169294465,
+      "rank_ic_mean": 0.01341970995787564,
+      "rank_ic_std": 0.3162092619766046,
+      "sharpe": -0.36815883350123946,
+      "annual_return": -0.11189695810200961,
+      "max_drawdown": -0.4295412629976171,
+      "calmar": -0.2605033968590589,
+      "turnover": 0.1124253849835085
+    },
+    "test_metrics": {
+      "ic_mean": -0.0003760473795326357,
+      "ic_std": 0.33928415297631853,
+      "ic_ir": -0.0011083552716323983,
+      "rank_ic_mean": -0.0013506945735559048,
+      "rank_ic_std": 0.3459298029003917,
+      "sharpe": -0.6747228944430078,
+      "annual_return": -0.18497638099130753,
+      "max_drawdown": -0.2955602779393555,
+      "calmar": -0.6258499358606703,
+      "turnover": 0.11140552995391703
+    },
+    "step_rewards": {
+      "hypothesis": 0.9211325407010011,
+      "expression": 1.341970995787564,
+      "code": -0.36815883350123946,
+      "overall": 0.5531986148745099
+    },
+    "ast_depth": 7,
+    "overall_score": 0.5531986148745099,
+    "is_valid": true
+  }
+]

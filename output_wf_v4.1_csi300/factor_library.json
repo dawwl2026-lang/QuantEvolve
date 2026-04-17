@@ -1,0 +1,752 @@
+[
+  {
+    "id": "W4_LIB_W3_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 3日均换手率的20日滚动z-score → 量能异常飙升程度\n    turn_3d = turnover.rolling(3, min_periods=2).mean()\n    turn_mean_20 = turn_3d.rolling(20, min_periods=10).mean()\n    turn_std_20  = turn_3d.rolling(20, min_periods=10).std()\n    turn_std_20  = turn_std_20.where(turn_std_20 > 1e-8, np.nan)\n    turn_zscore  = (turn_3d - turn_mean_20) / turn_std_20\n\n    # Step 2: 同窗口3日收益率，clip负值→只保留追涨幅度（非二值化）\n    # clip(0, 0.3): 负收益置0(无追涨信号), 正收益保留幅度并限幅防极值\n    ret_3d    = close.pct_change(3)\n    ret_clip  = ret_3d.clip(lower=0, upper=0.3)\n\n    # Step 3: 量能异常 × 追涨幅度 → 连续强度信号\n    raw_factor = turn_zscore * ret_clip\n\n    # Step 4: 截面百分位排名，放大股票间区分度\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), clip(ts_ret(close, 3), 0, 0.3)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.008394028351375461
+  },
+  {
+    "id": "W5_LIB_W4_LIB_W3_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 3日换手率均值的20日z-score（异常飙升程度）\n    turn_3d = turnover.rolling(3, min_periods=2).mean()\n    turn_mean = turn_3d.rolling(20, min_periods=10).mean()\n    turn_std  = turn_3d.rolling(20, min_periods=10).std()\n    turn_std  = turn_std.where(turn_std > 1e-8, np.nan)\n    turn_z    = (turn_3d - turn_mean) / turn_std\n\n    # Step 2: 3日价格收益率的20日z-score（追涨强度，与换手率窗口对齐）\n    ret_3d   = close.pct_change(3)\n    ret_mean = ret_3d.rolling(20, min_periods=10).mean()\n    ret_std  = ret_3d.rolling(20, min_periods=10).std()\n    ret_std  = ret_std.where(ret_std > 1e-8, np.nan)\n    ret_z    = (ret_3d - ret_mean) / ret_std\n\n    # Step 3: 乘积——高换手z × 高涨幅z → 追涨过热 → 反转信号\n    raw = turn_z * ret_z\n\n    # Step 4: 截面百分位排名放大区分度\n    return raw.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), ts_zscore(ts_ret(close, 3), 20)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.008019474908162098
+  },
+  {
+    "id": "W5_LIB_W3_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 3日均换手率的20日滚动z-score → 量能异常飙升程度\n    turn_3d = turnover.rolling(3, min_periods=2).mean()\n    turn_mean_20 = turn_3d.rolling(20, min_periods=10).mean()\n    turn_std_20  = turn_3d.rolling(20, min_periods=10).std()\n    turn_std_20  = turn_std_20.where(turn_std_20 > 1e-8, np.nan)\n    turn_zscore  = (turn_3d - turn_mean_20) / turn_std_20\n\n    # Step 2: 同窗口3日收益率，clip负值→只保留追涨幅度（非二值化）\n    # clip(0, 0.3): 负收益置0(无追涨信号), 正收益保留幅度并限幅防极值\n    ret_3d    = close.pct_change(3)\n    ret_clip  = ret_3d.clip(lower=0, upper=0.3)\n\n    # Step 3: 量能异常 × 追涨幅度 → 连续强度信号\n    raw_factor = turn_zscore * ret_clip\n\n    # Step 4: 截面百分位排名，放大股票间区分度\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), clip(ts_ret(close, 3), 0, 0.3)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.008394028351375461
+  },
+  {
+    "id": "W5_LIB_W4_LIB_W3_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 3日均换手率的20日滚动z-score → 量能异常飙升程度\n    turn_3d = turnover.rolling(3, min_periods=2).mean()\n    turn_mean_20 = turn_3d.rolling(20, min_periods=10).mean()\n    turn_std_20  = turn_3d.rolling(20, min_periods=10).std()\n    turn_std_20  = turn_std_20.where(turn_std_20 > 1e-8, np.nan)\n    turn_zscore  = (turn_3d - turn_mean_20) / turn_std_20\n\n    # Step 2: 同窗口3日收益率，clip负值→只保留追涨幅度（非二值化）\n    # clip(0, 0.3): 负收益置0(无追涨信号), 正收益保留幅度并限幅防极值\n    ret_3d    = close.pct_change(3)\n    ret_clip  = ret_3d.clip(lower=0, upper=0.3)\n\n    # Step 3: 量能异常 × 追涨幅度 → 连续强度信号\n    raw_factor = turn_zscore * ret_clip\n\n    # Step 4: 截面百分位排名，放大股票间区分度\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), clip(ts_ret(close, 3), 0, 0.3)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.008394028351375461
+  },
+  {
+    "id": "W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差（用于衡量异常程度）\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std()\n    to_20d_std = to_20d_std.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 换手率异常Z-score（近3日均值 vs 20日基准）\n    # 正值=异常飙升；超过+2表示远高于历史均值\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n\n    # Step 4: 同期5日价格涨跌方向（+1=上涨, -1=下跌, 0=不变）\n    # T+1视角：此处使用过去5日close，不涉及未来数据\n    ret_5d = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 5: 叠加信号\n    # 「换手率异常飙升 × 价格上涨」= 正大值 => 散户追涨过热 => 次日抛压大 => 反转\n    # 「换手率低迷 × 价格下跌」= 正小值 => 情绪冷却 => 预期修复\n    signal = turnover_zscore * price_sign\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    # 高值（做空目标）= 追涨过热；低值（做多目标）= 冷清后修复\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W6_LIB_W5_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日平均换手率，平滑单日噪音\n    turnover_3d = turnover.rolling(3, min_periods=2).mean()\n\n    # Step 2: 20日滚动 z-score，衡量换手率异常飙升程度\n    roll_mean = turnover_3d.rolling(20, min_periods=10).mean()\n    roll_std  = turnover_3d.rolling(20, min_periods=10).std()\n    turnover_zscore = (turnover_3d - roll_mean) / (roll_std + 1e-8)\n\n    # Step 3: 近5日价格收益率的符号\n    # +1=追涨行情, -1=杀跌行情, 0=横盘\n    ret_5d     = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 4: 复合热度信号\n    # 「换手率异常高 + 价格上涨」→ 散户追涨过热 → 大正值 → 预期反转\n    # 「换手率异常低 + 价格下跌」→ 冷清筹码锁定 → 大负值 → 预期修复\n    raw_signal = turnover_zscore * price_sign\n\n    # Step 5: 截面百分位排名，压缩极端值并放大相对区分度\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.005833705349533652
+  },
+  {
+    "id": "W6_LIB_W5_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值——平滑日内噪声，捕捉短期换手趋势\n    turnover_3d = turnover.rolling(3, min_periods=2).mean()\n\n    # Step 2: 相对20日基线的Z-score——衡量换手率异常飙升幅度\n    roll_mean = turnover_3d.rolling(20, min_periods=10).mean()\n    roll_std  = turnover_3d.rolling(20, min_periods=10).std()\n    # 避免标准差为0导致除零\n    roll_std  = roll_std.where(roll_std > 1e-8, np.nan)\n    turnover_zscore = (turnover_3d - roll_mean) / roll_std\n\n    # Step 3: 近5日价格收益率的符号——判断同期是否处于追涨状态\n    ret_5d   = close.pct_change(5)\n    ret_sign = np.sign(ret_5d)\n\n    # Step 4: 追涨热度信号 = 换手率异常 × 价格上涨方向\n    # 高换手率飙升 + 上涨 -> 大正值(过热); 换手正常或下跌 -> 小值\n    raw_signal = turnover_zscore * ret_sign\n\n    # Step 5: 截面百分位排名放大信号区分度\n    # 高分=散户追涨过热=T+1次日抛压集中=反转做空\n    # 低分=冷清/下跌后修复=做多\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.005833705349533652
+  },
+  {
+    "id": "W6_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值，平滑单日噪声，捕捉持续性追涨行为\n    turn_3d = turnover.rolling(3, min_periods=2).mean()\n\n    # Step 2: 20日滚动z-score，量化换手率异常飙升程度\n    turn_20_mean = turn_3d.rolling(20, min_periods=10).mean()\n    turn_20_std = turn_3d.rolling(20, min_periods=10).std()\n    # 避免除零：std为0说明换手率完全平稳，z-score置为0\n    turn_zscore = (turn_3d - turn_20_mean) / turn_20_std.replace(0, np.nan).fillna(1e-8)\n\n    # Step 3: 5日价格收益率符号，筛选'换手飙升+价格上涨'的追涨组合\n    ret_5d = close.pct_change(5)\n    ret_sign = np.sign(ret_5d)\n\n    # Step 4: 过热信号 = 换手率异常程度 × 价格方向\n    # 正高值：换手飙升+涨价 → 追涨过热 → 预期T+1反转抛压\n    # 负值：换手低迷+跌价 → 冷清筑底 → 预期修复\n    raw = turn_zscore * ret_sign\n\n    # Step 5: 截面百分比排名，放大股票间信号区分度，消除绝对量级差异\n    factor = raw.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.005833705349533652
+  },
+  {
+    "id": "W6_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差（用于衡量异常程度）\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std()\n    to_20d_std = to_20d_std.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 换手率异常Z-score（近3日均值 vs 20日基准）\n    # 正值=异常飙升；超过+2表示远高于历史均值\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n\n    # Step 4: 同期5日价格涨跌方向（+1=上涨, -1=下跌, 0=不变）\n    # T+1视角：此处使用过去5日close，不涉及未来数据\n    ret_5d = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 5: 叠加信号\n    # 「换手率异常飙升 × 价格上涨」= 正大值 => 散户追涨过热 => 次日抛压大 => 反转\n    # 「换手率低迷 × 价格下跌」= 正小值 => 情绪冷却 => 预期修复\n    signal = turnover_zscore * price_sign\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    # 高值（做空目标）= 追涨过热；低值（做多目标）= 冷清后修复\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W6_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # 近3日换手率均值（捕捉短期异常飙升）\n    turn_3d = turnover.rolling(3).mean()\n\n    # 20日换手率基准均值和标准差\n    turn_20d_mean = turnover.rolling(20).mean()\n    turn_20d_std = turnover.rolling(20).std().replace(0, np.nan)\n\n    # 换手率异常程度：3日均值相对20日基准的z-score\n    # 正值=当前换手率显著高于历史均值，负值=低于均值\n    turn_abnormal = (turn_3d - turn_20d_mean) / turn_20d_std\n\n    # 近5日价格收益率符号（+1=上涨，-1=下跌，0=持平）\n    # 叠加价格上涨条件，筛出追涨+高换手的过热组合\n    ret_5d = close.pct_change(5)\n    ret_sign = np.sign(ret_5d)\n\n    # 过热信号 = 换手率异常z-score × 价格方向\n    # 高值：换手飙升 + 价格上涨 → 散户追涨过热 → 预期反转\n    # 低值：换手冷静 或 价格下跌 → 无过热 → 预期恢复或延续\n    raw_signal = turn_abnormal * ret_sign\n\n    # 截面排名放大信号区分度，输出[0,1]百分位\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W6_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std().replace(0, np.nan)\n\n    # Step 3: 换手率异常Z-score，clip(-4,4)压制极端值，防止单只股票主导截面\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n    turnover_zscore = turnover_zscore.clip(-4, 4)\n\n    # Step 4: 同期3日价格涨跌幅（窗口与换手率对齐，保留涨幅强度）\n    # 关键修正：原sign()丢失量级；小涨+大量 vs 大涨+大量 应有区分\n    ret_3d = close.pct_change(3)\n\n    # Step 5: 叠加信号\n    # 换手率异常飙升 × 价格强势上涨 = 大正值 → 散户追涨过热 → 次日抛压大 → 反转做空\n    # 换手率低迷 × 价格下跌     = 小正值 → 情绪冷却      → 抛压消化   → 修复做多\n    signal = turnover_zscore * ret_3d\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(clip(div(sub(ts_mean(turnover,3),ts_mean(turnover,20)),ts_std(turnover,20)),-4,4),ts_ret(close,3)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.011116557928439075
+  },
+  {
+    "id": "W6_LIB_W3_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 3日均换手率的20日滚动z-score → 量能异常飙升程度\n    turn_3d = turnover.rolling(3, min_periods=2).mean()\n    turn_mean_20 = turn_3d.rolling(20, min_periods=10).mean()\n    turn_std_20  = turn_3d.rolling(20, min_periods=10).std()\n    turn_std_20  = turn_std_20.where(turn_std_20 > 1e-8, np.nan)\n    turn_zscore  = (turn_3d - turn_mean_20) / turn_std_20\n\n    # Step 2: 同窗口3日收益率，clip负值→只保留追涨幅度（非二值化）\n    # clip(0, 0.3): 负收益置0(无追涨信号), 正收益保留幅度并限幅防极值\n    ret_3d    = close.pct_change(3)\n    ret_clip  = ret_3d.clip(lower=0, upper=0.3)\n\n    # Step 3: 量能异常 × 追涨幅度 → 连续强度信号\n    raw_factor = turn_zscore * ret_clip\n\n    # Step 4: 截面百分位排名，放大股票间区分度\n    factor = raw_factor.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), clip(ts_ret(close, 3), 0, 0.3)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.008394028351375461
+  },
+  {
+    "id": "W7_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # 5日价格动量（不变）\n    price_ret_5 = close.pct_change(5)\n\n    # 当前成交量相对20日基线的z-score\n    # 直接衡量「量能异常放大」强度，无双重平滑，无窗口重叠\n    vol_mean = volume.rolling(window=20, min_periods=10).mean()\n    vol_std  = volume.rolling(window=20, min_periods=10).std().replace(0, float('nan'))\n    vol_zscore = (volume - vol_mean) / vol_std\n\n    # 量价共振：价涨 & 量能明显高于近期基线 -> 强正信号\n    resonance = price_ret_5 * vol_zscore\n\n    # 截面排名消除市场整体趋势\n    factor = resonance.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_ret(close, 5), ts_zscore(volume, 20)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "量能加速动量共振",
+      "category": "momentum",
+      "time_horizon": "short(1-5d)",
+      "description": "捕捉价格上涨伴随成交量持续放大的短期动量信号。核心逻辑：在A股T+1制度下，真实资金买入必须在当日完成，若价格连续上涨且成交量同步放大，说明主力资金持续介入而非散户追涨；反之量缩上涨则信号较弱。通过计算近5日收益率与成交量变化率的乘积，构造量价共振强度，再结合截面排名剔除市场整体影响，捕捉相对强势股票。",
+      "key_operators": [
+        "ts_ret",
+        "ts_delta",
+        "ts_mean",
+        "mul",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "close",
+        "volume"
+      ],
+      "expected_mechanism": "资金流入加速时量价同步上涨；A股T+1制度使当日购入者次日才能卖出，连续资金流入形成动量惯性；截面排名消除市场beta，提取纯alpha信号。构造：cs_rank(mul(ts_ret(close,5), ts_ret(ts_mean(volume,5),5)))"
+    },
+    "train_ic": 0.009885282135304723
+  },
+  {
+    "id": "W7_LIB_W6_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std().replace(0, np.nan)\n\n    # Step 3: 换手率异常Z-score，clip(-4,4)压制极端值，防止单只股票主导截面\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n    turnover_zscore = turnover_zscore.clip(-4, 4)\n\n    # Step 4: 同期3日价格涨跌幅（窗口与换手率对齐，保留涨幅强度）\n    # 关键修正：原sign()丢失量级；小涨+大量 vs 大涨+大量 应有区分\n    ret_3d = close.pct_change(3)\n\n    # Step 5: 叠加信号\n    # 换手率异常飙升 × 价格强势上涨 = 大正值 → 散户追涨过热 → 次日抛压大 → 反转做空\n    # 换手率低迷 × 价格下跌     = 小正值 → 情绪冷却      → 抛压消化   → 修复做多\n    signal = turnover_zscore * ret_3d\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(clip(div(sub(ts_mean(turnover,3),ts_mean(turnover,20)),ts_std(turnover,20)),-4,4),ts_ret(close,3)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.011116557928439075
+  },
+  {
+    "id": "W7_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差（用于衡量异常程度）\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std()\n    to_20d_std = to_20d_std.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 换手率异常Z-score（近3日均值 vs 20日基准）\n    # 正值=异常飙升；超过+2表示远高于历史均值\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n\n    # Step 4: 同期5日价格涨跌方向（+1=上涨, -1=下跌, 0=不变）\n    # T+1视角：此处使用过去5日close，不涉及未来数据\n    ret_5d = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 5: 叠加信号\n    # 「换手率异常飙升 × 价格上涨」= 正大值 => 散户追涨过热 => 次日抛压大 => 反转\n    # 「换手率低迷 × 价格下跌」= 正小值 => 情绪冷却 => 预期修复\n    signal = turnover_zscore * price_sign\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    # 高值（做空目标）= 追涨过热；低值（做多目标）= 冷清后修复\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W7_LIB_W6_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差（用于衡量异常程度）\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std()\n    to_20d_std = to_20d_std.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 换手率异常Z-score（近3日均值 vs 20日基准）\n    # 正值=异常飙升；超过+2表示远高于历史均值\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n\n    # Step 4: 同期5日价格涨跌方向（+1=上涨, -1=下跌, 0=不变）\n    # T+1视角：此处使用过去5日close，不涉及未来数据\n    ret_5d = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 5: 叠加信号\n    # 「换手率异常飙升 × 价格上涨」= 正大值 => 散户追涨过热 => 次日抛压大 => 反转\n    # 「换手率低迷 × 价格下跌」= 正小值 => 情绪冷却 => 预期修复\n    signal = turnover_zscore * price_sign\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    # 高值（做空目标）= 追涨过热；低值（做多目标）= 冷清后修复\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W7_LIB_W6_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # 近3日换手率均值（捕捉短期异常飙升）\n    turn_3d = turnover.rolling(3).mean()\n\n    # 20日换手率基准均值和标准差\n    turn_20d_mean = turnover.rolling(20).mean()\n    turn_20d_std = turnover.rolling(20).std().replace(0, np.nan)\n\n    # 换手率异常程度：3日均值相对20日基准的z-score\n    # 正值=当前换手率显著高于历史均值，负值=低于均值\n    turn_abnormal = (turn_3d - turn_20d_mean) / turn_20d_std\n\n    # 近5日价格收益率符号（+1=上涨，-1=下跌，0=持平）\n    # 叠加价格上涨条件，筛出追涨+高换手的过热组合\n    ret_5d = close.pct_change(5)\n    ret_sign = np.sign(ret_5d)\n\n    # 过热信号 = 换手率异常z-score × 价格方向\n    # 高值：换手飙升 + 价格上涨 → 散户追涨过热 → 预期反转\n    # 低值：换手冷静 或 价格下跌 → 无过热 → 预期恢复或延续\n    raw_signal = turn_abnormal * ret_sign\n\n    # 截面排名放大信号区分度，输出[0,1]百分位\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W7_LIB_W5_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日平均换手率，平滑单日噪音\n    turnover_3d = turnover.rolling(3, min_periods=2).mean()\n\n    # Step 2: 20日滚动 z-score，衡量换手率异常飙升程度\n    roll_mean = turnover_3d.rolling(20, min_periods=10).mean()\n    roll_std  = turnover_3d.rolling(20, min_periods=10).std()\n    turnover_zscore = (turnover_3d - roll_mean) / (roll_std + 1e-8)\n\n    # Step 3: 近5日价格收益率的符号\n    # +1=追涨行情, -1=杀跌行情, 0=横盘\n    ret_5d     = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 4: 复合热度信号\n    # 「换手率异常高 + 价格上涨」→ 散户追涨过热 → 大正值 → 预期反转\n    # 「换手率异常低 + 价格下跌」→ 冷清筹码锁定 → 大负值 → 预期修复\n    raw_signal = turnover_zscore * price_sign\n\n    # Step 5: 截面百分位排名，压缩极端值并放大相对区分度\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.005833705349533652
+  },
+  {
+    "id": "W7_LIB_W5_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值——平滑日内噪声，捕捉短期换手趋势\n    turnover_3d = turnover.rolling(3, min_periods=2).mean()\n\n    # Step 2: 相对20日基线的Z-score——衡量换手率异常飙升幅度\n    roll_mean = turnover_3d.rolling(20, min_periods=10).mean()\n    roll_std  = turnover_3d.rolling(20, min_periods=10).std()\n    # 避免标准差为0导致除零\n    roll_std  = roll_std.where(roll_std > 1e-8, np.nan)\n    turnover_zscore = (turnover_3d - roll_mean) / roll_std\n\n    # Step 3: 近5日价格收益率的符号——判断同期是否处于追涨状态\n    ret_5d   = close.pct_change(5)\n    ret_sign = np.sign(ret_5d)\n\n    # Step 4: 追涨热度信号 = 换手率异常 × 价格上涨方向\n    # 高换手率飙升 + 上涨 -> 大正值(过热); 换手正常或下跌 -> 小值\n    raw_signal = turnover_zscore * ret_sign\n\n    # Step 5: 截面百分位排名放大信号区分度\n    # 高分=散户追涨过热=T+1次日抛压集中=反转做空\n    # 低分=冷清/下跌后修复=做多\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.005833705349533652
+  },
+  {
+    "id": "W7_LIB_W6_LIB_W5_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日平均换手率，平滑单日噪音\n    turnover_3d = turnover.rolling(3, min_periods=2).mean()\n\n    # Step 2: 20日滚动 z-score，衡量换手率异常飙升程度\n    roll_mean = turnover_3d.rolling(20, min_periods=10).mean()\n    roll_std  = turnover_3d.rolling(20, min_periods=10).std()\n    turnover_zscore = (turnover_3d - roll_mean) / (roll_std + 1e-8)\n\n    # Step 3: 近5日价格收益率的符号\n    # +1=追涨行情, -1=杀跌行情, 0=横盘\n    ret_5d     = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 4: 复合热度信号\n    # 「换手率异常高 + 价格上涨」→ 散户追涨过热 → 大正值 → 预期反转\n    # 「换手率异常低 + 价格下跌」→ 冷清筹码锁定 → 大负值 → 预期修复\n    raw_signal = turnover_zscore * price_sign\n\n    # Step 5: 截面百分位排名，压缩极端值并放大相对区分度\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.005833705349533652
+  },
+  {
+    "id": "W8_LIB_W6_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std().replace(0, np.nan)\n\n    # Step 3: 换手率异常Z-score，clip(-4,4)压制极端值，防止单只股票主导截面\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n    turnover_zscore = turnover_zscore.clip(-4, 4)\n\n    # Step 4: 同期3日价格涨跌幅（窗口与换手率对齐，保留涨幅强度）\n    # 关键修正：原sign()丢失量级；小涨+大量 vs 大涨+大量 应有区分\n    ret_3d = close.pct_change(3)\n\n    # Step 5: 叠加信号\n    # 换手率异常飙升 × 价格强势上涨 = 大正值 → 散户追涨过热 → 次日抛压大 → 反转做空\n    # 换手率低迷 × 价格下跌     = 小正值 → 情绪冷却      → 抛压消化   → 修复做多\n    signal = turnover_zscore * ret_3d\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(clip(div(sub(ts_mean(turnover,3),ts_mean(turnover,20)),ts_std(turnover,20)),-4,4),ts_ret(close,3)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.011116557928439075
+  },
+  {
+    "id": "W8_LIB_W7_LIB_W6_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std().replace(0, np.nan)\n\n    # Step 3: 换手率异常Z-score，clip(-4,4)压制极端值，防止单只股票主导截面\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n    turnover_zscore = turnover_zscore.clip(-4, 4)\n\n    # Step 4: 同期3日价格涨跌幅（窗口与换手率对齐，保留涨幅强度）\n    # 关键修正：原sign()丢失量级；小涨+大量 vs 大涨+大量 应有区分\n    ret_3d = close.pct_change(3)\n\n    # Step 5: 叠加信号\n    # 换手率异常飙升 × 价格强势上涨 = 大正值 → 散户追涨过热 → 次日抛压大 → 反转做空\n    # 换手率低迷 × 价格下跌     = 小正值 → 情绪冷却      → 抛压消化   → 修复做多\n    signal = turnover_zscore * ret_3d\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(clip(div(sub(ts_mean(turnover,3),ts_mean(turnover,20)),ts_std(turnover,20)),-4,4),ts_ret(close,3)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.011116557928439075
+  },
+  {
+    "id": "W8_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── Part 1: 换手率异常信号 (Parent A hypothesis, score 1.11) ──────────────\n    # 近3日均值 vs 近20日均值的偏离，除以20日标准差 → 换手率z-score\n    turnover_short = turnover.rolling(3, min_periods=2).mean()\n    turnover_long  = turnover.rolling(20, min_periods=10).mean()\n    turnover_std   = turnover.rolling(20, min_periods=10).std()\n\n    # 除零保护，clip至[-4,4]抑制极端值\n    turnover_z = (turnover_short - turnover_long) / turnover_std.where(turnover_std > 1e-8, other=np.nan)\n    turnover_z = turnover_z.clip(-4, 4)\n\n    # ── Part 2: 成交量绝对异常信号 (Parent B code structure, score 1.42) ─────\n    # 当日成交量 vs 过去20日历史的标准化 → 成交量z-score\n    vol_mean = volume.rolling(20, min_periods=10).mean()\n    vol_std  = volume.rolling(20, min_periods=10).std()\n\n    volume_z = (volume - vol_mean) / vol_std.where(vol_std > 1e-8, other=np.nan)\n    volume_z = volume_z.clip(-4, 4)  # 同样裁剪，保持与turnover_z量纲对称\n\n    # ── Part 3: 双维活跃度共振 ────────────────────────────────────────────────\n    # 相加（非相乘）：任一维度异常均贡献信号，双维共振时信号最强\n    # turnover_z 范围[-4,4]，volume_z 范围[-4,4]，合并范围[-8,8]，量纲一致\n    activity_anomaly = turnover_z + volume_z\n\n    # ── Part 4: 价格方向 (3日收益率，与Parent A一致) ──────────────────────────\n    # 仅在价格上涨时活跃度异常才构成追涨信号\n    price_ret_3d = close / close.shift(3).replace(0, np.nan) - 1\n\n    # ── Part 5: 合并 → 反转因子 ───────────────────────────────────────────────\n    # 高活跃度异常 × 价格上涨 → 散户FOMO顶峰 → T+1抛压 → 反转信号\n    raw_factor = activity_anomaly * price_ret_3d\n\n    # ── Part 6: 截面排名，消除市场整体情绪，放大个股相对信号 ─────────────────\n    factor = raw_factor.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(mul(add(clip(div(sub(ts_mean(turnover,3),ts_mean(turnover,20)),ts_std(turnover,20)),-4,4),ts_zscore(volume,20)),ts_ret(close,3)))",
+    "hypothesis": {
+      "name": "换手量价双维共振反转因子",
+      "category": "量价反转",
+      "time_horizon": "短期（1-5日）",
+      "description": "当个股近3日换手率相对过去20日历史出现异常飙升（超过历史标准差），同时成交量在截面上也处于近20日历史的异常高位，两种活跃度指标共振叠加3日价格上涨时，综合信号最强，表明散户追涨情绪在换手率与绝对成交量两个维度同时过热。在A股T+1制度约束下，无法当日卖出的买入方形成次日集中抛压，因子值越高，短期反转概率越大。",
+      "expected_mechanism": "T+1制度使当日大量追涨资金被锁定，无法即时止损；换手率异常捕捉'散户参与度激增'（相对自身历史），成交量zscore捕捉'市场绝对热度异常'（截面标准化），两者同向共振时散户追涨信号最纯粹；乘以价格涨幅方向后，形成反转因子：高因子值→散户FOMO顶峰→次日抛压放大→股价均值回归。截面排名消除市场整体情绪影响，放大个股相对信号。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "ts_ret",
+        "cs_rank",
+        "add",
+        "mul",
+        "clip",
+        "div",
+        "sub"
+      ]
+    },
+    "train_ic": 0.01193653912992785
+  },
+  {
+    "id": "W8_LIB_W7_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # 5日价格动量（不变）\n    price_ret_5 = close.pct_change(5)\n\n    # 当前成交量相对20日基线的z-score\n    # 直接衡量「量能异常放大」强度，无双重平滑，无窗口重叠\n    vol_mean = volume.rolling(window=20, min_periods=10).mean()\n    vol_std  = volume.rolling(window=20, min_periods=10).std().replace(0, float('nan'))\n    vol_zscore = (volume - vol_mean) / vol_std\n\n    # 量价共振：价涨 & 量能明显高于近期基线 -> 强正信号\n    resonance = price_ret_5 * vol_zscore\n\n    # 截面排名消除市场整体趋势\n    factor = resonance.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(ts_ret(close, 5), ts_zscore(volume, 20)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "量能加速动量共振",
+      "category": "momentum",
+      "time_horizon": "short(1-5d)",
+      "description": "捕捉价格上涨伴随成交量持续放大的短期动量信号。核心逻辑：在A股T+1制度下，真实资金买入必须在当日完成，若价格连续上涨且成交量同步放大，说明主力资金持续介入而非散户追涨；反之量缩上涨则信号较弱。通过计算近5日收益率与成交量变化率的乘积，构造量价共振强度，再结合截面排名剔除市场整体影响，捕捉相对强势股票。",
+      "key_operators": [
+        "ts_ret",
+        "ts_delta",
+        "ts_mean",
+        "mul",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "close",
+        "volume"
+      ],
+      "expected_mechanism": "资金流入加速时量价同步上涨；A股T+1制度使当日购入者次日才能卖出，连续资金流入形成动量惯性；截面排名消除市场beta，提取纯alpha信号。构造：cs_rank(mul(ts_ret(close,5), ts_ret(ts_mean(volume,5),5)))"
+    },
+    "train_ic": 0.009885282135304723
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W4_LIB_W3_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 3日换手率均值的20日z-score（异常飙升程度）\n    turn_3d = turnover.rolling(3, min_periods=2).mean()\n    turn_mean = turn_3d.rolling(20, min_periods=10).mean()\n    turn_std  = turn_3d.rolling(20, min_periods=10).std()\n    turn_std  = turn_std.where(turn_std > 1e-8, np.nan)\n    turn_z    = (turn_3d - turn_mean) / turn_std\n\n    # Step 2: 3日价格收益率的20日z-score（追涨强度，与换手率窗口对齐）\n    ret_3d   = close.pct_change(3)\n    ret_mean = ret_3d.rolling(20, min_periods=10).mean()\n    ret_std  = ret_3d.rolling(20, min_periods=10).std()\n    ret_std  = ret_std.where(ret_std > 1e-8, np.nan)\n    ret_z    = (ret_3d - ret_mean) / ret_std\n\n    # Step 3: 乘积——高换手z × 高涨幅z → 追涨过热 → 反转信号\n    raw = turn_z * ret_z\n\n    # Step 4: 截面百分位排名放大区分度\n    return raw.rank(axis=1, pct=True)",
+    "expression": "cs_rank(mul(ts_zscore(ts_mean(turnover, 3), 20), ts_zscore(ts_ret(close, 3), 20)))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.008019474908162098
+  },
+  {
+    "id": "W8_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差（用于衡量异常程度）\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std()\n    to_20d_std = to_20d_std.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 换手率异常Z-score（近3日均值 vs 20日基准）\n    # 正值=异常飙升；超过+2表示远高于历史均值\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n\n    # Step 4: 同期5日价格涨跌方向（+1=上涨, -1=下跌, 0=不变）\n    # T+1视角：此处使用过去5日close，不涉及未来数据\n    ret_5d = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 5: 叠加信号\n    # 「换手率异常飙升 × 价格上涨」= 正大值 => 散户追涨过热 => 次日抛压大 => 反转\n    # 「换手率低迷 × 价格下跌」= 正小值 => 情绪冷却 => 预期修复\n    signal = turnover_zscore * price_sign\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    # 高值（做空目标）= 追涨过热；低值（做多目标）= 冷清后修复\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W8_LIB_W6_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差（用于衡量异常程度）\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std()\n    to_20d_std = to_20d_std.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 换手率异常Z-score（近3日均值 vs 20日基准）\n    # 正值=异常飙升；超过+2表示远高于历史均值\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n\n    # Step 4: 同期5日价格涨跌方向（+1=上涨, -1=下跌, 0=不变）\n    # T+1视角：此处使用过去5日close，不涉及未来数据\n    ret_5d = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 5: 叠加信号\n    # 「换手率异常飙升 × 价格上涨」= 正大值 => 散户追涨过热 => 次日抛压大 => 反转\n    # 「换手率低迷 × 价格下跌」= 正小值 => 情绪冷却 => 预期修复\n    signal = turnover_zscore * price_sign\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    # 高值（做空目标）= 追涨过热；低值（做多目标）= 冷清后修复\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W8_LIB_W6_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # 近3日换手率均值（捕捉短期异常飙升）\n    turn_3d = turnover.rolling(3).mean()\n\n    # 20日换手率基准均值和标准差\n    turn_20d_mean = turnover.rolling(20).mean()\n    turn_20d_std = turnover.rolling(20).std().replace(0, np.nan)\n\n    # 换手率异常程度：3日均值相对20日基准的z-score\n    # 正值=当前换手率显著高于历史均值，负值=低于均值\n    turn_abnormal = (turn_3d - turn_20d_mean) / turn_20d_std\n\n    # 近5日价格收益率符号（+1=上涨，-1=下跌，0=持平）\n    # 叠加价格上涨条件，筛出追涨+高换手的过热组合\n    ret_5d = close.pct_change(5)\n    ret_sign = np.sign(ret_5d)\n\n    # 过热信号 = 换手率异常z-score × 价格方向\n    # 高值：换手飙升 + 价格上涨 → 散户追涨过热 → 预期反转\n    # 低值：换手冷静 或 价格下跌 → 无过热 → 预期恢复或延续\n    raw_signal = turn_abnormal * ret_sign\n\n    # 截面排名放大信号区分度，输出[0,1]百分位\n    factor = raw_signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W8_LIB_W7_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差（用于衡量异常程度）\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std()\n    to_20d_std = to_20d_std.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 换手率异常Z-score（近3日均值 vs 20日基准）\n    # 正值=异常飙升；超过+2表示远高于历史均值\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n\n    # Step 4: 同期5日价格涨跌方向（+1=上涨, -1=下跌, 0=不变）\n    # T+1视角：此处使用过去5日close，不涉及未来数据\n    ret_5d = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 5: 叠加信号\n    # 「换手率异常飙升 × 价格上涨」= 正大值 => 散户追涨过热 => 次日抛压大 => 反转\n    # 「换手率低迷 × 价格下跌」= 正小值 => 情绪冷却 => 预期修复\n    signal = turnover_zscore * price_sign\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    # 高值（做空目标）= 追涨过热；低值（做多目标）= 冷清后修复\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  },
+  {
+    "id": "W8_LIB_W7_LIB_W6_LIB_W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近3日换手率均值（捕捉短期异常行为窗口）\n    to_3d = turnover.rolling(3).mean()\n\n    # Step 2: 20日基准均值与标准差（用于衡量异常程度）\n    to_20d_mean = turnover.rolling(20).mean()\n    to_20d_std = turnover.rolling(20).std()\n    to_20d_std = to_20d_std.replace(0, np.nan)  # 避免除零\n\n    # Step 3: 换手率异常Z-score（近3日均值 vs 20日基准）\n    # 正值=异常飙升；超过+2表示远高于历史均值\n    turnover_zscore = (to_3d - to_20d_mean) / to_20d_std\n\n    # Step 4: 同期5日价格涨跌方向（+1=上涨, -1=下跌, 0=不变）\n    # T+1视角：此处使用过去5日close，不涉及未来数据\n    ret_5d = close.pct_change(5)\n    price_sign = np.sign(ret_5d)\n\n    # Step 5: 叠加信号\n    # 「换手率异常飙升 × 价格上涨」= 正大值 => 散户追涨过热 => 次日抛压大 => 反转\n    # 「换手率低迷 × 价格下跌」= 正小值 => 情绪冷却 => 预期修复\n    signal = turnover_zscore * price_sign\n\n    # Step 6: 截面百分位排名，放大信号区分度\n    # 高值（做空目标）= 追涨过热；低值（做多目标）= 冷清后修复\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(mul(div(sub(ts_mean(turnover, 3), ts_mean(turnover, 20)), ts_std(turnover, 20)), sign(ts_ret(close, 5))))",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近3日换手率相对于过去20日均值出现异常飙升（超过2倍标准差），叠加同期价格上涨，说明散户追涨情绪过热，T+1制度下次日抛压放大，因子值越高反转概率越大。用截面排名放大信号区分度。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "cs_rank",
+        "mul"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，换手率骤升往往对应追涨行为；T+1限制当日卖出，次日抛压集中释放导致短期反转；涨跌停板进一步放大情绪过热时的反转幅度。因子构造：turnover的20日zscore × close的5日收益率符号，截面排名后做空高值（过热）、做多低值（冷清后修复）。"
+    },
+    "train_ic": 0.007004390899309777
+  }
+]

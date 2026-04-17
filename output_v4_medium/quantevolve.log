@@ -1,0 +1,1422 @@
+2026-04-09 21:49:11.834 | INFO     | __main__:main:90 - ============================================================
+2026-04-09 21:49:11.835 | INFO     | __main__:main:91 - V4 Stage 1: 加载数据 (index=000300, fundamental=True)
+2026-04-09 21:49:11.835 | INFO     | __main__:main:93 - ============================================================
+2026-04-09 21:49:11.844 | INFO     | quantevolve.data.data_manager:_resolve_universe:43 - Loaded 300 constituents from cache
+2026-04-09 21:49:11.844 | INFO     | quantevolve.data.data_manager:load_universe:76 - Loading 300 stocks (000300)...
+2026-04-09 21:49:11.951 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600000 (1455 bars)
+2026-04-09 21:49:11.953 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600009 (1455 bars)
+2026-04-09 21:49:11.954 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600010 (1455 bars)
+2026-04-09 21:49:11.956 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600011 (1455 bars)
+2026-04-09 21:49:11.958 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600015 (1455 bars)
+2026-04-09 21:49:11.959 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600016 (1455 bars)
+2026-04-09 21:49:11.960 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600018 (1455 bars)
+2026-04-09 21:49:11.962 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600019 (1455 bars)
+2026-04-09 21:49:11.964 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600023 (1455 bars)
+2026-04-09 21:49:11.968 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600025 (1455 bars)
+2026-04-09 21:49:11.970 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600026 (1455 bars)
+2026-04-09 21:49:11.972 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600027 (1455 bars)
+2026-04-09 21:49:11.973 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600028 (1455 bars)
+2026-04-09 21:49:11.975 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600029 (1455 bars)
+2026-04-09 21:49:11.976 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600030 (1455 bars)
+2026-04-09 21:49:11.978 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600031 (1455 bars)
+2026-04-09 21:49:11.980 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600036 (1455 bars)
+2026-04-09 21:49:11.982 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600039 (1455 bars)
+2026-04-09 21:49:11.983 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600048 (1455 bars)
+2026-04-09 21:49:11.985 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600050 (1455 bars)
+2026-04-09 21:49:11.986 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600061 (1455 bars)
+2026-04-09 21:49:11.988 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600066 (1455 bars)
+2026-04-09 21:49:11.989 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600085 (1455 bars)
+2026-04-09 21:49:11.991 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600089 (1455 bars)
+2026-04-09 21:49:11.992 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600104 (1455 bars)
+2026-04-09 21:49:11.994 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600111 (1455 bars)
+2026-04-09 21:49:11.995 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600115 (1455 bars)
+2026-04-09 21:49:11.997 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600150 (1455 bars)
+2026-04-09 21:49:11.999 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600160 (1455 bars)
+2026-04-09 21:49:12.001 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600161 (1455 bars)
+2026-04-09 21:49:12.002 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600176 (1455 bars)
+2026-04-09 21:49:12.004 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600183 (1455 bars)
+2026-04-09 21:49:12.005 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600188 (1455 bars)
+2026-04-09 21:49:12.007 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600196 (1455 bars)
+2026-04-09 21:49:12.009 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600219 (1455 bars)
+2026-04-09 21:49:12.010 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600233 (1455 bars)
+2026-04-09 21:49:12.012 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600276 (1455 bars)
+2026-04-09 21:49:12.013 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600309 (1455 bars)
+2026-04-09 21:49:12.015 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600346 (1455 bars)
+2026-04-09 21:49:12.017 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600362 (1455 bars)
+2026-04-09 21:49:12.018 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600372 (1455 bars)
+2026-04-09 21:49:12.020 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600377 (1455 bars)
+2026-04-09 21:49:12.021 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600406 (1455 bars)
+2026-04-09 21:49:12.023 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600415 (1455 bars)
+2026-04-09 21:49:12.024 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600426 (1455 bars)
+2026-04-09 21:49:12.026 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600436 (1455 bars)
+2026-04-09 21:49:12.027 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600438 (1455 bars)
+2026-04-09 21:49:12.029 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600460 (1455 bars)
+2026-04-09 21:49:12.030 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600482 (1455 bars)
+2026-04-09 21:49:12.032 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600489 (1455 bars)
+2026-04-09 21:49:12.032 | INFO     | quantevolve.data.data_manager:load_universe:84 -   Progress: 50/300 loaded
+2026-04-09 21:49:12.034 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600515 (1455 bars)
+2026-04-09 21:49:12.035 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600519 (1455 bars)
+2026-04-09 21:49:12.036 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600522 (1455 bars)
+2026-04-09 21:49:12.038 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600547 (1455 bars)
+2026-04-09 21:49:12.039 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600570 (1455 bars)
+2026-04-09 21:49:12.041 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600584 (1455 bars)
+2026-04-09 21:49:12.042 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600585 (1455 bars)
+2026-04-09 21:49:12.044 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600588 (1455 bars)
+2026-04-09 21:49:12.045 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600600 (1455 bars)
+2026-04-09 21:49:12.046 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600660 (1455 bars)
+2026-04-09 21:49:12.048 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600674 (1455 bars)
+2026-04-09 21:49:12.050 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600690 (1455 bars)
+2026-04-09 21:49:12.051 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600741 (1455 bars)
+2026-04-09 21:49:12.053 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600760 (1455 bars)
+2026-04-09 21:49:12.054 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600795 (1455 bars)
+2026-04-09 21:49:12.056 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600803 (1455 bars)
+2026-04-09 21:49:12.057 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600809 (1455 bars)
+2026-04-09 21:49:12.058 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600845 (1455 bars)
+2026-04-09 21:49:12.060 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600875 (1455 bars)
+2026-04-09 21:49:12.061 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600886 (1455 bars)
+2026-04-09 21:49:12.063 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600887 (1455 bars)
+2026-04-09 21:49:12.065 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600893 (1455 bars)
+2026-04-09 21:49:12.066 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600900 (1455 bars)
+2026-04-09 21:49:12.068 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600905 (1108 bars)
+2026-04-09 21:49:12.069 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600918 (1356 bars)
+2026-04-09 21:49:12.070 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600919 (1455 bars)
+2026-04-09 21:49:12.072 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600926 (1455 bars)
+2026-04-09 21:49:12.073 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600930 (115 bars)
+2026-04-09 21:49:12.074 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600938 (899 bars)
+2026-04-09 21:49:12.075 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600941 (968 bars)
+2026-04-09 21:49:12.077 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600958 (1455 bars)
+2026-04-09 21:49:12.078 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600989 (1455 bars)
+2026-04-09 21:49:12.080 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 600999 (1455 bars)
+2026-04-09 21:49:12.081 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601006 (1455 bars)
+2026-04-09 21:49:12.083 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601009 (1455 bars)
+2026-04-09 21:49:12.084 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601012 (1455 bars)
+2026-04-09 21:49:12.086 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601018 (1455 bars)
+2026-04-09 21:49:12.087 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601021 (1455 bars)
+2026-04-09 21:49:12.088 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601058 (1455 bars)
+2026-04-09 21:49:12.090 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601059 (711 bars)
+2026-04-09 21:49:12.091 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601066 (1455 bars)
+2026-04-09 21:49:12.093 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601077 (1455 bars)
+2026-04-09 21:49:12.094 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601088 (1455 bars)
+2026-04-09 21:49:12.095 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601100 (1455 bars)
+2026-04-09 21:49:12.097 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601111 (1455 bars)
+2026-04-09 21:49:12.099 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601117 (1455 bars)
+2026-04-09 21:49:12.100 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601127 (1455 bars)
+2026-04-09 21:49:12.102 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601136 (734 bars)
+2026-04-09 21:49:12.103 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601138 (1455 bars)
+2026-04-09 21:49:12.105 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601166 (1455 bars)
+2026-04-09 21:49:12.105 | INFO     | quantevolve.data.data_manager:load_universe:84 -   Progress: 100/300 loaded
+2026-04-09 21:49:12.106 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601169 (1455 bars)
+2026-04-09 21:49:12.107 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601186 (1455 bars)
+2026-04-09 21:49:12.109 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601211 (1455 bars)
+2026-04-09 21:49:12.110 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601225 (1455 bars)
+2026-04-09 21:49:12.111 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601229 (1455 bars)
+2026-04-09 21:49:12.113 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601236 (1455 bars)
+2026-04-09 21:49:12.115 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601238 (1455 bars)
+2026-04-09 21:49:12.116 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601288 (1455 bars)
+2026-04-09 21:49:12.119 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601298 (1455 bars)
+2026-04-09 21:49:12.120 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601318 (1455 bars)
+2026-04-09 21:49:12.122 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601319 (1455 bars)
+2026-04-09 21:49:12.123 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601328 (1455 bars)
+2026-04-09 21:49:12.124 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601336 (1455 bars)
+2026-04-09 21:49:12.126 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601360 (1455 bars)
+2026-04-09 21:49:12.127 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601377 (1455 bars)
+2026-04-09 21:49:12.129 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601390 (1455 bars)
+2026-04-09 21:49:12.131 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601398 (1455 bars)
+2026-04-09 21:49:12.132 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601456 (1316 bars)
+2026-04-09 21:49:12.134 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601600 (1455 bars)
+2026-04-09 21:49:12.136 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601601 (1455 bars)
+2026-04-09 21:49:12.137 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601607 (1455 bars)
+2026-04-09 21:49:12.139 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601618 (1455 bars)
+2026-04-09 21:49:12.140 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601628 (1455 bars)
+2026-04-09 21:49:12.142 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601633 (1455 bars)
+2026-04-09 21:49:12.143 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601658 (1455 bars)
+2026-04-09 21:49:12.145 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601668 (1455 bars)
+2026-04-09 21:49:12.146 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601669 (1455 bars)
+2026-04-09 21:49:12.148 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601688 (1455 bars)
+2026-04-09 21:49:12.150 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601689 (1455 bars)
+2026-04-09 21:49:12.151 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601698 (1455 bars)
+2026-04-09 21:49:12.153 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601728 (1058 bars)
+2026-04-09 21:49:12.154 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601766 (1455 bars)
+2026-04-09 21:49:12.156 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601788 (1455 bars)
+2026-04-09 21:49:12.158 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601800 (1455 bars)
+2026-04-09 21:49:12.159 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601808 (1455 bars)
+2026-04-09 21:49:12.160 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601816 (1445 bars)
+2026-04-09 21:49:12.162 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601818 (1455 bars)
+2026-04-09 21:49:12.164 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601825 (1059 bars)
+2026-04-09 21:49:12.166 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601838 (1455 bars)
+2026-04-09 21:49:12.167 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601857 (1455 bars)
+2026-04-09 21:49:12.169 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601868 (1033 bars)
+2026-04-09 21:49:12.170 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601872 (1455 bars)
+2026-04-09 21:49:12.172 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601877 (1455 bars)
+2026-04-09 21:49:12.173 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601878 (1455 bars)
+2026-04-09 21:49:12.174 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601881 (1455 bars)
+2026-04-09 21:49:12.176 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601888 (1455 bars)
+2026-04-09 21:49:12.177 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601898 (1455 bars)
+2026-04-09 21:49:12.179 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601899 (1455 bars)
+2026-04-09 21:49:12.180 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601901 (1455 bars)
+2026-04-09 21:49:12.182 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601916 (1455 bars)
+2026-04-09 21:49:12.182 | INFO     | quantevolve.data.data_manager:load_universe:84 -   Progress: 150/300 loaded
+2026-04-09 21:49:12.183 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601919 (1455 bars)
+2026-04-09 21:49:12.185 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601939 (1455 bars)
+2026-04-09 21:49:12.187 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601985 (1455 bars)
+2026-04-09 21:49:12.188 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601988 (1455 bars)
+2026-04-09 21:49:12.190 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601995 (1256 bars)
+2026-04-09 21:49:12.191 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 601998 (1455 bars)
+2026-04-09 21:49:12.193 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603019 (1455 bars)
+2026-04-09 21:49:12.194 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603195 (1436 bars)
+2026-04-09 21:49:12.196 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603259 (1455 bars)
+2026-04-09 21:49:12.198 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603260 (1455 bars)
+2026-04-09 21:49:12.200 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603288 (1455 bars)
+2026-04-09 21:49:12.201 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603296 (583 bars)
+2026-04-09 21:49:12.203 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603369 (1455 bars)
+2026-04-09 21:49:12.204 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603392 (1378 bars)
+2026-04-09 21:49:12.206 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603501 (1455 bars)
+2026-04-09 21:49:12.208 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603799 (1455 bars)
+2026-04-09 21:49:12.210 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603893 (1435 bars)
+2026-04-09 21:49:12.212 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603986 (1455 bars)
+2026-04-09 21:49:12.215 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 603993 (1455 bars)
+2026-04-09 21:49:12.217 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 605117 (1142 bars)
+2026-04-09 21:49:12.218 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 605499 (1118 bars)
+2026-04-09 21:49:12.220 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688008 (1455 bars)
+2026-04-09 21:49:12.221 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688009 (1455 bars)
+2026-04-09 21:49:12.223 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688012 (1455 bars)
+2026-04-09 21:49:12.224 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688036 (1455 bars)
+2026-04-09 21:49:12.225 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688041 (822 bars)
+2026-04-09 21:49:12.227 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688047 (857 bars)
+2026-04-09 21:49:12.228 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688082 (1001 bars)
+2026-04-09 21:49:12.229 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688111 (1455 bars)
+2026-04-09 21:49:12.231 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688126 (1385 bars)
+2026-04-09 21:49:12.233 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688169 (1425 bars)
+2026-04-09 21:49:12.234 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688187 (1046 bars)
+2026-04-09 21:49:12.235 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688223 (953 bars)
+2026-04-09 21:49:12.238 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688256 (1325 bars)
+2026-04-09 21:49:12.239 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688271 (816 bars)
+2026-04-09 21:49:12.241 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688303 (1079 bars)
+2026-04-09 21:49:12.242 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688396 (1421 bars)
+2026-04-09 21:49:12.244 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688472 (623 bars)
+2026-04-09 21:49:12.245 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688506 (724 bars)
+2026-04-09 21:49:12.247 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 688981 (1327 bars)
+2026-04-09 21:49:12.249 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000001 (1455 bars)
+2026-04-09 21:49:12.251 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000002 (1455 bars)
+2026-04-09 21:49:12.253 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000063 (1455 bars)
+2026-04-09 21:49:12.254 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000100 (1455 bars)
+2026-04-09 21:49:12.256 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000157 (1455 bars)
+2026-04-09 21:49:12.257 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000166 (1455 bars)
+2026-04-09 21:49:12.259 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000301 (1455 bars)
+2026-04-09 21:49:12.261 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000333 (1455 bars)
+2026-04-09 21:49:12.262 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000338 (1455 bars)
+2026-04-09 21:49:12.265 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000408 (1455 bars)
+2026-04-09 21:49:12.265 | INFO     | quantevolve.data.data_manager:load_universe:84 -   Progress: 200/300 loaded
+2026-04-09 21:49:12.266 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000425 (1455 bars)
+2026-04-09 21:49:12.268 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000538 (1455 bars)
+2026-04-09 21:49:12.270 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000568 (1455 bars)
+2026-04-09 21:49:12.271 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000596 (1455 bars)
+2026-04-09 21:49:12.273 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000617 (1455 bars)
+2026-04-09 21:49:12.274 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000625 (1455 bars)
+2026-04-09 21:49:12.276 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000630 (1455 bars)
+2026-04-09 21:49:12.277 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000651 (1455 bars)
+2026-04-09 21:49:12.279 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000661 (1455 bars)
+2026-04-09 21:49:12.281 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000708 (1455 bars)
+2026-04-09 21:49:12.283 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000725 (1455 bars)
+2026-04-09 21:49:12.284 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000768 (1455 bars)
+2026-04-09 21:49:12.286 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000776 (1455 bars)
+2026-04-09 21:49:12.288 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000786 (1455 bars)
+2026-04-09 21:49:12.289 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000792 (1455 bars)
+2026-04-09 21:49:12.291 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000807 (1455 bars)
+2026-04-09 21:49:12.292 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000858 (1455 bars)
+2026-04-09 21:49:12.294 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000876 (1455 bars)
+2026-04-09 21:49:12.295 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000895 (1455 bars)
+2026-04-09 21:49:12.297 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000938 (1455 bars)
+2026-04-09 21:49:12.299 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000963 (1455 bars)
+2026-04-09 21:49:12.301 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000975 (1455 bars)
+2026-04-09 21:49:12.303 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000977 (1455 bars)
+2026-04-09 21:49:12.304 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000983 (1455 bars)
+2026-04-09 21:49:12.306 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 000999 (1455 bars)
+2026-04-09 21:49:12.308 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 001391 (245 bars)
+2026-04-09 21:49:12.309 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 001965 (1455 bars)
+2026-04-09 21:49:12.311 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 001979 (1455 bars)
+2026-04-09 21:49:12.312 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002001 (1455 bars)
+2026-04-09 21:49:12.315 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002027 (1455 bars)
+2026-04-09 21:49:12.316 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002028 (1455 bars)
+2026-04-09 21:49:12.318 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002049 (1455 bars)
+2026-04-09 21:49:12.320 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002050 (1455 bars)
+2026-04-09 21:49:12.321 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002074 (1455 bars)
+2026-04-09 21:49:12.323 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002142 (1455 bars)
+2026-04-09 21:49:12.324 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002179 (1455 bars)
+2026-04-09 21:49:12.326 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002230 (1455 bars)
+2026-04-09 21:49:12.327 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002236 (1455 bars)
+2026-04-09 21:49:12.329 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002241 (1455 bars)
+2026-04-09 21:49:12.331 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002252 (1455 bars)
+2026-04-09 21:49:12.333 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002304 (1455 bars)
+2026-04-09 21:49:12.335 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002311 (1455 bars)
+2026-04-09 21:49:12.336 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002352 (1455 bars)
+2026-04-09 21:49:12.338 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002371 (1455 bars)
+2026-04-09 21:49:12.340 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002384 (1455 bars)
+2026-04-09 21:49:12.341 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002415 (1455 bars)
+2026-04-09 21:49:12.343 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002422 (1455 bars)
+2026-04-09 21:49:12.344 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002459 (1455 bars)
+2026-04-09 21:49:12.346 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002460 (1455 bars)
+2026-04-09 21:49:12.348 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002463 (1455 bars)
+2026-04-09 21:49:12.348 | INFO     | quantevolve.data.data_manager:load_universe:84 -   Progress: 250/300 loaded
+2026-04-09 21:49:12.350 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002466 (1455 bars)
+2026-04-09 21:49:12.352 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002475 (1455 bars)
+2026-04-09 21:49:12.353 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002493 (1455 bars)
+2026-04-09 21:49:12.355 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002594 (1455 bars)
+2026-04-09 21:49:12.356 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002600 (1455 bars)
+2026-04-09 21:49:12.358 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002601 (1455 bars)
+2026-04-09 21:49:12.359 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002625 (1455 bars)
+2026-04-09 21:49:12.361 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002648 (1455 bars)
+2026-04-09 21:49:12.363 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002709 (1455 bars)
+2026-04-09 21:49:12.365 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002714 (1455 bars)
+2026-04-09 21:49:12.366 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002736 (1455 bars)
+2026-04-09 21:49:12.368 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002916 (1455 bars)
+2026-04-09 21:49:12.370 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002920 (1455 bars)
+2026-04-09 21:49:12.371 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 002938 (1455 bars)
+2026-04-09 21:49:12.373 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 003816 (1455 bars)
+2026-04-09 21:49:12.374 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300014 (1455 bars)
+2026-04-09 21:49:12.376 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300015 (1455 bars)
+2026-04-09 21:49:12.378 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300033 (1455 bars)
+2026-04-09 21:49:12.379 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300059 (1455 bars)
+2026-04-09 21:49:12.382 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300122 (1455 bars)
+2026-04-09 21:49:12.384 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300124 (1455 bars)
+2026-04-09 21:49:12.385 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300251 (1455 bars)
+2026-04-09 21:49:12.387 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300274 (1455 bars)
+2026-04-09 21:49:12.389 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300308 (1455 bars)
+2026-04-09 21:49:12.391 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300316 (1455 bars)
+2026-04-09 21:49:12.393 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300347 (1455 bars)
+2026-04-09 21:49:12.395 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300394 (1455 bars)
+2026-04-09 21:49:12.396 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300408 (1455 bars)
+2026-04-09 21:49:12.399 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300413 (1455 bars)
+2026-04-09 21:49:12.402 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300418 (1455 bars)
+2026-04-09 21:49:12.404 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300433 (1455 bars)
+2026-04-09 21:49:12.408 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300442 (1455 bars)
+2026-04-09 21:49:12.410 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300476 (1455 bars)
+2026-04-09 21:49:12.412 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300498 (1455 bars)
+2026-04-09 21:49:12.415 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300502 (1455 bars)
+2026-04-09 21:49:12.417 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300628 (1455 bars)
+2026-04-09 21:49:12.420 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300661 (1455 bars)
+2026-04-09 21:49:12.422 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300750 (1455 bars)
+2026-04-09 21:49:12.424 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300759 (1455 bars)
+2026-04-09 21:49:12.426 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300760 (1455 bars)
+2026-04-09 21:49:12.428 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300782 (1455 bars)
+2026-04-09 21:49:12.431 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300803 (1455 bars)
+2026-04-09 21:49:12.433 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300832 (1372 bars)
+2026-04-09 21:49:12.435 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300866 (1300 bars)
+2026-04-09 21:49:12.437 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300896 (1275 bars)
+2026-04-09 21:49:12.439 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300979 (1138 bars)
+2026-04-09 21:49:12.442 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 300999 (1268 bars)
+2026-04-09 21:49:12.443 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 301236 (924 bars)
+2026-04-09 21:49:12.448 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 301269 (832 bars)
+2026-04-09 21:49:12.449 | DEBUG    | quantevolve.data.data_manager:load_ticker:60 - Cache hit: 302132 (1455 bars)
+2026-04-09 21:49:12.449 | INFO     | quantevolve.data.data_manager:load_universe:84 -   Progress: 300/300 loaded
+2026-04-09 21:49:12.450 | INFO     | quantevolve.data.data_manager:load_universe:86 - Loaded 300/300 stocks successfully
+2026-04-09 21:49:12.490 | INFO     | __main__:main:98 - 量价数据: 1455日 × 294股
+2026-04-09 21:49:12.491 | INFO     | __main__:main:101 - 加载基本面扩展字段 (AkShare, 首次较慢)...
+2026-04-09 21:49:12.491 | INFO     | quantevolve.data.data_manager:load_universe_extended:191 - Loading extended fields for 300 stocks (AkShare)...
+2026-04-09 21:49:12.493 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600000 (1455 bars)
+2026-04-09 21:49:12.496 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600009 (1455 bars)
+2026-04-09 21:49:12.498 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600010 (1455 bars)
+2026-04-09 21:49:12.501 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600011 (1455 bars)
+2026-04-09 21:49:12.503 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600015 (1455 bars)
+2026-04-09 21:49:12.505 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600016 (1455 bars)
+2026-04-09 21:49:12.507 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600018 (1455 bars)
+2026-04-09 21:49:12.509 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600019 (1455 bars)
+2026-04-09 21:49:12.511 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600023 (1455 bars)
+2026-04-09 21:49:12.514 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600025 (1455 bars)
+2026-04-09 21:49:12.516 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600026 (1455 bars)
+2026-04-09 21:49:12.518 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600027 (1455 bars)
+2026-04-09 21:49:12.520 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600028 (1455 bars)
+2026-04-09 21:49:12.522 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600029 (1455 bars)
+2026-04-09 21:49:12.524 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600030 (1455 bars)
+2026-04-09 21:49:12.526 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600031 (1455 bars)
+2026-04-09 21:49:12.528 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600036 (1455 bars)
+2026-04-09 21:49:12.530 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600039 (1455 bars)
+2026-04-09 21:49:12.532 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600048 (1455 bars)
+2026-04-09 21:49:12.534 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600050 (1455 bars)
+2026-04-09 21:49:12.534 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 20/300 (20 OK)
+2026-04-09 21:49:12.536 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600061 (1455 bars)
+2026-04-09 21:49:12.538 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600066 (1455 bars)
+2026-04-09 21:49:12.540 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600085 (1455 bars)
+2026-04-09 21:49:12.544 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600089 (1455 bars)
+2026-04-09 21:49:12.545 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600104 (1455 bars)
+2026-04-09 21:49:12.547 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600111 (1455 bars)
+2026-04-09 21:49:12.549 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600115 (1455 bars)
+2026-04-09 21:49:12.551 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600150 (1455 bars)
+2026-04-09 21:49:12.553 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600160 (1455 bars)
+2026-04-09 21:49:12.555 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600161 (1455 bars)
+2026-04-09 21:49:12.556 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600176 (1455 bars)
+2026-04-09 21:49:12.558 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600183 (1455 bars)
+2026-04-09 21:49:12.560 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600188 (1455 bars)
+2026-04-09 21:49:12.563 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600196 (1455 bars)
+2026-04-09 21:49:12.566 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600219 (1455 bars)
+2026-04-09 21:49:12.567 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600233 (1455 bars)
+2026-04-09 21:49:12.569 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600276 (1455 bars)
+2026-04-09 21:49:12.571 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600309 (1455 bars)
+2026-04-09 21:49:12.573 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600346 (1455 bars)
+2026-04-09 21:49:12.575 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600362 (1455 bars)
+2026-04-09 21:49:12.575 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 40/300 (40 OK)
+2026-04-09 21:49:12.577 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600372 (1455 bars)
+2026-04-09 21:49:12.579 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600377 (1455 bars)
+2026-04-09 21:49:12.581 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600406 (1455 bars)
+2026-04-09 21:49:12.584 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600415 (1455 bars)
+2026-04-09 21:49:12.585 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600426 (1455 bars)
+2026-04-09 21:49:12.588 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600436 (1455 bars)
+2026-04-09 21:49:12.590 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600438 (1455 bars)
+2026-04-09 21:49:12.591 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600460 (1455 bars)
+2026-04-09 21:49:12.594 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600482 (1455 bars)
+2026-04-09 21:49:12.595 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600489 (1455 bars)
+2026-04-09 21:49:12.598 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600515 (1455 bars)
+2026-04-09 21:49:12.600 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600519 (1455 bars)
+2026-04-09 21:49:12.602 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600522 (1455 bars)
+2026-04-09 21:49:12.603 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600547 (1455 bars)
+2026-04-09 21:49:12.605 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600570 (1455 bars)
+2026-04-09 21:49:12.607 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600584 (1455 bars)
+2026-04-09 21:49:12.608 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600585 (1455 bars)
+2026-04-09 21:49:12.610 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600588 (1455 bars)
+2026-04-09 21:49:12.612 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600600 (1455 bars)
+2026-04-09 21:49:12.614 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600660 (1455 bars)
+2026-04-09 21:49:12.614 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 60/300 (60 OK)
+2026-04-09 21:49:12.616 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600674 (1455 bars)
+2026-04-09 21:49:12.618 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600690 (1455 bars)
+2026-04-09 21:49:12.620 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600741 (1455 bars)
+2026-04-09 21:49:12.622 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600760 (1455 bars)
+2026-04-09 21:49:12.623 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600795 (1455 bars)
+2026-04-09 21:49:12.625 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600803 (1455 bars)
+2026-04-09 21:49:12.627 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600809 (1455 bars)
+2026-04-09 21:49:12.629 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600845 (1455 bars)
+2026-04-09 21:49:12.631 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600875 (1455 bars)
+2026-04-09 21:49:12.633 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600886 (1455 bars)
+2026-04-09 21:49:12.635 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600887 (1455 bars)
+2026-04-09 21:49:12.637 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600893 (1455 bars)
+2026-04-09 21:49:12.639 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600900 (1455 bars)
+2026-04-09 21:49:12.640 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600905 (1108 bars)
+2026-04-09 21:49:12.642 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600918 (1356 bars)
+2026-04-09 21:49:12.644 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600919 (1455 bars)
+2026-04-09 21:49:12.646 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600926 (1455 bars)
+2026-04-09 21:49:12.648 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600930 (115 bars)
+2026-04-09 21:49:12.650 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600938 (899 bars)
+2026-04-09 21:49:12.652 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600941 (968 bars)
+2026-04-09 21:49:12.652 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 80/300 (80 OK)
+2026-04-09 21:49:12.654 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600958 (1455 bars)
+2026-04-09 21:49:12.656 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600989 (1455 bars)
+2026-04-09 21:49:12.658 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 600999 (1455 bars)
+2026-04-09 21:49:12.660 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601006 (1455 bars)
+2026-04-09 21:49:12.662 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601009 (1455 bars)
+2026-04-09 21:49:12.665 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601012 (1455 bars)
+2026-04-09 21:49:12.667 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601018 (1455 bars)
+2026-04-09 21:49:12.669 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601021 (1455 bars)
+2026-04-09 21:49:12.671 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601058 (1455 bars)
+2026-04-09 21:49:12.672 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601059 (711 bars)
+2026-04-09 21:49:12.674 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601066 (1455 bars)
+2026-04-09 21:49:12.676 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601077 (1455 bars)
+2026-04-09 21:49:12.678 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601088 (1455 bars)
+2026-04-09 21:49:12.680 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601100 (1455 bars)
+2026-04-09 21:49:12.683 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601111 (1455 bars)
+2026-04-09 21:49:12.685 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601117 (1455 bars)
+2026-04-09 21:49:12.687 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601127 (1455 bars)
+2026-04-09 21:49:12.689 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601136 (734 bars)
+2026-04-09 21:49:12.691 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601138 (1455 bars)
+2026-04-09 21:49:12.694 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601166 (1455 bars)
+2026-04-09 21:49:12.694 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 100/300 (100 OK)
+2026-04-09 21:49:12.696 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601169 (1455 bars)
+2026-04-09 21:49:12.698 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601186 (1455 bars)
+2026-04-09 21:49:12.700 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601211 (1455 bars)
+2026-04-09 21:49:12.701 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601225 (1455 bars)
+2026-04-09 21:49:12.703 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601229 (1455 bars)
+2026-04-09 21:49:12.705 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601236 (1455 bars)
+2026-04-09 21:49:12.706 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601238 (1455 bars)
+2026-04-09 21:49:12.708 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601288 (1455 bars)
+2026-04-09 21:49:12.709 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601298 (1455 bars)
+2026-04-09 21:49:12.711 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601318 (1455 bars)
+2026-04-09 21:49:12.713 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601319 (1455 bars)
+2026-04-09 21:49:12.716 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601328 (1455 bars)
+2026-04-09 21:49:12.718 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601336 (1455 bars)
+2026-04-09 21:49:12.719 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601360 (1455 bars)
+2026-04-09 21:49:12.721 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601377 (1455 bars)
+2026-04-09 21:49:12.723 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601390 (1455 bars)
+2026-04-09 21:49:12.725 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601398 (1455 bars)
+2026-04-09 21:49:12.727 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601456 (1316 bars)
+2026-04-09 21:49:12.728 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601600 (1455 bars)
+2026-04-09 21:49:12.730 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601601 (1455 bars)
+2026-04-09 21:49:12.730 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 120/300 (120 OK)
+2026-04-09 21:49:12.733 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601607 (1455 bars)
+2026-04-09 21:49:12.734 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601618 (1455 bars)
+2026-04-09 21:49:12.736 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601628 (1455 bars)
+2026-04-09 21:49:12.738 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601633 (1455 bars)
+2026-04-09 21:49:12.740 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601658 (1455 bars)
+2026-04-09 21:49:12.741 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601668 (1455 bars)
+2026-04-09 21:49:12.743 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601669 (1455 bars)
+2026-04-09 21:49:12.745 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601688 (1455 bars)
+2026-04-09 21:49:12.747 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601689 (1455 bars)
+2026-04-09 21:49:12.749 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601698 (1455 bars)
+2026-04-09 21:49:12.751 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601728 (1058 bars)
+2026-04-09 21:49:12.753 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601766 (1455 bars)
+2026-04-09 21:49:12.754 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601788 (1455 bars)
+2026-04-09 21:49:12.756 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601800 (1455 bars)
+2026-04-09 21:49:12.758 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601808 (1455 bars)
+2026-04-09 21:49:12.760 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601816 (1445 bars)
+2026-04-09 21:49:12.761 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601818 (1455 bars)
+2026-04-09 21:49:12.763 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601825 (1059 bars)
+2026-04-09 21:49:12.765 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601838 (1455 bars)
+2026-04-09 21:49:12.767 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601857 (1455 bars)
+2026-04-09 21:49:12.767 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 140/300 (140 OK)
+2026-04-09 21:49:12.769 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601868 (1033 bars)
+2026-04-09 21:49:12.771 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601872 (1455 bars)
+2026-04-09 21:49:12.772 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601877 (1455 bars)
+2026-04-09 21:49:12.774 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601878 (1455 bars)
+2026-04-09 21:49:12.776 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601881 (1455 bars)
+2026-04-09 21:49:12.777 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601888 (1455 bars)
+2026-04-09 21:49:12.779 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601898 (1455 bars)
+2026-04-09 21:49:12.781 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601899 (1455 bars)
+2026-04-09 21:49:12.783 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601901 (1455 bars)
+2026-04-09 21:49:12.785 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601916 (1455 bars)
+2026-04-09 21:49:12.787 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601919 (1455 bars)
+2026-04-09 21:49:12.789 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601939 (1455 bars)
+2026-04-09 21:49:12.790 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601985 (1455 bars)
+2026-04-09 21:49:12.792 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601988 (1455 bars)
+2026-04-09 21:49:12.794 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601995 (1256 bars)
+2026-04-09 21:49:12.795 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 601998 (1455 bars)
+2026-04-09 21:49:12.798 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603019 (1455 bars)
+2026-04-09 21:49:12.800 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603195 (1436 bars)
+2026-04-09 21:49:12.802 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603259 (1455 bars)
+2026-04-09 21:49:12.804 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603260 (1455 bars)
+2026-04-09 21:49:12.804 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 160/300 (160 OK)
+2026-04-09 21:49:12.805 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603288 (1455 bars)
+2026-04-09 21:49:12.807 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603296 (583 bars)
+2026-04-09 21:49:12.809 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603369 (1455 bars)
+2026-04-09 21:49:12.811 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603392 (1378 bars)
+2026-04-09 21:49:12.813 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603501 (1455 bars)
+2026-04-09 21:49:12.815 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603799 (1455 bars)
+2026-04-09 21:49:12.817 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603893 (1435 bars)
+2026-04-09 21:49:12.818 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603986 (1455 bars)
+2026-04-09 21:49:12.820 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 603993 (1455 bars)
+2026-04-09 21:49:12.822 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 605117 (1142 bars)
+2026-04-09 21:49:12.824 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 605499 (1118 bars)
+2026-04-09 21:49:12.826 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688008 (1455 bars)
+2026-04-09 21:49:12.827 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688009 (1455 bars)
+2026-04-09 21:49:12.829 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688012 (1455 bars)
+2026-04-09 21:49:12.832 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688036 (1455 bars)
+2026-04-09 21:49:12.835 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688041 (822 bars)
+2026-04-09 21:49:12.837 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688047 (857 bars)
+2026-04-09 21:49:12.839 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688082 (1001 bars)
+2026-04-09 21:49:12.842 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688111 (1455 bars)
+2026-04-09 21:49:12.844 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688126 (1385 bars)
+2026-04-09 21:49:12.844 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 180/300 (180 OK)
+2026-04-09 21:49:12.846 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688169 (1425 bars)
+2026-04-09 21:49:12.848 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688187 (1046 bars)
+2026-04-09 21:49:12.850 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688223 (953 bars)
+2026-04-09 21:49:12.852 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688256 (1325 bars)
+2026-04-09 21:49:12.854 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688271 (816 bars)
+2026-04-09 21:49:12.856 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688303 (1079 bars)
+2026-04-09 21:49:12.859 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688396 (1421 bars)
+2026-04-09 21:49:12.862 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688472 (623 bars)
+2026-04-09 21:49:12.865 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688506 (724 bars)
+2026-04-09 21:49:12.867 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 688981 (1327 bars)
+2026-04-09 21:49:12.869 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000001 (1455 bars)
+2026-04-09 21:49:12.871 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000002 (1455 bars)
+2026-04-09 21:49:12.873 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000063 (1455 bars)
+2026-04-09 21:49:12.875 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000100 (1455 bars)
+2026-04-09 21:49:12.877 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000157 (1455 bars)
+2026-04-09 21:49:12.879 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000166 (1455 bars)
+2026-04-09 21:49:12.882 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000301 (1455 bars)
+2026-04-09 21:49:12.884 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000333 (1455 bars)
+2026-04-09 21:49:12.886 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000338 (1455 bars)
+2026-04-09 21:49:12.888 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000408 (1455 bars)
+2026-04-09 21:49:12.888 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 200/300 (200 OK)
+2026-04-09 21:49:12.890 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000425 (1455 bars)
+2026-04-09 21:49:12.891 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000538 (1455 bars)
+2026-04-09 21:49:12.893 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000568 (1455 bars)
+2026-04-09 21:49:12.895 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000596 (1455 bars)
+2026-04-09 21:49:12.897 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000617 (1455 bars)
+2026-04-09 21:49:12.900 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000625 (1455 bars)
+2026-04-09 21:49:12.901 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000630 (1455 bars)
+2026-04-09 21:49:12.903 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000651 (1455 bars)
+2026-04-09 21:49:12.905 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000661 (1455 bars)
+2026-04-09 21:49:12.907 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000708 (1455 bars)
+2026-04-09 21:49:12.909 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000725 (1455 bars)
+2026-04-09 21:49:12.911 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000768 (1455 bars)
+2026-04-09 21:49:12.912 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000776 (1455 bars)
+2026-04-09 21:49:12.915 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000786 (1455 bars)
+2026-04-09 21:49:12.917 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000792 (1455 bars)
+2026-04-09 21:49:12.918 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000807 (1455 bars)
+2026-04-09 21:49:12.920 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000858 (1455 bars)
+2026-04-09 21:49:12.922 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000876 (1455 bars)
+2026-04-09 21:49:12.924 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000895 (1455 bars)
+2026-04-09 21:49:12.926 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000938 (1455 bars)
+2026-04-09 21:49:12.926 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 220/300 (220 OK)
+2026-04-09 21:49:12.928 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000963 (1455 bars)
+2026-04-09 21:49:12.931 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000975 (1455 bars)
+2026-04-09 21:49:12.933 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000977 (1455 bars)
+2026-04-09 21:49:12.935 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000983 (1455 bars)
+2026-04-09 21:49:12.937 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 000999 (1455 bars)
+2026-04-09 21:49:12.938 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 001391 (245 bars)
+2026-04-09 21:49:12.940 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 001965 (1455 bars)
+2026-04-09 21:49:12.942 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 001979 (1455 bars)
+2026-04-09 21:49:12.944 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002001 (1455 bars)
+2026-04-09 21:49:12.946 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002027 (1455 bars)
+2026-04-09 21:49:12.948 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002028 (1455 bars)
+2026-04-09 21:49:12.950 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002049 (1455 bars)
+2026-04-09 21:49:12.952 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002050 (1455 bars)
+2026-04-09 21:49:12.954 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002074 (1455 bars)
+2026-04-09 21:49:12.956 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002142 (1455 bars)
+2026-04-09 21:49:12.958 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002179 (1455 bars)
+2026-04-09 21:49:12.959 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002230 (1455 bars)
+2026-04-09 21:49:12.961 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002236 (1455 bars)
+2026-04-09 21:49:12.963 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002241 (1455 bars)
+2026-04-09 21:49:12.965 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002252 (1455 bars)
+2026-04-09 21:49:12.966 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 240/300 (240 OK)
+2026-04-09 21:49:12.967 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002304 (1455 bars)
+2026-04-09 21:49:12.969 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002311 (1455 bars)
+2026-04-09 21:49:12.971 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002352 (1455 bars)
+2026-04-09 21:49:12.973 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002371 (1455 bars)
+2026-04-09 21:49:12.975 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002384 (1455 bars)
+2026-04-09 21:49:12.978 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002415 (1455 bars)
+2026-04-09 21:49:12.980 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002422 (1455 bars)
+2026-04-09 21:49:12.982 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002459 (1455 bars)
+2026-04-09 21:49:12.984 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002460 (1455 bars)
+2026-04-09 21:49:12.986 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002463 (1455 bars)
+2026-04-09 21:49:12.988 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002466 (1455 bars)
+2026-04-09 21:49:12.990 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002475 (1455 bars)
+2026-04-09 21:49:12.992 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002493 (1455 bars)
+2026-04-09 21:49:12.994 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002594 (1455 bars)
+2026-04-09 21:49:12.996 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002600 (1455 bars)
+2026-04-09 21:49:12.998 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002601 (1455 bars)
+2026-04-09 21:49:13.000 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002625 (1455 bars)
+2026-04-09 21:49:13.002 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002648 (1455 bars)
+2026-04-09 21:49:13.004 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002709 (1455 bars)
+2026-04-09 21:49:13.006 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002714 (1455 bars)
+2026-04-09 21:49:13.006 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 260/300 (260 OK)
+2026-04-09 21:49:13.009 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002736 (1455 bars)
+2026-04-09 21:49:13.010 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002916 (1455 bars)
+2026-04-09 21:49:13.012 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002920 (1455 bars)
+2026-04-09 21:49:13.014 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 002938 (1455 bars)
+2026-04-09 21:49:13.016 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 003816 (1455 bars)
+2026-04-09 21:49:13.018 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300014 (1455 bars)
+2026-04-09 21:49:13.019 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300015 (1455 bars)
+2026-04-09 21:49:13.021 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300033 (1455 bars)
+2026-04-09 21:49:13.023 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300059 (1455 bars)
+2026-04-09 21:49:13.024 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300122 (1455 bars)
+2026-04-09 21:49:13.026 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300124 (1455 bars)
+2026-04-09 21:49:13.028 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300251 (1455 bars)
+2026-04-09 21:49:13.030 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300274 (1455 bars)
+2026-04-09 21:49:13.032 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300308 (1455 bars)
+2026-04-09 21:49:13.034 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300316 (1455 bars)
+2026-04-09 21:49:13.036 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300347 (1455 bars)
+2026-04-09 21:49:13.038 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300394 (1455 bars)
+2026-04-09 21:49:13.040 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300408 (1455 bars)
+2026-04-09 21:49:13.043 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300413 (1455 bars)
+2026-04-09 21:49:13.045 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300418 (1455 bars)
+2026-04-09 21:49:13.045 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 280/300 (280 OK)
+2026-04-09 21:49:13.048 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300433 (1455 bars)
+2026-04-09 21:49:13.050 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300442 (1455 bars)
+2026-04-09 21:49:13.051 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300476 (1455 bars)
+2026-04-09 21:49:13.053 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300498 (1455 bars)
+2026-04-09 21:49:13.055 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300502 (1455 bars)
+2026-04-09 21:49:13.057 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300628 (1455 bars)
+2026-04-09 21:49:13.059 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300661 (1455 bars)
+2026-04-09 21:49:13.060 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300750 (1455 bars)
+2026-04-09 21:49:13.062 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300759 (1455 bars)
+2026-04-09 21:49:13.064 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300760 (1455 bars)
+2026-04-09 21:49:13.066 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300782 (1455 bars)
+2026-04-09 21:49:13.067 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300803 (1455 bars)
+2026-04-09 21:49:13.069 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300832 (1372 bars)
+2026-04-09 21:49:13.071 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300866 (1300 bars)
+2026-04-09 21:49:13.072 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300896 (1275 bars)
+2026-04-09 21:49:13.074 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300979 (1138 bars)
+2026-04-09 21:49:13.076 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 300999 (1268 bars)
+2026-04-09 21:49:13.078 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 301236 (924 bars)
+2026-04-09 21:49:13.080 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 301269 (832 bars)
+2026-04-09 21:49:13.083 | DEBUG    | quantevolve.data.data_manager:load_ticker_extended:161 - Ext cache hit: 302132 (1455 bars)
+2026-04-09 21:49:13.083 | INFO     | quantevolve.data.data_manager:load_universe_extended:202 -   Extended progress: 300/300 (300 OK)
+2026-04-09 21:49:13.083 | INFO     | quantevolve.data.data_manager:load_universe_extended:204 - Loaded extended fields: 300/300 stocks
+2026-04-09 21:49:13.153 | INFO     | __main__:main:105 - 基本面数据: 1455日 × 294股
+2026-04-09 21:49:13.182 | INFO     | __main__:main:111 - 训练: → 2024-03-18 | 测试: 2024-03-18 →
+2026-04-09 21:49:13.517 | INFO     | quantevolve.evaluation.backtester:__init__:48 - Loaded extended panel: pe_ttm (294 stocks)
+2026-04-09 21:49:13.581 | INFO     | quantevolve.evaluation.backtester:__init__:48 - Loaded extended panel: pb (294 stocks)
+2026-04-09 21:49:13.641 | INFO     | quantevolve.evaluation.backtester:__init__:48 - Loaded extended panel: ps (294 stocks)
+2026-04-09 21:49:13.704 | INFO     | quantevolve.evaluation.backtester:__init__:48 - Loaded extended panel: total_mv (294 stocks)
+2026-04-09 21:49:13.769 | INFO     | quantevolve.evaluation.backtester:__init__:48 - Loaded extended panel: float_mv (294 stocks)
+2026-04-09 21:49:13.843 | INFO     | __main__:main:120 - 
+2026-04-09 21:49:13.844 | INFO     | __main__:main:121 - ============================================================
+2026-04-09 21:49:13.844 | INFO     | __main__:main:122 - V4 Stage 2: 生成多样化假设 (15个)
+2026-04-09 21:49:13.844 | INFO     | __main__:main:123 - ============================================================
+2026-04-09 21:49:13.844 | INFO     | quantevolve.planning.diversified_planner:generate_hypotheses:81 - Generating 15 diverse hypotheses for: A股沪深300多维度alpha因子挖掘。必须覆盖以下全部类别:
+1. 动量/趋势因子 (价格动量、收益率持续性)
+2. 反转/均值回归因子 (超跌反弹、过热回调)
+3. 波动率因子 (日内振幅、波动率变化)
+4. 流动性/换手率因子 (换手率异常、流动性冲击)
+5. 量价关系因子 (量价背离、量能确认)
+6. 微观结构因子 (隔夜缺口、日内模式、上下影线)
+7. 截面相对强度因子 (行业中性动量、相对强弱)
+8. 估值因子 (低PE/低PB反转、EP/BP截面排序)
+9. 规模因子 (小盘股效应、log_mv截面排序)
+10. 质量/复合因子 (估值+动量复合, 低估值+趋势确认)
+每个类别至少生成 2-3 个假设。
+2026-04-09 21:49:13.845 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #1] Calling claude (sonnet), prompt=884 chars, system=2450 chars
+2026-04-09 21:50:59.489 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #1] Done in 102.1s, cost=$0.1414, 7133 chars
+2026-04-09 21:50:59.491 | INFO     | quantevolve.planning.diversified_planner:generate_hypotheses:119 - Generated 15 hypotheses across categories: {'value_momentum', 'microstructure', 'momentum', 'volume', 'cross_sectional', 'valuation', 'mean_reversion', 'liquidity', 'volatility'}
+2026-04-09 21:50:59.493 | INFO     | __main__:main:156 - 假设类别分布: {'momentum': 2, 'mean_reversion': 2, 'volatility': 2, 'liquidity': 2, 'volume': 2, 'microstructure': 2, 'cross_sectional': 1, 'valuation': 1, 'value_momentum': 1}
+2026-04-09 21:50:59.493 | INFO     | __main__:main:159 - 
+2026-04-09 21:50:59.493 | INFO     | __main__:main:160 - ============================================================
+2026-04-09 21:50:59.493 | INFO     | __main__:main:161 - V4 Stage 3: 因子实现
+2026-04-09 21:50:59.493 | INFO     | __main__:main:162 - ============================================================
+2026-04-09 21:50:59.493 | INFO     | __main__:main:170 -   实现 H1: 中期价格动量因子 (momentum)
+2026-04-09 21:50:59.493 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 中期价格动量因子
+2026-04-09 21:50:59.494 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #2] Calling claude (sonnet), prompt=308 chars, system=3171 chars
+2026-04-09 21:51:29.822 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #2] Done in 21.9s, cost=$0.0377, 745 chars
+2026-04-09 21:51:32.444 | INFO     | __main__:main:203 -     OK CV_IC=0.0021 Sharpe=0.02 Score=-0.50
+2026-04-09 21:51:32.445 | INFO     | __main__:main:170 -   实现 H2: EMA双线金叉动量 (momentum)
+2026-04-09 21:51:32.445 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: EMA双线金叉动量
+2026-04-09 21:51:32.446 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #3] Calling claude (sonnet), prompt=314 chars, system=3171 chars
+2026-04-09 21:51:58.788 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #3] Done in 21.7s, cost=$0.0291, 1025 chars
+2026-04-09 21:51:58.789 | WARNING  | quantevolve.realization.factor_realizer:realize:124 - No code generated
+2026-04-09 21:51:58.789 | WARNING  | __main__:main:177 -     x 代码生成失败
+2026-04-09 21:51:58.789 | INFO     | __main__:main:170 -   实现 H3: 短期超跌反弹因子 (mean_reversion)
+2026-04-09 21:51:58.789 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 短期超跌反弹因子
+2026-04-09 21:51:58.790 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #4] Calling claude (sonnet), prompt=314 chars, system=3171 chars
+2026-04-09 21:52:36.924 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #4] Done in 34.5s, cost=$0.0387, 1398 chars
+2026-04-09 21:52:40.342 | INFO     | __main__:main:203 -     OK CV_IC=0.0017 Sharpe=0.10 Score=0.07
+2026-04-09 21:52:40.343 | INFO     | __main__:main:170 -   实现 H4: 高换手率反转因子 (mean_reversion)
+2026-04-09 21:52:40.343 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 高换手率反转因子
+2026-04-09 21:52:40.343 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #5] Calling claude (sonnet), prompt=323 chars, system=3171 chars
+2026-04-09 21:53:18.135 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #5] Done in 30.6s, cost=$0.0358, 920 chars
+2026-04-09 21:53:20.829 | INFO     | __main__:main:203 -     OK CV_IC=-0.0030 Sharpe=-0.45 Score=-0.28
+2026-04-09 21:53:20.829 | INFO     | __main__:main:170 -   实现 H5: 日内振幅收缩信号 (volatility)
+2026-04-09 21:53:20.830 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 日内振幅收缩信号
+2026-04-09 21:53:20.830 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #6] Calling claude (sonnet), prompt=329 chars, system=3171 chars
+2026-04-09 21:54:12.714 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #6] Done in 41.5s, cost=$0.0482, 981 chars
+2026-04-09 21:54:15.354 | INFO     | __main__:main:203 -     OK CV_IC=-0.0048 Sharpe=-0.61 Score=-0.44
+2026-04-09 21:54:15.354 | INFO     | __main__:main:170 -   实现 H6: 波动率加速变化因子 (volatility)
+2026-04-09 21:54:15.354 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 波动率加速变化因子
+2026-04-09 21:54:15.356 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #7] Calling claude (sonnet), prompt=339 chars, system=3171 chars
+2026-04-09 21:54:39.284 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #7] Done in 20.3s, cost=$0.0300, 948 chars
+2026-04-09 21:54:41.962 | INFO     | __main__:main:203 -     OK CV_IC=0.0053 Sharpe=0.47 Score=0.17
+2026-04-09 21:54:41.963 | INFO     | __main__:main:170 -   实现 H7: 换手率趋势动量 (liquidity)
+2026-04-09 21:54:41.963 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 换手率趋势动量
+2026-04-09 21:54:41.964 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #8] Calling claude (sonnet), prompt=343 chars, system=3171 chars
+2026-04-09 21:55:13.828 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #8] Done in 24.0s, cost=$0.0323, 1023 chars
+2026-04-09 21:55:16.711 | INFO     | __main__:main:203 -     OK CV_IC=0.0055 Sharpe=0.80 Score=0.38
+2026-04-09 21:55:16.712 | INFO     | __main__:main:170 -   实现 H8: 流动性冲击反转 (liquidity)
+2026-04-09 21:55:16.712 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 流动性冲击反转
+2026-04-09 21:55:16.712 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #9] Calling claude (sonnet), prompt=366 chars, system=3171 chars
+2026-04-09 21:55:53.614 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #9] Done in 30.7s, cost=$0.0394, 1059 chars
+2026-04-09 21:55:56.278 | INFO     | __main__:main:203 -     OK CV_IC=-0.0092 Sharpe=-1.16 Score=-1.01
+2026-04-09 21:55:56.279 | INFO     | __main__:main:170 -   实现 H9: 量价背离因子 (volume)
+2026-04-09 21:55:56.279 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 量价背离因子
+2026-04-09 21:55:56.280 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #10] Calling claude (sonnet), prompt=327 chars, system=3171 chars
+2026-04-09 21:56:40.649 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #10] Done in 39.6s, cost=$0.0492, 865 chars
+2026-04-09 21:56:43.279 | INFO     | __main__:main:203 -     OK CV_IC=0.0024 Sharpe=0.27 Score=-0.28
+2026-04-09 21:56:43.280 | INFO     | __main__:main:170 -   实现 H10: 量能趋势确认因子 (volume)
+2026-04-09 21:56:43.280 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 量能趋势确认因子
+2026-04-09 21:56:43.281 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #11] Calling claude (sonnet), prompt=319 chars, system=3171 chars
+2026-04-09 21:57:13.574 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #11] Done in 20.7s, cost=$0.0318, 780 chars
+2026-04-09 21:57:16.427 | INFO     | __main__:main:203 -     OK CV_IC=-0.0018 Sharpe=0.26 Score=-0.48
+2026-04-09 21:57:16.427 | INFO     | __main__:main:170 -   实现 H11: 隔夜缺口方向因子 (microstructure)
+2026-04-09 21:57:16.427 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 隔夜缺口方向因子
+2026-04-09 21:57:16.428 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #12] Calling claude (sonnet), prompt=358 chars, system=3171 chars
+2026-04-09 21:57:38.992 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #12] Done in 19.4s, cost=$0.0302, 810 chars
+2026-04-09 21:57:41.474 | INFO     | __main__:main:203 -     OK CV_IC=0.0064 Sharpe=0.62 Score=0.13
+2026-04-09 21:57:41.475 | INFO     | __main__:main:170 -   实现 H12: 上影线压力因子 (microstructure)
+2026-04-09 21:57:41.475 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 上影线压力因子
+2026-04-09 21:57:41.476 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #13] Calling claude (sonnet), prompt=379 chars, system=3171 chars
+2026-04-09 21:58:18.040 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #13] Done in 33.3s, cost=$0.0451, 1663 chars
+2026-04-09 21:58:20.640 | INFO     | __main__:main:203 -     OK CV_IC=-0.0065 Sharpe=-1.32 Score=-0.87
+2026-04-09 21:58:20.641 | INFO     | __main__:main:170 -   实现 H13: 截面相对强弱动量 (cross_sectional)
+2026-04-09 21:58:20.641 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 截面相对强弱动量
+2026-04-09 21:58:20.642 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #14] Calling claude (sonnet), prompt=351 chars, system=3171 chars
+2026-04-09 21:58:41.528 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #14] Done in 17.8s, cost=$0.0293, 849 chars
+2026-04-09 21:58:44.084 | INFO     | __main__:main:203 -     OK CV_IC=-0.0007 Sharpe=0.41 Score=-0.43
+2026-04-09 21:58:44.085 | INFO     | __main__:main:170 -   实现 H14: 低估值反转因子（EP+BP复合） (valuation)
+2026-04-09 21:58:44.085 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 低估值反转因子（EP+BP复合）
+2026-04-09 21:58:44.086 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #15] Calling claude (sonnet), prompt=352 chars, system=3171 chars
+2026-04-09 21:59:15.325 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #15] Done in 28.1s, cost=$0.0362, 1447 chars
+2026-04-09 21:59:15.327 | WARNING  | quantevolve.realization.factor_realizer:realize:124 - No code generated
+2026-04-09 21:59:15.327 | WARNING  | __main__:main:177 -     x 代码生成失败
+2026-04-09 21:59:15.327 | INFO     | __main__:main:170 -   实现 H15: 估值-动量复合质量因子 (value_momentum)
+2026-04-09 21:59:15.327 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 估值-动量复合质量因子
+2026-04-09 21:59:15.328 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #16] Calling claude (sonnet), prompt=375 chars, system=3171 chars
+2026-04-09 22:00:42.337 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #16] Done in 83.8s, cost=$0.1067, 1809 chars
+2026-04-09 22:00:45.045 | INFO     | __main__:main:203 -     OK CV_IC=0.0050 Sharpe=0.09 Score=-0.20
+2026-04-09 22:00:45.046 | INFO     | __main__:main:206 - 
+初始轨迹: 13/15 成功
+2026-04-09 22:00:45.046 | INFO     | __main__:main:210 - 
+2026-04-09 22:00:45.046 | INFO     | __main__:main:211 - ============================================================
+2026-04-09 22:00:45.047 | INFO     | __main__:main:212 - V4 Stage 4: 轨迹进化 (10代)
+2026-04-09 22:00:45.047 | INFO     | __main__:main:213 - ============================================================
+2026-04-09 22:00:45.047 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-09 22:00:45.047 | INFO     | __main__:main:218 - Generation 1/10
+2026-04-09 22:00:45.047 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0007 at 'expression' (reward=0.29)
+2026-04-09 22:00:45.048 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #17] Calling claude (sonnet), prompt=902 chars, system=1877 chars
+2026-04-09 22:01:27.935 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #17] Done in 39.8s, cost=$0.0507, 999 chars
+2026-04-09 22:01:30.151 | INFO     | __main__:main:265 -     + T0016[mut] CV_IC=0.0026 Score=-0.11
+2026-04-09 22:01:30.152 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0006 at 'expression' (reward=0.04)
+2026-04-09 22:01:30.153 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #18] Calling claude (sonnet), prompt=886 chars, system=1877 chars
+2026-04-09 22:02:04.480 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #18] Done in 31.2s, cost=$0.0389, 1023 chars
+2026-04-09 22:02:06.758 | INFO     | __main__:main:265 -     + T0017[mut] CV_IC=0.0051 Score=0.15
+2026-04-09 22:02:06.759 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0011 at 'expression' (reward=0.41)
+2026-04-09 22:02:06.759 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #19] Calling claude (sonnet), prompt=792 chars, system=1877 chars
+2026-04-09 22:03:15.286 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #19] Done in 65.3s, cost=$0.0758, 1391 chars
+2026-04-09 22:03:17.457 | INFO     | __main__:main:265 -     + T0018[mut] CV_IC=0.0061 Score=0.26
+2026-04-09 22:03:17.457 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0003 at 'code' (reward=0.10)
+2026-04-09 22:03:17.459 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #20] Calling claude (sonnet), prompt=1288 chars, system=544 chars
+2026-04-09 22:08:17.472 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #20] Timeout, retry 2/5
+2026-04-09 22:13:27.500 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #20] Timeout, retry 3/5
+2026-04-09 22:18:47.519 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #20] Timeout, retry 4/5
+2026-04-09 22:24:17.543 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #20] Timeout, retry 5/5
+2026-04-09 22:29:57.571 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: Command '['/Users/dealphalqh/.local/bin/claude', '-p', '--output-format', 'json', '--model', 'sonnet', '--no-session-persistence', '--system-prompt-file', '/var/folders/mb/4ctvytqs21ggg8t_yhnqj5tr0000gn/T/tmpngaf5rjj.sys.txt']' timed out after 300 seconds
+2026-04-09 22:29:57.573 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0015 at 'code' (reward=0.09)
+2026-04-09 22:29:57.573 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #21] Calling claude (sonnet), prompt=1723 chars, system=544 chars
+2026-04-09 22:30:40.477 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #21] Done in 38.4s, cost=$0.0646, 1768 chars
+2026-04-09 22:30:42.865 | INFO     | __main__:main:265 -     + T0019[mut] CV_IC=0.0050 Score=-0.19
+2026-04-09 22:30:42.866 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0004 at 'code' (reward=-0.45)
+2026-04-09 22:30:42.866 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #22] Calling claude (sonnet), prompt=805 chars, system=544 chars
+2026-04-09 22:35:42.880 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #22] Timeout, retry 2/5
+2026-04-09 22:40:34.884 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #22] Done in 278.9s, cost=$0.2468, 842 chars
+2026-04-09 22:40:37.881 | INFO     | __main__:main:265 -     + T0020[mut] CV_IC=-0.0028 Score=-0.26
+2026-04-09 22:40:37.882 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0006 (0.17) × T0011 (0.13)
+2026-04-09 22:40:37.883 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #23] Calling claude (sonnet), prompt=502 chars, system=718 chars
+2026-04-09 22:41:18.526 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #23] Done in 37.4s, cost=$0.0463, 1909 chars
+2026-04-09 22:41:21.859 | INFO     | __main__:main:293 -     + T0021[cross] CV_IC=0.0087 Score=0.40
+2026-04-09 22:41:21.860 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0007 (0.38) × T0018 (0.26)
+2026-04-09 22:41:21.860 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #24] Calling claude (sonnet), prompt=555 chars, system=711 chars
+2026-04-09 22:42:48.717 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #24] Done in 83.6s, cost=$0.1033, 2796 chars
+2026-04-09 22:42:53.799 | INFO     | __main__:main:293 -     + T0022[cross] CV_IC=0.0038 Score=0.37
+2026-04-09 22:42:53.800 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0007 (0.38) × T0018 (0.26)
+2026-04-09 22:42:53.801 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #25] Calling claude (sonnet), prompt=555 chars, system=711 chars
+2026-04-09 22:43:41.430 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #25] Done in 44.4s, cost=$0.0427, 2398 chars
+2026-04-09 22:43:44.287 | INFO     | __main__:main:293 -     + T0023[cross] CV_IC=0.0039 Score=0.14
+2026-04-09 22:43:44.287 | INFO     | __main__:main:304 -   Gen 1: +8个, 种群=21, 43.0min
+2026-04-09 22:43:44.287 | INFO     | __main__:main:307 -   最佳: T0021 Score=0.40 CV_IC=0.0087
+2026-04-09 22:43:44.289 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-09 22:43:44.289 | INFO     | __main__:main:218 - Generation 2/10
+2026-04-09 22:43:44.289 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0021 at 'expression' (reward=0.71)
+2026-04-09 22:43:44.290 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #26] Calling claude (sonnet), prompt=1139 chars, system=1877 chars
+2026-04-09 22:44:37.588 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #26] Done in 50.2s, cost=$0.0583, 1201 chars
+2026-04-09 22:44:37.598 | DEBUG    | quantevolve.evaluation.backtester:execute_factor:141 - Factor execution failed: '__import__'
+2026-04-09 22:44:37.598 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0007 at 'expression' (reward=0.29)
+2026-04-09 22:44:37.599 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #27] Calling claude (sonnet), prompt=902 chars, system=1877 chars
+2026-04-09 22:45:16.999 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #27] Done in 36.2s, cost=$0.0376, 968 chars
+2026-04-09 22:45:19.804 | INFO     | __main__:main:265 -     + T0025[mut] CV_IC=0.0060 Score=0.34
+2026-04-09 22:45:19.805 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0022 at 'hypothesis' (reward=0.38)
+2026-04-09 22:45:19.806 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #28] Calling claude (sonnet), prompt=489 chars, system=562 chars
+2026-04-09 22:46:02.816 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #28] Done in 38.4s, cost=$0.0412, 732 chars
+2026-04-09 22:46:02.817 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 跳空质量-量能验证因子
+2026-04-09 22:46:02.818 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #29] Calling claude (sonnet), prompt=417 chars, system=3171 chars
+2026-04-09 22:48:00.430 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #29] Done in 114.6s, cost=$0.1437, 1380 chars
+2026-04-09 22:48:03.193 | INFO     | __main__:main:265 -     + T0026[mut] CV_IC=0.0004 Score=0.01
+2026-04-09 22:48:03.193 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0018 at 'code' (reward=0.35)
+2026-04-09 22:48:03.194 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #30] Calling claude (sonnet), prompt=958 chars, system=544 chars
+2026-04-09 22:53:03.208 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #30] Timeout, retry 2/5
+2026-04-09 22:58:13.232 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #30] Timeout, retry 3/5
+2026-04-09 23:03:33.254 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #30] Timeout, retry 4/5
+2026-04-09 23:09:03.279 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #30] Timeout, retry 5/5
+2026-04-09 23:14:43.306 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: Command '['/Users/dealphalqh/.local/bin/claude', '-p', '--output-format', 'json', '--model', 'sonnet', '--no-session-persistence', '--system-prompt-file', '/var/folders/mb/4ctvytqs21ggg8t_yhnqj5tr0000gn/T/tmp78zaehyg.sys.txt']' timed out after 300 seconds
+2026-04-09 23:14:43.306 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0006 at 'expression' (reward=0.04)
+2026-04-09 23:14:43.307 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #31] Calling claude (sonnet), prompt=886 chars, system=1877 chars
+2026-04-09 23:15:27.200 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #31] Done in 40.8s, cost=$0.0533, 1113 chars
+2026-04-09 23:15:27.201 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 波动率加速变化因子
+2026-04-09 23:15:27.201 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #32] Calling claude (sonnet), prompt=339 chars, system=3171 chars
+2026-04-09 23:15:47.213 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #32] Done in 16.9s, cost=$0.0292, 857 chars
+2026-04-09 23:15:49.799 | INFO     | __main__:main:265 -     + T0027[mut] CV_IC=0.0053 Score=0.17
+2026-04-09 23:15:49.800 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0017 at 'expression' (reward=0.16)
+2026-04-09 23:15:49.800 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #33] Calling claude (sonnet), prompt=983 chars, system=1877 chars
+2026-04-09 23:16:50.717 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #33] Done in 57.9s, cost=$0.0647, 1546 chars
+2026-04-09 23:18:08.523 | INFO     | __main__:main:265 -     + T0028[mut] CV_IC=0.0049 Score=0.20
+2026-04-09 23:18:08.523 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0021 (0.40) × T0006 (0.17)
+2026-04-09 23:18:08.524 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #34] Calling claude (sonnet), prompt=543 chars, system=718 chars
+2026-04-09 23:19:33.462 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #34] Done in 81.9s, cost=$0.0958, 2103 chars
+2026-04-09 23:19:35.715 | INFO     | __main__:main:293 -     + T0029[cross] CV_IC=0.0071 Score=0.22
+2026-04-09 23:19:35.715 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0011 (0.13) × T0003 (0.07)
+2026-04-09 23:19:35.716 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #35] Calling claude (sonnet), prompt=525 chars, system=711 chars
+2026-04-09 23:20:33.954 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #35] Done in 53.6s, cost=$0.0589, 2116 chars
+2026-04-09 23:20:36.682 | INFO     | __main__:main:293 -     + T0030[cross] CV_IC=0.0039 Score=-0.13
+2026-04-09 23:20:36.683 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0022 (0.37) × T0018 (0.26)
+2026-04-09 23:20:36.683 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #36] Calling claude (sonnet), prompt=661 chars, system=711 chars
+2026-04-09 23:22:51.625 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #36] Done in 131.8s, cost=$0.1452, 2756 chars
+2026-04-09 23:22:55.544 | INFO     | __main__:main:293 -     + T0031[cross] CV_IC=0.0044 Score=0.43
+2026-04-09 23:22:55.545 | INFO     | __main__:main:304 -   Gen 2: +7个, 种群=28, 39.2min
+2026-04-09 23:22:55.545 | INFO     | __main__:main:307 -   最佳: T0031 Score=0.43 CV_IC=0.0044
+2026-04-09 23:22:55.548 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-09 23:22:55.549 | INFO     | __main__:main:218 - Generation 3/10
+2026-04-09 23:22:55.549 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0031 at 'expression' (reward=0.09)
+2026-04-09 23:22:55.549 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #37] Calling claude (sonnet), prompt=1831 chars, system=1877 chars
+2026-04-09 23:23:47.692 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #37] Done in 49.1s, cost=$0.0596, 1625 chars
+2026-04-09 23:23:51.558 | INFO     | __main__:main:265 -     + T0032[mut] CV_IC=0.0015 Score=0.05
+2026-04-09 23:23:51.558 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0021 at 'expression' (reward=0.71)
+2026-04-09 23:23:51.559 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #38] Calling claude (sonnet), prompt=1139 chars, system=1877 chars
+2026-04-09 23:24:48.157 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #38] Done in 53.5s, cost=$0.0574, 1284 chars
+2026-04-09 23:24:50.448 | INFO     | __main__:main:265 -     + T0033[mut] CV_IC=0.0092 Score=0.62
+2026-04-09 23:24:50.448 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0007 at 'expression' (reward=0.29)
+2026-04-09 23:24:50.448 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #39] Calling claude (sonnet), prompt=902 chars, system=1877 chars
+2026-04-09 23:25:31.343 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #39] Done in 37.6s, cost=$0.0374, 890 chars
+2026-04-09 23:25:31.345 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 换手率趋势动量
+2026-04-09 23:25:31.346 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #40] Calling claude (sonnet), prompt=343 chars, system=3171 chars
+2026-04-09 23:26:14.999 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #40] Done in 40.6s, cost=$0.0508, 1139 chars
+2026-04-09 23:26:15.000 | INFO     | quantevolve.realization.factor_realizer:realize:131 - AST depth 14 > 12, requesting simplification
+2026-04-09 23:26:15.001 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #41] Calling claude (sonnet), prompt=842 chars, system=68 chars
+2026-04-09 23:26:28.815 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #41] Done in 10.7s, cost=$0.0218, 410 chars
+2026-04-09 23:26:28.838 | DEBUG    | quantevolve.evaluation.backtester:execute_factor:141 - Factor execution failed: '__import__'
+2026-04-09 23:26:28.838 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0022 at 'hypothesis' (reward=0.38)
+2026-04-09 23:26:28.838 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #42] Calling claude (sonnet), prompt=489 chars, system=562 chars
+2026-04-09 23:26:59.125 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #42] Done in 27.2s, cost=$0.0235, 680 chars
+2026-04-09 23:26:59.126 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 隔夜缺口-日内修复背离因子
+2026-04-09 23:26:59.127 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #43] Calling claude (sonnet), prompt=427 chars, system=3171 chars
+2026-04-09 23:29:18.066 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #43] Done in 135.8s, cost=$0.1508, 1449 chars
+2026-04-09 23:29:20.537 | INFO     | __main__:main:265 -     + T0035[mut] CV_IC=-0.0025 Score=-0.66
+2026-04-09 23:29:20.537 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0025 at 'expression' (reward=0.35)
+2026-04-09 23:29:20.538 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #44] Calling claude (sonnet), prompt=922 chars, system=1877 chars
+2026-04-09 23:30:07.951 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #44] Done in 44.4s, cost=$0.0509, 818 chars
+2026-04-09 23:30:07.952 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 换手率趋势动量
+2026-04-09 23:30:07.952 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #45] Calling claude (sonnet), prompt=343 chars, system=3171 chars
+2026-04-09 23:30:30.879 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #45] Done in 19.9s, cost=$0.0220, 720 chars
+2026-04-09 23:30:33.039 | INFO     | __main__:main:265 -     + T0036[mut] CV_IC=0.0038 Score=0.14
+2026-04-09 23:30:33.040 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0018 at 'code' (reward=0.35)
+2026-04-09 23:30:33.040 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #46] Calling claude (sonnet), prompt=958 chars, system=544 chars
+2026-04-09 23:35:33.054 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #46] Timeout, retry 2/5
+2026-04-09 23:40:43.075 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #46] Timeout, retry 3/5
+2026-04-09 23:46:03.098 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #46] Timeout, retry 4/5
+2026-04-09 23:51:33.123 | WARNING  | quantevolve.llm.client:_call_claude:136 - [LLM #46] Timeout, retry 5/5
+2026-04-09 23:57:13.151 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: Command '['/Users/dealphalqh/.local/bin/claude', '-p', '--output-format', 'json', '--model', 'sonnet', '--no-session-persistence', '--system-prompt-file', '/var/folders/mb/4ctvytqs21ggg8t_yhnqj5tr0000gn/T/tmp3_aeualv.sys.txt']' timed out after 300 seconds
+2026-04-09 23:57:13.152 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0033 (0.62) × T0031 (0.43)
+2026-04-09 23:57:13.152 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #47] Calling claude (sonnet), prompt=685 chars, system=718 chars
+2026-04-09 23:58:57.118 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #47] Done in 100.8s, cost=$0.1155, 3154 chars
+2026-04-09 23:58:59.827 | INFO     | __main__:main:293 -     + T0037[cross] CV_IC=0.0087 Score=0.77
+2026-04-09 23:58:59.827 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0021 (0.40) × T0018 (0.26)
+2026-04-09 23:58:59.828 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #48] Calling claude (sonnet), prompt=600 chars, system=718 chars
+2026-04-09 23:59:46.793 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #48] Done in 43.8s, cost=$0.0537, 2334 chars
+2026-04-09 23:59:49.014 | INFO     | __main__:main:293 -     + T0038[cross] CV_IC=0.0081 Score=0.38
+2026-04-09 23:59:49.015 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0007 (0.38) × T0018 (0.26)
+2026-04-09 23:59:49.016 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #49] Calling claude (sonnet), prompt=555 chars, system=711 chars
+2026-04-10 00:00:48.896 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #49] Done in 56.9s, cost=$0.0686, 2292 chars
+2026-04-10 00:00:51.711 | INFO     | __main__:main:293 -     + T0039[cross] CV_IC=0.0042 Score=0.10
+2026-04-10 00:00:51.711 | INFO     | __main__:main:304 -   Gen 3: +7个, 种群=30, 37.9min
+2026-04-10 00:00:51.711 | INFO     | __main__:main:307 -   最佳: T0037 Score=0.77 CV_IC=0.0087
+2026-04-10 00:00:51.715 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-10 00:00:51.716 | INFO     | __main__:main:218 - Generation 4/10
+2026-04-10 00:00:51.716 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0037 at 'expression' (reward=0.79)
+2026-04-10 00:00:51.716 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #50] Calling claude (sonnet), prompt=1985 chars, system=1877 chars
+2026-04-10 00:01:36.268 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #50] Done in 41.5s, cost=$0.0597, 1742 chars
+2026-04-10 00:01:40.066 | INFO     | __main__:main:265 -     + T0040[mut] CV_IC=0.0098 Score=1.05
+2026-04-10 00:01:40.066 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0033 at 'expression' (reward=0.84)
+2026-04-10 00:01:40.067 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #51] Calling claude (sonnet), prompt=1226 chars, system=1877 chars
+2026-04-10 00:02:22.829 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #51] Done in 39.6s, cost=$0.0541, 1198 chars
+2026-04-10 00:02:25.644 | INFO     | __main__:main:265 -     + T0041[mut] CV_IC=0.0051 Score=0.26
+2026-04-10 00:02:25.645 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0031 at 'expression' (reward=0.09)
+2026-04-10 00:02:25.645 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #52] Calling claude (sonnet), prompt=1831 chars, system=1877 chars
+2026-04-10 00:03:11.289 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #52] Done in 42.6s, cost=$0.0546, 1389 chars
+2026-04-10 00:03:14.343 | INFO     | __main__:main:265 -     + T0042[mut] CV_IC=-0.0001 Score=-0.14
+2026-04-10 00:03:14.343 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0021 at 'expression' (reward=0.71)
+2026-04-10 00:03:14.344 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #53] Calling claude (sonnet), prompt=1139 chars, system=1877 chars
+2026-04-10 00:04:07.782 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #53] Done in 50.3s, cost=$0.0607, 1166 chars
+2026-04-10 00:04:10.650 | INFO     | __main__:main:265 -     + T0043[mut] CV_IC=0.0084 Score=0.88
+2026-04-10 00:04:10.650 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0038 at 'expression' (reward=0.70)
+2026-04-10 00:04:10.651 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #54] Calling claude (sonnet), prompt=1579 chars, system=1877 chars
+2026-04-10 00:05:26.736 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #54] Done in 73.0s, cost=$0.0880, 1211 chars
+2026-04-10 00:05:29.871 | INFO     | __main__:main:265 -     + T0044[mut] CV_IC=0.0059 Score=0.22
+2026-04-10 00:05:29.871 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0007 at 'expression' (reward=0.29)
+2026-04-10 00:05:29.872 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #55] Calling claude (sonnet), prompt=902 chars, system=1877 chars
+2026-04-10 00:06:21.904 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #55] Done in 49.0s, cost=$0.0561, 806 chars
+2026-04-10 00:06:21.905 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 换手率趋势动量
+2026-04-10 00:06:21.905 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #56] Calling claude (sonnet), prompt=343 chars, system=3171 chars
+2026-04-10 00:06:46.481 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #56] Done in 21.5s, cost=$0.0313, 1026 chars
+2026-04-10 00:06:49.444 | INFO     | __main__:main:265 -     + T0045[mut] CV_IC=0.0055 Score=0.38
+2026-04-10 00:06:49.445 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0037 (0.77) × T0041 (0.26)
+2026-04-10 00:06:49.445 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #57] Calling claude (sonnet), prompt=723 chars, system=718 chars
+2026-04-10 00:08:29.485 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #57] Done in 97.0s, cost=$0.1216, 3941 chars
+2026-04-10 00:08:36.143 | INFO     | __main__:main:293 -     + T0046[cross] CV_IC=0.0051 Score=-0.35
+2026-04-10 00:08:36.144 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0040 (1.05) × T0037 (0.77)
+2026-04-10 00:08:36.145 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #58] Calling claude (sonnet), prompt=868 chars, system=718 chars
+2026-04-10 00:09:53.717 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #58] Done in 73.2s, cost=$0.0885, 3268 chars
+2026-04-10 00:09:57.312 | INFO     | __main__:main:293 -     + T0047[cross] CV_IC=0.0057 Score=0.92
+2026-04-10 00:09:57.313 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0045 (0.38) × T0017 (0.15)
+2026-04-10 00:09:57.314 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #59] Calling claude (sonnet), prompt=509 chars, system=718 chars
+2026-04-10 00:10:01.693 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #59] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:10:21.337 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #59] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:10:55.821 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #59] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:12:00.405 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #59] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:14:05.125 | ERROR    | quantevolve.evolution.crossover:crossover:95 - Crossover LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:14:05.126 | INFO     | __main__:main:304 -   Gen 4: +8个, 种群=30, 13.2min
+2026-04-10 00:14:05.126 | INFO     | __main__:main:307 -   最佳: T0040 Score=1.05 CV_IC=0.0098
+2026-04-10 00:14:05.129 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-10 00:14:05.129 | INFO     | __main__:main:218 - Generation 5/10
+2026-04-10 00:14:05.129 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0040 at 'expression' (reward=0.90)
+2026-04-10 00:14:05.130 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #60] Calling claude (sonnet), prompt=1716 chars, system=1877 chars
+2026-04-10 00:14:10.049 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #60] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:14:29.960 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #60] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:15:04.645 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #60] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:16:09.546 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #60] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:18:14.698 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:18:14.698 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0047 at 'expression' (reward=0.32)
+2026-04-10 00:18:14.699 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #61] Calling claude (sonnet), prompt=1980 chars, system=1877 chars
+2026-04-10 00:18:19.275 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #61] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:18:39.101 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #61] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:19:13.962 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #61] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:20:18.693 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #61] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:22:23.559 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:22:23.560 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0043 at 'expression' (reward=0.40)
+2026-04-10 00:22:23.561 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #62] Calling claude (sonnet), prompt=1120 chars, system=1877 chars
+2026-04-10 00:22:27.885 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #62] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:22:47.322 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #62] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:23:21.829 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #62] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:24:28.883 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #62] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:26:33.831 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:26:33.832 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0037 at 'expression' (reward=0.79)
+2026-04-10 00:26:33.832 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #63] Calling claude (sonnet), prompt=1985 chars, system=1877 chars
+2026-04-10 00:26:38.751 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #63] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:26:58.648 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #63] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:27:33.139 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #63] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:28:37.930 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #63] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:30:42.689 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:30:42.691 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0033 at 'expression' (reward=0.84)
+2026-04-10 00:30:42.691 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #64] Calling claude (sonnet), prompt=1226 chars, system=1877 chars
+2026-04-10 00:30:47.030 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #64] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:31:06.409 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #64] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:31:40.730 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #64] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:32:45.003 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #64] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:34:49.447 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:34:49.447 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0031 at 'expression' (reward=0.09)
+2026-04-10 00:34:49.448 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #65] Calling claude (sonnet), prompt=1831 chars, system=1877 chars
+2026-04-10 00:34:53.887 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #65] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:35:13.540 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #65] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:35:48.651 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #65] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:36:53.327 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #65] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:38:58.300 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:38:58.301 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0040 (1.05) × T0037 (0.77)
+2026-04-10 00:38:58.301 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #66] Calling claude (sonnet), prompt=868 chars, system=718 chars
+2026-04-10 00:39:02.904 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #66] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:39:22.390 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #66] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:40:00.662 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #66] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:41:09.640 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #66] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:43:14.346 | ERROR    | quantevolve.evolution.crossover:crossover:95 - Crossover LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:43:14.346 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0041 (0.26) × T0018 (0.26)
+2026-04-10 00:43:14.347 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #67] Calling claude (sonnet), prompt=604 chars, system=711 chars
+2026-04-10 00:43:19.076 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #67] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:43:38.568 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #67] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:44:12.817 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #67] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:45:17.161 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #67] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:47:22.122 | ERROR    | quantevolve.evolution.crossover:crossover:95 - Crossover LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:47:22.123 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0043 (0.88) × T0027 (0.17)
+2026-04-10 00:47:22.124 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #68] Calling claude (sonnet), prompt=546 chars, system=718 chars
+2026-04-10 00:47:26.759 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #68] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:47:49.951 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #68] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:48:24.263 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #68] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:49:28.679 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #68] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:51:33.283 | ERROR    | quantevolve.evolution.crossover:crossover:95 - Crossover LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:51:33.284 | INFO     | __main__:main:304 -   Gen 5: +0个, 种群=30, 37.5min
+2026-04-10 00:51:33.284 | INFO     | __main__:main:307 -   最佳: T0040 Score=1.05 CV_IC=0.0098
+2026-04-10 00:51:33.287 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-10 00:51:33.287 | INFO     | __main__:main:218 - Generation 6/10
+2026-04-10 00:51:33.287 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0040 at 'expression' (reward=0.90)
+2026-04-10 00:51:33.288 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #69] Calling claude (sonnet), prompt=1716 chars, system=1877 chars
+2026-04-10 00:51:37.836 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #69] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:51:57.601 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #69] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:52:32.213 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #69] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:53:36.859 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #69] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:55:42.726 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:55:42.727 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0047 at 'expression' (reward=0.32)
+2026-04-10 00:55:42.728 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #70] Calling claude (sonnet), prompt=1980 chars, system=1877 chars
+2026-04-10 00:55:47.281 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #70] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 00:56:06.917 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #70] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 00:56:41.674 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #70] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 00:57:47.001 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #70] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 00:59:51.798 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 00:59:51.799 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0043 at 'expression' (reward=0.40)
+2026-04-10 00:59:51.800 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #71] Calling claude (sonnet), prompt=1120 chars, system=1877 chars
+2026-04-10 00:59:56.404 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #71] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:00:15.859 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #71] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:00:50.404 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #71] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:01:54.972 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #71] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:04:01.015 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:04:01.015 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0037 at 'expression' (reward=0.79)
+2026-04-10 01:04:01.016 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #72] Calling claude (sonnet), prompt=1985 chars, system=1877 chars
+2026-04-10 01:04:05.474 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #72] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:04:24.871 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #72] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:04:59.512 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #72] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:06:04.507 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #72] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:08:09.239 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:08:09.240 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0033 at 'expression' (reward=0.84)
+2026-04-10 01:08:09.240 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #73] Calling claude (sonnet), prompt=1226 chars, system=1877 chars
+2026-04-10 01:08:13.668 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #73] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:08:32.978 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #73] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:09:07.992 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #73] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:10:12.233 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #73] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:12:18.179 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:12:18.180 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0031 at 'expression' (reward=0.09)
+2026-04-10 01:12:18.181 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #74] Calling claude (sonnet), prompt=1831 chars, system=1877 chars
+2026-04-10 01:12:23.153 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #74] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:12:42.719 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #74] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:13:17.779 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #74] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:14:22.262 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #74] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:16:27.074 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:16:27.074 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0022 (0.37) × T0017 (0.15)
+2026-04-10 01:16:27.075 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #75] Calling claude (sonnet), prompt=615 chars, system=711 chars
+2026-04-10 01:16:31.614 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #75] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:16:51.086 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #75] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:17:25.651 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #75] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:18:29.950 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #75] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:20:34.804 | ERROR    | quantevolve.evolution.crossover:crossover:95 - Crossover LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:20:34.805 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0047 (0.92) × T0038 (0.38)
+2026-04-10 01:20:34.805 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #76] Calling claude (sonnet), prompt=813 chars, system=711 chars
+2026-04-10 01:20:39.771 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #76] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:20:59.142 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #76] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:21:33.470 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #76] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:22:37.895 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #76] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:24:42.332 | ERROR    | quantevolve.evolution.crossover:crossover:95 - Crossover LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:24:42.332 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0018 (0.26) × T0023 (0.14)
+2026-04-10 01:24:42.333 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #77] Calling claude (sonnet), prompt=614 chars, system=718 chars
+2026-04-10 01:24:47.041 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #77] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:25:06.384 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #77] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:25:40.691 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #77] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:26:44.991 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #77] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:28:51.131 | ERROR    | quantevolve.evolution.crossover:crossover:95 - Crossover LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:28:51.132 | INFO     | __main__:main:304 -   Gen 6: +0个, 种群=30, 37.3min
+2026-04-10 01:28:51.132 | INFO     | __main__:main:307 -   最佳: T0040 Score=1.05 CV_IC=0.0098
+2026-04-10 01:28:51.136 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-10 01:28:51.136 | INFO     | __main__:main:218 - Generation 7/10
+2026-04-10 01:28:51.136 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0040 at 'expression' (reward=0.90)
+2026-04-10 01:28:51.136 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #78] Calling claude (sonnet), prompt=1716 chars, system=1877 chars
+2026-04-10 01:28:55.571 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #78] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:29:15.006 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #78] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:29:49.482 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #78] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:30:54.105 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #78] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:32:58.903 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:32:58.904 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0047 at 'expression' (reward=0.32)
+2026-04-10 01:32:58.904 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #79] Calling claude (sonnet), prompt=1980 chars, system=1877 chars
+2026-04-10 01:33:03.582 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #79] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:33:23.134 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #79] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:33:57.663 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #79] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:35:02.196 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #79] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:37:07.117 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:37:07.117 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0043 at 'expression' (reward=0.40)
+2026-04-10 01:37:07.118 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #80] Calling claude (sonnet), prompt=1120 chars, system=1877 chars
+2026-04-10 01:37:11.424 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #80] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:37:31.087 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #80] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:38:05.357 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #80] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:39:10.678 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #80] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:41:15.088 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:41:15.089 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0037 at 'expression' (reward=0.79)
+2026-04-10 01:41:15.089 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #81] Calling claude (sonnet), prompt=1985 chars, system=1877 chars
+2026-04-10 01:41:20.151 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #81] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:41:39.707 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #81] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:42:14.393 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #81] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:43:18.909 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #81] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:45:25.007 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:45:25.008 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0033 at 'expression' (reward=0.84)
+2026-04-10 01:45:25.009 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #82] Calling claude (sonnet), prompt=1226 chars, system=1877 chars
+2026-04-10 01:45:29.456 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #82] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:45:48.919 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #82] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:46:23.312 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #82] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:47:27.708 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #82] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:49:32.474 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:49:32.475 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0031 at 'expression' (reward=0.09)
+2026-04-10 01:49:32.475 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #83] Calling claude (sonnet), prompt=1831 chars, system=1877 chars
+2026-04-10 01:49:37.005 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #83] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:49:56.480 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #83] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:50:30.945 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #83] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:51:36.134 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #83] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:53:41.142 | ERROR    | quantevolve.evolution.mutation:mutate:163 - Mutation LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:53:41.143 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0006 (0.17) × T0023 (0.14)
+2026-04-10 01:53:41.143 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #84] Calling claude (sonnet), prompt=557 chars, system=711 chars
+2026-04-10 01:53:45.644 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #84] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:54:05.599 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #84] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:54:40.282 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #84] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:55:45.090 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #84] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 01:57:49.471 | ERROR    | quantevolve.evolution.crossover:crossover:95 - Crossover LLM call failed: claude CLI failed after 5 attempts: rc=1
+2026-04-10 01:57:49.472 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0040 (1.05) × T0043 (0.88)
+2026-04-10 01:57:49.472 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #85] Calling claude (sonnet), prompt=725 chars, system=718 chars
+2026-04-10 01:57:55.813 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #85] Attempt 1/5 failed (rc=1): rc=1, retry in 15s
+2026-04-10 01:58:15.289 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #85] Attempt 2/5 failed (rc=1): rc=1, retry in 30s
+2026-04-10 01:58:50.537 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #85] Attempt 3/5 failed (rc=1): rc=1, retry in 60s
+2026-04-10 01:59:55.089 | WARNING  | quantevolve.llm.client:_call_claude:149 - [LLM #85] Attempt 4/5 failed (rc=1): rc=1, retry in 120s
+2026-04-10 02:03:32.939 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #85] Done in 93.5s, cost=$0.1298, 3695 chars
+2026-04-10 02:03:36.055 | INFO     | __main__:main:293 -     + T0048[cross] CV_IC=0.0087 Score=0.77
+2026-04-10 02:03:36.056 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0040 (1.05) × T0027 (0.17)
+2026-04-10 02:03:36.057 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #86] Calling claude (sonnet), prompt=692 chars, system=718 chars
+2026-04-10 02:05:13.486 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #86] Done in 94.4s, cost=$0.1110, 3113 chars
+2026-04-10 02:05:26.306 | INFO     | __main__:main:293 -     + T0049[cross] CV_IC=0.0091 Score=0.59
+2026-04-10 02:05:26.306 | INFO     | __main__:main:304 -   Gen 7: +2个, 种群=30, 36.6min
+2026-04-10 02:05:26.307 | INFO     | __main__:main:307 -   最佳: T0040 Score=1.05 CV_IC=0.0098
+2026-04-10 02:05:26.310 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-10 02:05:26.310 | INFO     | __main__:main:218 - Generation 8/10
+2026-04-10 02:05:26.310 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0040 at 'expression' (reward=0.90)
+2026-04-10 02:05:26.311 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #87] Calling claude (sonnet), prompt=1716 chars, system=1877 chars
+2026-04-10 02:06:26.535 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #87] Done in 56.9s, cost=$0.0768, 1837 chars
+2026-04-10 02:06:29.635 | INFO     | __main__:main:265 -     + T0050[mut] CV_IC=0.0078 Score=1.36
+2026-04-10 02:06:29.635 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0047 at 'expression' (reward=0.32)
+2026-04-10 02:06:29.636 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #88] Calling claude (sonnet), prompt=1980 chars, system=1877 chars
+2026-04-10 02:08:08.049 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #88] Done in 95.3s, cost=$0.1140, 2193 chars
+2026-04-10 02:08:11.532 | INFO     | __main__:main:265 -     + T0051[mut] CV_IC=0.0080 Score=0.42
+2026-04-10 02:08:11.532 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0043 at 'expression' (reward=0.40)
+2026-04-10 02:08:11.533 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #89] Calling claude (sonnet), prompt=1120 chars, system=1877 chars
+2026-04-10 02:08:37.379 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #89] Done in 22.7s, cost=$0.0330, 813 chars
+2026-04-10 02:08:39.915 | INFO     | __main__:main:265 -     + T0052[mut] CV_IC=0.0087 Score=0.40
+2026-04-10 02:08:39.916 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0037 at 'expression' (reward=0.79)
+2026-04-10 02:08:39.917 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #90] Calling claude (sonnet), prompt=1985 chars, system=1877 chars
+2026-04-10 02:10:13.799 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #90] Done in 86.9s, cost=$0.1000, 1984 chars
+2026-04-10 02:10:13.800 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: 波动率加权隔夜跳空-换手率共振因子
+2026-04-10 02:10:13.800 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #91] Calling claude (sonnet), prompt=549 chars, system=3171 chars
+2026-04-10 02:10:54.549 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #91] Done in 37.8s, cost=$0.0659, 1965 chars
+2026-04-10 02:10:57.621 | INFO     | __main__:main:265 -     + T0053[mut] CV_IC=0.0092 Score=0.74
+2026-04-10 02:10:57.621 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0048 at 'expression' (reward=0.79)
+2026-04-10 02:10:57.623 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #92] Calling claude (sonnet), prompt=1993 chars, system=1877 chars
+2026-04-10 02:11:34.859 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #92] Done in 34.1s, cost=$0.0475, 1629 chars
+2026-04-10 02:11:37.959 | INFO     | __main__:main:265 -     + T0054[mut] CV_IC=0.0069 Score=0.26
+2026-04-10 02:11:37.960 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0033 at 'expression' (reward=0.84)
+2026-04-10 02:11:37.961 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #93] Calling claude (sonnet), prompt=1226 chars, system=1877 chars
+2026-04-10 02:12:28.490 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #93] Done in 47.4s, cost=$0.0612, 1178 chars
+2026-04-10 02:12:28.490 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: VolatilityWeightedOvernightGap
+2026-04-10 02:12:28.491 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #94] Calling claude (sonnet), prompt=458 chars, system=3171 chars
+2026-04-10 02:13:00.106 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #94] Done in 28.5s, cost=$0.0400, 1816 chars
+2026-04-10 02:13:02.695 | INFO     | __main__:main:265 -     + T0055[mut] CV_IC=0.0079 Score=0.23
+2026-04-10 02:13:02.695 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0048 (0.77) × T0044 (0.22)
+2026-04-10 02:13:02.696 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #95] Calling claude (sonnet), prompt=809 chars, system=718 chars
+2026-04-10 02:14:07.892 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #95] Done in 62.0s, cost=$0.0830, 3132 chars
+2026-04-10 02:14:13.557 | INFO     | __main__:main:293 -     + T0056[cross] CV_IC=0.0071 Score=0.56
+2026-04-10 02:14:13.558 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0040 (1.05) × T0049 (0.59)
+2026-04-10 02:14:13.559 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #96] Calling claude (sonnet), prompt=878 chars, system=718 chars
+2026-04-10 02:15:44.342 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #96] Done in 87.7s, cost=$0.0945, 2925 chars
+2026-04-10 02:15:47.396 | INFO     | __main__:main:293 -     + T0057[cross] CV_IC=0.0092 Score=0.63
+2026-04-10 02:15:47.397 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0041 (0.26) × T0055 (0.23)
+2026-04-10 02:15:47.397 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #97] Calling claude (sonnet), prompt=577 chars, system=718 chars
+2026-04-10 02:17:20.293 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #97] Done in 89.9s, cost=$0.0969, 2335 chars
+2026-04-10 02:17:22.880 | INFO     | __main__:main:293 -     + T0058[cross] CV_IC=0.0071 Score=0.26
+2026-04-10 02:17:22.881 | INFO     | __main__:main:304 -   Gen 8: +9个, 种群=30, 11.9min
+2026-04-10 02:17:22.881 | INFO     | __main__:main:307 -   最佳: T0050 Score=1.36 CV_IC=0.0078
+2026-04-10 02:17:22.886 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-10 02:17:22.886 | INFO     | __main__:main:218 - Generation 9/10
+2026-04-10 02:17:22.886 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0050 at 'expression' (reward=0.46)
+2026-04-10 02:17:22.887 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #98] Calling claude (sonnet), prompt=1854 chars, system=1877 chars
+2026-04-10 02:18:16.360 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #98] Done in 49.1s, cost=$0.0634, 1985 chars
+2026-04-10 02:18:19.806 | INFO     | __main__:main:265 -     + T0059[mut] CV_IC=0.0098 Score=1.05
+2026-04-10 02:18:19.806 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0040 at 'expression' (reward=0.90)
+2026-04-10 02:18:19.807 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #99] Calling claude (sonnet), prompt=1716 chars, system=1877 chars
+2026-04-10 02:19:41.064 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #99] Done in 78.2s, cost=$0.0855, 1727 chars
+2026-04-10 02:19:44.498 | INFO     | __main__:main:265 -     + T0060[mut] CV_IC=0.0091 Score=0.56
+2026-04-10 02:19:44.498 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0047 at 'expression' (reward=0.32)
+2026-04-10 02:19:44.498 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #100] Calling claude (sonnet), prompt=1980 chars, system=1877 chars
+2026-04-10 02:20:44.178 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #100] Done in 56.6s, cost=$0.0594, 1800 chars
+2026-04-10 02:20:47.683 | INFO     | __main__:main:265 -     + T0061[mut] CV_IC=0.0091 Score=0.86
+2026-04-10 02:20:47.683 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0043 at 'expression' (reward=0.40)
+2026-04-10 02:20:47.683 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #101] Calling claude (sonnet), prompt=1120 chars, system=1877 chars
+2026-04-10 02:21:11.846 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #101] Done in 21.1s, cost=$0.0250, 821 chars
+2026-04-10 02:21:11.847 | INFO     | quantevolve.realization.factor_realizer:realize:101 - Realizing hypothesis: VolatilityWeightedOvernightGap
+2026-04-10 02:21:11.848 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #102] Calling claude (sonnet), prompt=458 chars, system=3171 chars
+2026-04-10 02:21:33.852 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #102] Done in 19.0s, cost=$0.0231, 1390 chars
+2026-04-10 02:21:36.438 | INFO     | __main__:main:265 -     + T0062[mut] CV_IC=0.0079 Score=0.23
+2026-04-10 02:21:36.438 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0037 at 'expression' (reward=0.79)
+2026-04-10 02:21:36.439 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #103] Calling claude (sonnet), prompt=1985 chars, system=1877 chars
+2026-04-10 02:22:57.707 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #103] Done in 78.2s, cost=$0.0866, 1632 chars
+2026-04-10 02:23:01.133 | INFO     | __main__:main:265 -     + T0063[mut] CV_IC=0.0069 Score=0.28
+2026-04-10 02:23:01.133 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0048 at 'expression' (reward=0.79)
+2026-04-10 02:23:01.135 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #104] Calling claude (sonnet), prompt=1993 chars, system=1877 chars
+2026-04-10 02:23:47.791 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #104] Done in 43.5s, cost=$0.0518, 1809 chars
+2026-04-10 02:24:48.293 | INFO     | __main__:main:265 -     + T0064[mut] CV_IC=0.0069 Score=0.26
+2026-04-10 02:24:48.293 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0047 (0.92) × T0041 (0.26)
+2026-04-10 02:24:48.294 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #105] Calling claude (sonnet), prompt=732 chars, system=718 chars
+2026-04-10 02:26:05.195 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #105] Done in 73.9s, cost=$0.0876, 4553 chars
+2026-04-10 02:26:08.239 | INFO     | __main__:main:293 -     + T0065[cross] CV_IC=0.0052 Score=0.36
+2026-04-10 02:26:08.239 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0061 (0.86) × T0049 (0.59)
+2026-04-10 02:26:08.241 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #106] Calling claude (sonnet), prompt=882 chars, system=711 chars
+2026-04-10 02:27:35.920 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #106] Done in 84.6s, cost=$0.0956, 2845 chars
+2026-04-10 02:27:38.939 | INFO     | __main__:main:293 -     + T0066[cross] CV_IC=0.0084 Score=0.53
+2026-04-10 02:27:38.940 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0063 (0.28) × T0055 (0.23)
+2026-04-10 02:27:38.941 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #107] Calling claude (sonnet), prompt=722 chars, system=711 chars
+2026-04-10 02:28:38.447 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #107] Done in 56.4s, cost=$0.0697, 2908 chars
+2026-04-10 02:29:23.924 | INFO     | __main__:main:293 -     + T0067[cross] CV_IC=0.0065 Score=0.22
+2026-04-10 02:29:23.924 | INFO     | __main__:main:304 -   Gen 9: +9个, 种群=30, 12.0min
+2026-04-10 02:29:23.924 | INFO     | __main__:main:307 -   最佳: T0050 Score=1.36 CV_IC=0.0078
+2026-04-10 02:29:23.930 | INFO     | __main__:main:217 - 
+──────────────────────────────────────────────────
+2026-04-10 02:29:23.930 | INFO     | __main__:main:218 - Generation 10/10
+2026-04-10 02:29:23.930 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0050 at 'expression' (reward=0.46)
+2026-04-10 02:29:23.930 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #108] Calling claude (sonnet), prompt=1854 chars, system=1877 chars
+2026-04-10 02:30:15.273 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #108] Done in 48.2s, cost=$0.0586, 1948 chars
+2026-04-10 02:30:18.251 | INFO     | __main__:main:265 -     + T0068[mut] CV_IC=0.0098 Score=1.05
+2026-04-10 02:30:18.251 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0040 at 'expression' (reward=0.90)
+2026-04-10 02:30:18.251 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #109] Calling claude (sonnet), prompt=1716 chars, system=1877 chars
+2026-04-10 02:30:59.548 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #109] Done in 38.2s, cost=$0.0442, 1584 chars
+2026-04-10 02:31:02.527 | INFO     | __main__:main:265 -     + T0069[mut] CV_IC=0.0098 Score=1.05
+2026-04-10 02:31:02.527 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0059 at 'expression' (reward=0.90)
+2026-04-10 02:31:02.528 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #110] Calling claude (sonnet), prompt=1605 chars, system=1877 chars
+2026-04-10 02:32:20.405 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #110] Done in 74.8s, cost=$0.0870, 2030 chars
+2026-04-10 02:32:23.701 | INFO     | __main__:main:265 -     + T0070[mut] CV_IC=0.0071 Score=1.42
+2026-04-10 02:32:23.701 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0047 at 'expression' (reward=0.32)
+2026-04-10 02:32:23.703 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #111] Calling claude (sonnet), prompt=1980 chars, system=1877 chars
+2026-04-10 02:33:08.856 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #111] Done in 42.0s, cost=$0.0478, 1756 chars
+2026-04-10 02:33:12.403 | INFO     | __main__:main:265 -     + T0071[mut] CV_IC=0.0091 Score=0.86
+2026-04-10 02:33:12.404 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0043 at 'expression' (reward=0.40)
+2026-04-10 02:33:12.404 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #112] Calling claude (sonnet), prompt=1120 chars, system=1877 chars
+2026-04-10 02:33:40.558 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #112] Done in 23.6s, cost=$0.0278, 1121 chars
+2026-04-10 02:33:43.182 | INFO     | __main__:main:265 -     + T0072[mut] CV_IC=0.0052 Score=0.27
+2026-04-10 02:33:43.183 | INFO     | quantevolve.evolution.mutation:mutate:127 - Mutating T0061 at 'expression' (reward=0.84)
+2026-04-10 02:33:43.183 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #113] Calling claude (sonnet), prompt=1754 chars, system=1877 chars
+2026-04-10 02:36:10.581 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #113] Done in 144.3s, cost=$0.1518, 1920 chars
+2026-04-10 02:36:14.091 | INFO     | __main__:main:265 -     + T0073[mut] CV_IC=0.0006 Score=0.07
+2026-04-10 02:36:14.092 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0059 (1.05) × T0057 (0.63)
+2026-04-10 02:36:14.092 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #114] Calling claude (sonnet), prompt=836 chars, system=718 chars
+2026-04-10 02:38:19.863 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #114] Done in 122.7s, cost=$0.1437, 3980 chars
+2026-04-10 02:40:50.382 | INFO     | __main__:main:293 -     + T0074[cross] CV_IC=0.0090 Score=0.83
+2026-04-10 02:40:50.382 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0040 (1.05) × T0068 (1.05)
+2026-04-10 02:40:50.383 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #115] Calling claude (sonnet), prompt=871 chars, system=718 chars
+2026-04-10 02:42:29.079 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #115] Done in 95.3s, cost=$0.1174, 3134 chars
+2026-04-10 02:42:32.044 | INFO     | __main__:main:293 -     + T0075[cross] CV_IC=0.0076 Score=0.14
+2026-04-10 02:42:32.045 | INFO     | quantevolve.evolution.crossover:crossover:54 - Crossing T0059 (1.05) × T0051 (0.42)
+2026-04-10 02:42:32.046 | DEBUG    | quantevolve.llm.client:_call_claude:115 - [LLM #116] Calling claude (sonnet), prompt=875 chars, system=718 chars
+2026-04-10 02:43:28.122 | DEBUG    | quantevolve.llm.client:_call_claude:176 - [LLM #116] Done in 53.1s, cost=$0.0683, 2985 chars
+2026-04-10 02:43:31.118 | INFO     | __main__:main:293 -     + T0076[cross] CV_IC=0.0091 Score=0.86
+2026-04-10 02:43:31.118 | INFO     | __main__:main:304 -   Gen 10: +9个, 种群=30, 14.1min
+2026-04-10 02:43:31.118 | INFO     | __main__:main:307 -   最佳: T0070 Score=1.42 CV_IC=0.0071
+2026-04-10 02:43:31.124 | INFO     | __main__:main:328 - 
+2026-04-10 02:43:31.124 | INFO     | __main__:main:329 - ============================================================
+2026-04-10 02:43:31.124 | INFO     | __main__:main:330 - V4 Stage 5: 因子池聚合
+2026-04-10 02:43:31.124 | INFO     | __main__:main:331 - ============================================================
+2026-04-10 02:43:31.127 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0001 [Tier C] IC=0.0021 Sharpe=0.02 Novelty=1.00
+2026-04-10 02:43:31.129 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0003 [Tier C] IC=0.0017 Sharpe=0.10 Novelty=0.80
+2026-04-10 02:43:31.131 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0004 [Tier C] IC=-0.0030 Sharpe=-0.45 Novelty=0.72
+2026-04-10 02:43:31.135 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0005 [Tier C] IC=-0.0048 Sharpe=-0.61 Novelty=0.67
+2026-04-10 02:43:31.140 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0006 [Tier C] IC=0.0053 Sharpe=0.47 Novelty=0.74
+2026-04-10 02:43:31.147 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0007 [Tier C] IC=0.0055 Sharpe=0.80 Novelty=0.76
+2026-04-10 02:43:31.156 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0008 [Tier C] IC=-0.0092 Sharpe=-1.16 Novelty=0.76
+2026-04-10 02:43:31.163 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0009 [Tier C] IC=0.0024 Sharpe=0.27 Novelty=0.74
+2026-04-10 02:43:31.172 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0010 [Tier C] IC=-0.0018 Sharpe=0.26 Novelty=0.68
+2026-04-10 02:43:31.181 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0011 [Tier C] IC=0.0064 Sharpe=0.62 Novelty=0.68
+2026-04-10 02:43:31.200 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0012 [Tier C] IC=-0.0065 Sharpe=-1.32 Novelty=0.80
+2026-04-10 02:43:31.212 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0013 [Tier C] IC=-0.0007 Sharpe=0.41 Novelty=0.69
+2026-04-10 02:43:31.241 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0015 [Tier C] IC=0.0050 Sharpe=0.09 Novelty=0.85
+2026-04-10 02:43:31.263 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0016 [Tier C] IC=0.0026 Sharpe=0.43 Novelty=0.51
+2026-04-10 02:43:31.288 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0017 [Tier C] IC=0.0051 Sharpe=0.37 Novelty=0.56
+2026-04-10 02:43:31.310 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0018 [Tier C] IC=0.0061 Sharpe=0.35 Novelty=0.70
+2026-04-10 02:43:31.343 | DEBUG    | quantevolve.pool.factor_pool:add_from_trajectory:88 - Too similar to existing factor (novelty=0.08), skipping T0019
+2026-04-10 02:43:31.365 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0020 [Tier C] IC=-0.0028 Sharpe=-0.41 Novelty=0.19
+2026-04-10 02:43:31.390 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0021 [Tier C] IC=0.0087 Sharpe=0.80 Novelty=0.67
+2026-04-10 02:43:31.439 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0022 [Tier C] IC=0.0038 Sharpe=0.60 Novelty=0.80
+2026-04-10 02:43:31.470 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0023 [Tier C] IC=0.0039 Sharpe=0.18 Novelty=0.69
+2026-04-10 02:43:31.504 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0025 [Tier C] IC=0.0060 Sharpe=0.67 Novelty=0.38
+2026-04-10 02:43:31.543 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0026 [Tier C] IC=0.0004 Sharpe=0.27 Novelty=0.75
+2026-04-10 02:43:31.573 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0027 [Tier C] IC=0.0053 Sharpe=0.47 Novelty=0.42
+2026-04-10 02:43:31.619 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0028 [Tier C] IC=0.0049 Sharpe=0.48 Novelty=0.65
+2026-04-10 02:43:31.665 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0029 [Tier C] IC=0.0071 Sharpe=0.77 Novelty=0.62
+2026-04-10 02:43:31.713 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0030 [Tier C] IC=0.0039 Sharpe=0.25 Novelty=0.64
+2026-04-10 02:43:31.779 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0031 [Tier C] IC=0.0044 Sharpe=0.72 Novelty=0.69
+2026-04-10 02:43:31.851 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0032 [Tier C] IC=0.0015 Sharpe=0.48 Novelty=0.29
+2026-04-10 02:43:31.910 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0033 [Tier C] IC=0.0092 Sharpe=1.05 Novelty=0.45
+2026-04-10 02:43:31.981 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0035 [Tier C] IC=-0.0025 Sharpe=0.24 Novelty=0.68
+2026-04-10 02:43:32.027 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0036 [Tier C] IC=0.0038 Sharpe=0.81 Novelty=0.60
+2026-04-10 02:43:32.121 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0037 [Tier C] IC=0.0087 Sharpe=1.18 Novelty=0.75
+2026-04-10 02:43:32.189 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0038 [Tier C] IC=0.0081 Sharpe=0.72 Novelty=0.66
+2026-04-10 02:43:32.262 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0039 [Tier C] IC=0.0042 Sharpe=0.21 Novelty=0.72
+2026-04-10 02:43:32.366 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0040 [Tier C] IC=0.0098 Sharpe=1.47 Novelty=0.21
+2026-04-10 02:43:32.440 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0041 [Tier C] IC=0.0051 Sharpe=0.67 Novelty=0.50
+2026-04-10 02:43:32.521 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0042 [Tier C] IC=-0.0001 Sharpe=0.31 Novelty=0.40
+2026-04-10 02:43:32.595 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0043 [Tier C] IC=0.0084 Sharpe=1.14 Novelty=0.53
+2026-04-10 02:43:32.680 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0044 [Tier C] IC=0.0059 Sharpe=0.50 Novelty=0.66
+2026-04-10 02:43:32.680 | DEBUG    | quantevolve.pool.factor_pool:add_from_trajectory:82 - Duplicate AST hash for T0045, skipping
+2026-04-10 02:43:32.853 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0046 [Tier C] IC=0.0051 Sharpe=0.80 Novelty=0.71
+2026-04-10 02:43:33.023 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0047 [Tier C] IC=0.0057 Sharpe=1.36 Novelty=0.82
+2026-04-10 02:43:33.160 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0048 [Tier C] IC=0.0087 Sharpe=1.18 Novelty=0.63
+2026-04-10 02:43:33.314 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0049 [Tier C] IC=0.0091 Sharpe=1.07 Novelty=0.73
+2026-04-10 02:43:33.473 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0050 [Tier C] IC=0.0078 Sharpe=1.68 Novelty=0.38
+2026-04-10 02:43:33.634 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0051 [Tier C] IC=0.0080 Sharpe=0.76 Novelty=0.34
+2026-04-10 02:43:33.737 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0052 [Tier C] IC=0.0087 Sharpe=0.80 Novelty=0.38
+2026-04-10 02:43:33.875 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0053 [Tier C] IC=0.0092 Sharpe=1.10 Novelty=0.73
+2026-04-10 02:43:34.028 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0054 [Tier C] IC=0.0069 Sharpe=0.75 Novelty=0.48
+2026-04-10 02:43:34.132 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0055 [Tier C] IC=0.0079 Sharpe=0.68 Novelty=0.53
+2026-04-10 02:43:34.316 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0056 [Tier C] IC=0.0071 Sharpe=0.89 Novelty=0.76
+2026-04-10 02:43:34.468 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0057 [Tier C] IC=0.0092 Sharpe=1.07 Novelty=0.52
+2026-04-10 02:43:34.603 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0058 [Tier C] IC=0.0071 Sharpe=0.50 Novelty=0.49
+2026-04-10 02:43:34.762 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0059 [Tier C] IC=0.0098 Sharpe=1.47 Novelty=0.19
+2026-04-10 02:43:34.805 | DEBUG    | quantevolve.pool.factor_pool:add_from_trajectory:88 - Too similar to existing factor (novelty=0.13), skipping T0060
+2026-04-10 02:43:34.985 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0061 [Tier C] IC=0.0091 Sharpe=1.28 Novelty=0.23
+2026-04-10 02:43:35.097 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0062 [Tier C] IC=0.0079 Sharpe=0.68 Novelty=0.52
+2026-04-10 02:43:35.252 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0063 [Tier C] IC=0.0069 Sharpe=0.66 Novelty=0.51
+2026-04-10 02:43:35.455 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0064 [Tier C] IC=0.0069 Sharpe=0.75 Novelty=0.44
+2026-04-10 02:43:35.670 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0065 [Tier C] IC=0.0052 Sharpe=0.70 Novelty=0.74
+2026-04-10 02:43:35.827 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0066 [Tier C] IC=0.0084 Sharpe=1.06 Novelty=0.65
+2026-04-10 02:43:35.990 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0067 [Tier C] IC=0.0065 Sharpe=0.69 Novelty=0.69
+2026-04-10 02:43:35.991 | DEBUG    | quantevolve.pool.factor_pool:add_from_trajectory:82 - Duplicate AST hash for T0068, skipping
+2026-04-10 02:43:36.036 | DEBUG    | quantevolve.pool.factor_pool:add_from_trajectory:88 - Too similar to existing factor (novelty=0.15), skipping T0069
+2026-04-10 02:43:36.211 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0070 [Tier C] IC=0.0071 Sharpe=1.60 Novelty=0.28
+2026-04-10 02:43:36.396 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0071 [Tier C] IC=0.0091 Sharpe=1.28 Novelty=0.18
+2026-04-10 02:43:36.511 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0072 [Tier C] IC=0.0052 Sharpe=0.67 Novelty=0.39
+2026-04-10 02:43:36.624 | DEBUG    | quantevolve.pool.factor_pool:add_from_trajectory:88 - Too similar to existing factor (novelty=0.08), skipping T0073
+2026-04-10 02:43:36.890 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0074 [Tier C] IC=0.0090 Sharpe=1.14 Novelty=0.72
+2026-04-10 02:43:37.091 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0075 [Tier C] IC=0.0076 Sharpe=0.74 Novelty=0.68
+2026-04-10 02:43:37.256 | INFO     | quantevolve.pool.factor_pool:add_from_trajectory:112 - Added to pool: T0076 [Tier C] IC=0.0091 Sharpe=1.29 Novelty=0.64
+2026-04-10 02:43:37.256 | INFO     | __main__:main:338 - 因子池: 66个, 分级: {'C': 66}
+2026-04-10 02:43:37.259 | INFO     | quantevolve.pool.factor_pool:export:250 - Factor pool exported to output_v4_medium/factor_pool.json
+2026-04-10 02:43:37.259 | INFO     | __main__:main:342 - 
+2026-04-10 02:43:37.259 | INFO     | __main__:main:343 - ============================================================
+2026-04-10 02:43:37.259 | INFO     | __main__:main:344 - V4 类别分解 (基本面 vs 量价)
+2026-04-10 02:43:37.259 | INFO     | __main__:main:345 - ============================================================
+2026-04-10 02:43:37.259 | INFO     | __main__:main:354 - 类别                      因子数      平均CV_IC      最佳CV_IC
+2026-04-10 02:43:37.259 | INFO     | __main__:main:357 - cross_sectional           1      -0.0007      -0.0007
+2026-04-10 02:43:37.259 | INFO     | __main__:main:357 - liquidity                 6       0.0024       0.0060
+2026-04-10 02:43:37.259 | INFO     | __main__:main:357 - mean_reversion            3      -0.0014       0.0017
+2026-04-10 02:43:37.259 | INFO     | __main__:main:357 - microstructure            3       0.0020       0.0064
+2026-04-10 02:43:37.259 | INFO     | __main__:main:357 - momentum                  1       0.0021       0.0021
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - value_momentum            2       0.0050       0.0050
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - volatility                5       0.0032       0.0053
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - volume                    2       0.0003       0.0024
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 价量复合因子                    1       0.0076       0.0076
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价共振·制度滤波                 1       0.0092       0.0092
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价因子                      4       0.0032       0.0071
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价复合                      3       0.0068       0.0091
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价复合因子                   32       0.0078       0.0098
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价结合                      1       0.0039       0.0039
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价综合                      1       0.0039       0.0039
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价融合                      3       0.0005       0.0038
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价融合/短期动量                 1       0.0051       0.0051
+2026-04-10 02:43:37.260 | INFO     | __main__:main:357 - 量价行为                      2       0.0070       0.0081
+2026-04-10 02:43:37.260 | INFO     | __main__:main:361 - 
+2026-04-10 02:43:37.260 | INFO     | __main__:main:362 - ============================================================
+2026-04-10 02:43:37.260 | INFO     | __main__:main:363 - V4 Stage 6: 因子组合
+2026-04-10 02:43:37.260 | INFO     | __main__:main:364 - ============================================================
+2026-04-10 02:45:40.833 | INFO     | __main__:main:378 - 有效因子: 66个
+2026-04-10 02:45:40.834 | INFO     | __main__:main:387 - 
+--- ic_weighted ---
+2026-04-10 02:45:41.269 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:72 - IC-weighted combination: 62 factors
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0040: w=+0.024
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0059: w=+0.024
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0008: w=-0.024
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0033: w=+0.023
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0053: w=+0.023
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0076: w=+0.022
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0061: w=+0.022
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0071: w=+0.022
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0049: w=+0.022
+2026-04-10 02:45:41.270 | INFO     | quantevolve.pool.combiner:ic_weighted_combine:74 -   T0057: w=+0.022
+2026-04-10 02:45:45.130 | INFO     | __main__:main:393 -   Train: IC=0.0065 Sharpe=0.58
+2026-04-10 02:45:45.131 | INFO     | __main__:main:395 -   Test:  IC=-0.0007 Sharpe=0.30
+2026-04-10 02:45:45.131 | INFO     | __main__:main:387 - 
+--- greedy ---
+2026-04-10 02:45:46.818 | INFO     | quantevolve.pool.combiner:greedy_forward_select:167 -   Step 1: +T0050, IC-IR=0.0946, total=1
+2026-04-10 02:45:48.582 | INFO     | quantevolve.pool.combiner:greedy_forward_select:167 -   Step 2: +T0040, IC-IR=0.1047, total=2
+2026-04-10 02:45:50.324 | INFO     | quantevolve.pool.combiner:greedy_forward_select:167 -   Step 3: +T0025, IC-IR=0.1124, total=3
+2026-04-10 02:45:52.041 | INFO     | quantevolve.pool.combiner:greedy_forward_select:167 -   Step 4: +T0070, IC-IR=0.1157, total=4
+2026-04-10 02:45:53.709 | INFO     | quantevolve.pool.combiner:greedy_forward_select:150 -   Step 4: marginal IC-IR improvement 0.0009 < 0.001, stopping
+2026-04-10 02:45:53.709 | INFO     | quantevolve.pool.combiner:greedy_forward_select:169 - Greedy selection: 4 factors, IC-IR=0.1157
+2026-04-10 02:45:56.390 | INFO     | __main__:main:393 -   Train: IC=0.0109 Sharpe=1.49
+2026-04-10 02:45:56.391 | INFO     | __main__:main:395 -   Test:  IC=-0.0052 Sharpe=-0.24
+2026-04-10 02:45:56.391 | INFO     | __main__:main:387 - 
+--- ridge ---
+2026-04-10 02:45:58.595 | INFO     | quantevolve.pool.combiner:ridge_combine:233 - Ridge combination: 66 active factors (alpha=1.0)
+2026-04-10 02:46:01.243 | INFO     | __main__:main:393 -   Train: IC=0.0055 Sharpe=0.38
+2026-04-10 02:46:01.243 | INFO     | __main__:main:395 -   Test:  IC=-0.0010 Sharpe=0.12
+2026-04-10 02:46:01.243 | INFO     | __main__:main:402 - 
+2026-04-10 02:46:01.243 | INFO     | __main__:main:403 - ======================================================================
+2026-04-10 02:46:01.243 | INFO     | __main__:main:404 - V4 最终报告
+2026-04-10 02:46:01.243 | INFO     | __main__:main:405 - ======================================================================
+2026-04-10 02:46:01.243 | INFO     | __main__:main:406 - 耗时: 296.8 分钟
+2026-04-10 02:46:01.243 | INFO     | __main__:main:407 - 因子: 72 轨迹, 66 入池
+2026-04-10 02:46:01.244 | INFO     | __main__:main:408 - 基本面字段: 启用
+2026-04-10 02:46:01.248 | INFO     | __main__:main:426 - 
+结果已保存到 output_v4_medium/

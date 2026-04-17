@@ -1,0 +1,982 @@
+[
+  {
+    "id": "W2_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # 1. 小市值：-log(mv) 截面排名，小市值=高排名（用 sub(0,...) 替代不存在的 neg）\n    neg_log_mv = -np.log(total_mv.replace(0, np.nan))\n    small_cap_rank = neg_log_mv.rank(axis=1, pct=True)\n\n    # 2. 价值因子：BP=1/PB 截面排名，低估值=高BP=高排名\n    bp = 1.0 / pb.replace(0, np.nan)\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # 3. 趋势确认：60日收益率截面排名（加法权重，非乘法过滤）\n    mom_rank = close.pct_change(60).rank(axis=1, pct=True)\n\n    # 4. 加权合成：40%规模 + 40%价值 + 20%动量确认（避免动量主导）\n    composite = 0.4 * small_cap_rank + 0.4 * value_rank + 0.2 * mom_rank\n\n    # 5. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(add(add(mul(0.4, cs_rank(sub(0, log(total_mv)))), mul(0.4, cs_rank(div(1, pb)))), mul(0.2, cs_rank(ts_ret(close, 60)))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.011753208386989148
+  },
+  {
+    "id": "W2_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # 1. 小市值截面排名（小市值 -> 高排名）\n    small_cap_rank = (-np.log(total_mv.replace(0, np.nan))).rank(axis=1, pct=True)\n\n    # 2. 价值因子 BP=1/PB 截面排名（低估值 -> 高BP -> 高排名）\n    value_rank = (1.0 / pb.replace(0, np.nan)).rank(axis=1, pct=True)\n\n    # 3. 核心信号：规模+价值等权合成（各占50%，互不干扰）\n    core = small_cap_rank + value_rank\n\n    # 4. 动量过滤器：60日收益截面排名映射到 [0.5, 1.0]\n    #    趋势向上股票乘数接近1.0（放大），趋势向下接近0.5（衰减而非清零）\n    #    避免价值陷阱：下跌趋势中小盘低PB信号减半，上涨趋势中全量保留\n    mom_rank = close.pct_change(60).rank(axis=1, pct=True)\n    mom_filter = 0.5 + 0.5 * mom_rank\n\n    # 5. 乘法过滤：动量作为信号调节器，而非独立alpha分量\n    composite = core * mom_filter\n\n    # 6. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(mul(add(cs_rank(sub(0, log(total_mv))), cs_rank(div(1, pb))), add(0.5, mul(0.5, cs_rank(ts_ret(close, 60))))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.01293912496332119
+  },
+  {
+    "id": "W2_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n\n    # 1. 小市值因子：对负log市值做截面rank（小市值 → rank高）\n    log_mv = np.log(total_mv.replace(0, np.nan))\n    small_cap_rank = (-log_mv).rank(axis=1, pct=True)\n\n    # 2. 价值因子：BP=1/PB 截面rank（低PB → BP高 → rank高）\n    bp = 1.0 / pb.replace(0, np.nan)\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # 3. 小盘价值基础得分：50% 规模 + 50% 价值\n    base_score = 0.5 * small_cap_rank + 0.5 * value_rank\n\n    # 4. 趋势确认过滤：60日收益>0保留得分，否则置0（二值过滤价值陷阱）\n    mom_60 = close.pct_change(60)\n    composite = base_score.where(mom_60 > 0, 0)\n\n    # 5. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    factor = composite.sub(row_mean, axis=0).div(row_std, axis=0)\n\n    return factor",
+    "expression": "cs_zscore(if_else(gt(ts_ret(close, 60), 0), add(mul(0.5, cs_rank(sub(0, log(total_mv)))), mul(0.5, cs_rank(div(1, pb)))), 0))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.010569736676692925
+  },
+  {
+    "id": "W2_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # --- 1. 规模因子：小市值 → 高排名 (ascending=False 使小值排名靠前) ---\n    log_mv = np.log(total_mv.replace(0, np.nan))\n    small_cap_rank = log_mv.rank(axis=1, pct=True, ascending=False)\n\n    # --- 2. 价值因子：BP = 1/PB，低估值 → 高BP → 高排名 ---\n    bp = 1.0 / pb.replace(0, np.nan)\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # --- 3. 小盘价值基础得分：50% 规模 + 50% 价值 ---\n    base_score = 0.5 * small_cap_rank + 0.5 * value_rank\n\n    # --- 4. 趋势确认滤波：60日相对强度，避免价值陷阱 ---\n    mom_60 = close.pct_change(60)\n    mom_rank = mom_60.rank(axis=1, pct=True)\n\n    # --- 5. 复合：基础得分 × 动量排名（负动量自动压缩权重）---\n    composite = base_score * mom_rank\n\n    # --- 6. 截面 z-score 标准化 ---\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    factor = composite.sub(row_mean, axis=0).div(row_std, axis=0)\n\n    return factor",
+    "expression": "cs_zscore(mul(add(mul(0.5, cs_rank(neg(log(total_mv)))), mul(0.5, cs_rank(div(1, pb)))), cs_rank(ts_ret(close, 60))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.012562199836498882
+  },
+  {
+    "id": "W2_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    def _cs_rank(df):\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    def _cs_zscore(df):\n        mean = df.mean(axis=1)\n        std = df.std(axis=1).replace(0, np.nan)\n        return df.sub(mean, axis=0).div(std, axis=0)\n\n    def _ts_zscore(df, w):\n        roll_mean = df.rolling(window=w, min_periods=w // 2).mean()\n        roll_std = df.rolling(window=w, min_periods=w // 2).std().replace(0, np.nan)\n        return (df - roll_mean) / roll_std\n\n    def _ts_ret(df, w):\n        return df.pct_change(periods=w)\n\n    def _ts_delta(df, w):\n        return df.diff(periods=w)\n\n    def _ts_corr(x, y, w):\n        result = pd.DataFrame(index=x.index, columns=x.columns, dtype=float)\n        for col in x.columns:\n            result[col] = x[col].rolling(window=w, min_periods=max(3, w // 2)).corr(y[col])\n        return result\n\n    eps = 1e-8\n\n    # --- Signal 1: 小市值代理 (40%) ---\n    # amount / turnover ≈ 流通市值, 取对数后取负，小市值排名高\n    float_mv_proxy = np.log((amount / (turnover + eps)).replace(0, np.nan))\n    sig1 = _cs_rank(-float_mv_proxy)\n\n    # --- Signal 2: 超卖程度 (35%) ---\n    # 价格相对60日均值的zscore取负，价格越低排名越高\n    price_zscore_60 = _ts_zscore(close, 60)\n    sig2 = _cs_rank(-price_zscore_60)\n\n    # --- Signal 3: 量价背离 (25%) ---\n    # 5日内价格涨跌与成交量变化的相关性取负\n    # 负相关（下跌放量/上涨缩量）意味着异常行为，反转潜力更大\n    ret_1d = _ts_ret(close, 1)\n    log_vol = np.log(volume.replace(0, np.nan))\n    vol_delta_1d = _ts_delta(log_vol, 1)\n    pv_corr_5 = _ts_corr(ret_1d, vol_delta_1d, 5)\n    sig3 = _cs_rank(-pv_corr_5)\n\n    # --- 三信号加权合成 ---\n    composite = 0.4 * sig1 + 0.35 * sig2 + 0.25 * sig3\n\n    # --- 趋势确认乘子 (继承父代A的价值陷阱过滤思路) ---\n    # 20日收益截面排名：已出现动量转折的标的给予更高权重\n    trend_confirm = _cs_rank(_ts_ret(close, 20))\n\n    # --- 最终因子：复合信号 × 趋势确认 ---\n    factor = composite * trend_confirm\n\n    return _cs_zscore(factor)",
+    "expression": "cs_zscore(mul(add(add(mul(0.4, cs_rank(sub(0, log(div(amount, turnover))))), mul(0.35, cs_rank(sub(0, ts_zscore(close, 60))))), mul(0.25, cs_rank(sub(0, ts_corr(ts_ret(close, 1), ts_delta(log(volume), 1), 5))))), cs_rank(ts_ret(close, 20))))",
+    "hypothesis": {
+      "name": "小盘超卖量价背离趋势确认因子",
+      "category": "量价复合因子",
+      "time_horizon": "短中期（5-20日）",
+      "description": "在A股T+1与机构集中持仓背景下，小盘低价股更易被系统性低估并出现趋势性反转机会。构造三维信号：①以-log(amount/turnover)代理流通市值（小市值高分）；②以-ts_zscore(close,60)代理超卖程度（价格远低于均值高分）；③以-ts_corr(ret1d, Δlog(vol), 5)捕捉量价背离（下跌伴随缩量或上涨伴随放量的异常结构，暗示主力吸筹或出货）。三信号加权合成后，乘以20日收益排名作为趋势确认乘子，过滤仍处于下行趋势的价值陷阱，只保留已出现动量转折的小盘超卖标的。",
+      "expected_mechanism": "A股小盘股流动性溢价+散户情绪过度悲观导致超卖→量价背离信号确认主力建仓→20日趋势转正后动量强化，三重共振形成超额收益",
+      "key_operators": [
+        "cs_rank",
+        "cs_zscore",
+        "ts_zscore",
+        "ts_ret",
+        "ts_corr",
+        "ts_delta",
+        "log",
+        "div",
+        "mul",
+        "add",
+        "sub"
+      ]
+    },
+    "train_ic": 0.008770821260054499
+  },
+  {
+    "id": "W3_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    # log市值，保护除零/负值\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    # 取负：市值越小得分越高\n    neg_log_mv = -log_mv\n    # 截面Z-score：消除量纲，控制时序漂移\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    # PB<0（亏损/资不抵债）无意义，置NaN\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 截面Z-score：压制极端BP值噪声\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（月频再平衡逻辑）----------\n    # min_periods=10 保留数据稀疏期的有效信号\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出 ----------\n    # pct=True → [0,1] 均匀分布，消除截面极值影响\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.0194369562836999
+  },
+  {
+    "id": "W3_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1)\n    mv_std  = mv_std.where(mv_std > 0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    # 截断极端z值，防止少数超大/超小市值股主导信号\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 关键修复：截面百分位截尾，抑制A股极端低PB（资不抵债）股的1/pb离群值\n    # 使用 numpy 广播实现向量化截面截尾，避免逐行循环\n    q01 = bp.quantile(0.01, axis=1).values[:, np.newaxis]\n    q99 = bp.quantile(0.99, axis=1).values[:, np.newaxis]\n    bp = bp.clip(lower=q01, upper=q99)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1)\n    bp_std  = bp_std.where(bp_std > 0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    # 同样截断极端z值\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（ts_mean窗口=20）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出（cs_rank）----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.019405306911504494
+  },
+  {
+    "id": "W3_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    # 截断离群 z 值，防止极端市值股票主导截面\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 关键修复：截面 winsorize [1%, 99%]，压制极低PB导致的极大 bp 值\n    bp_lo = bp.quantile(0.01, axis=1)\n    bp_hi = bp.quantile(0.99, axis=1)\n    bp = bp.clip(lower=bp_lo, upper=bp_hi, axis=0)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并（NaN 视为中性 0，避免因 pb 缺失丢弃规模信号）----------\n    n_valid = neg_log_mv_z.notna().astype(float).add(bp_z.notna().astype(float))\n    combined = neg_log_mv_z.fillna(0).add(bp_z.fillna(0)).div(\n        n_valid.replace(0, np.nan)\n    )\n\n    # ---------- 4. 20日滚动均值平滑（月频再平衡逻辑）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出 ----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.019405306911504494
+  },
+  {
+    "id": "W3_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1)\n    mv_std  = mv_std.where(mv_std > 0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 修复：quantile 返回 Series（index=日期），用 axis=0 对齐行方向做截尾\n    # 原代码将 Series 转成 (n,1) numpy 数组后不会按行广播，clip 实际无效\n    q01 = bp.quantile(0.01, axis=1)  # Series, indexed by date\n    q99 = bp.quantile(0.99, axis=1)  # Series, indexed by date\n    bp = bp.clip(lower=q01, upper=q99, axis=0)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1)\n    bp_std  = bp_std.where(bp_std > 0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（ts_mean窗口=20）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出（cs_rank）----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.019405306911504494
+  },
+  {
+    "id": "W3_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n\n    # 1. 小市值：-log(mv) 截面排名，小市值=高排名\n    neg_log_mv = -np.log(total_mv.replace(0, np.nan))\n    small_cap_rank = neg_log_mv.rank(axis=1, pct=True)\n\n    # 2. 价值因子：BP=1/PB 截面排名，低估值=高BP=高排名\n    #    负PB（负净资产）在A股很常见，1/负PB产生极端负值扭曲截面排名，需过滤\n    bp = 1.0 / pb.where(pb > 0, np.nan)\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # 3. 趋势确认：T+1制度下动量信号须shift(1)\n    #    若直接用close.pct_change(60)，close[t]同时出现在信号分子与\n    #    IC评估目标收益率的分母，产生负相关干扰并引入A股1日短期反转噪声\n    mom_rank = close.shift(1).pct_change(60).rank(axis=1, pct=True)\n\n    # 4. 加权合成：40%规模 + 40%价值 + 20%动量确认\n    composite = 0.4 * small_cap_rank + 0.4 * value_rank + 0.2 * mom_rank\n\n    # 5. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(add(add(mul(0.4, cs_rank(sub(0, log(total_mv)))), mul(0.4, cs_rank(div(1, pb)))), mul(0.2, cs_rank(ts_ret(close, 60)))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.018840628021894186
+  },
+  {
+    "id": "W3_LIB_W2_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # 1. 小市值：-log(mv) 截面排名，小市值=高排名（用 sub(0,...) 替代不存在的 neg）\n    neg_log_mv = -np.log(total_mv.replace(0, np.nan))\n    small_cap_rank = neg_log_mv.rank(axis=1, pct=True)\n\n    # 2. 价值因子：BP=1/PB 截面排名，低估值=高BP=高排名\n    bp = 1.0 / pb.replace(0, np.nan)\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # 3. 趋势确认：60日收益率截面排名（加法权重，非乘法过滤）\n    mom_rank = close.pct_change(60).rank(axis=1, pct=True)\n\n    # 4. 加权合成：40%规模 + 40%价值 + 20%动量确认（避免动量主导）\n    composite = 0.4 * small_cap_rank + 0.4 * value_rank + 0.2 * mom_rank\n\n    # 5. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(add(add(mul(0.4, cs_rank(sub(0, log(total_mv)))), mul(0.4, cs_rank(div(1, pb)))), mul(0.2, cs_rank(ts_ret(close, 60)))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.01803673528544594
+  },
+  {
+    "id": "W3_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n\n    # 1. 小市值：-log(mv) 截面排名，小市值=高排名\n    #    用 where(>0) 替代 replace(0,nan)，同时剔除非正异常值\n    mv_clean = total_mv.where(total_mv > 0)\n    neg_log_mv = -np.log(mv_clean)\n    small_cap_rank = neg_log_mv.rank(axis=1, pct=True)\n\n    # 2. 价值因子：BP=1/PB 截面排名\n    #    关键修复：pb.where(pb > 0) 同时过滤零值和负净资产公司（负PB），\n    #    避免 1/负PB 产生大负数扭曲截面排名\n    pb_clean = pb.where(pb > 0)\n    bp = 1.0 / pb_clean\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # 3. 趋势确认：60日收益率截面排名\n    #    用显式 close/close.shift(60)-1 替代 pct_change(60)，\n    #    避免旧版pandas默认fill_method='pad'对停牌股前向填充陈旧价格\n    ret_60 = close / close.shift(60) - 1\n    mom_rank = ret_60.rank(axis=1, pct=True)\n\n    # 4. 加权合成：40%规模 + 40%价值 + 20%动量确认\n    composite = 0.4 * small_cap_rank + 0.4 * value_rank + 0.2 * mom_rank\n\n    # 5. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1)\n    row_std = row_std.where(row_std > 1e-8)  # 防止除以接近零的std\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(add(add(mul(0.4, cs_rank(sub(0, log(total_mv)))), mul(0.4, cs_rank(div(1, pb)))), mul(0.2, cs_rank(ts_ret(close, 60)))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.01803673528544594
+  },
+  {
+    "id": "W3_LIB_W2_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # 1. 小市值截面排名（小市值 -> 高排名）\n    small_cap_rank = (-np.log(total_mv.replace(0, np.nan))).rank(axis=1, pct=True)\n\n    # 2. 价值因子 BP=1/PB 截面排名（低估值 -> 高BP -> 高排名）\n    value_rank = (1.0 / pb.replace(0, np.nan)).rank(axis=1, pct=True)\n\n    # 3. 核心信号：规模+价值等权合成（各占50%，互不干扰）\n    core = small_cap_rank + value_rank\n\n    # 4. 动量过滤器：60日收益截面排名映射到 [0.5, 1.0]\n    #    趋势向上股票乘数接近1.0（放大），趋势向下接近0.5（衰减而非清零）\n    #    避免价值陷阱：下跌趋势中小盘低PB信号减半，上涨趋势中全量保留\n    mom_rank = close.pct_change(60).rank(axis=1, pct=True)\n    mom_filter = 0.5 + 0.5 * mom_rank\n\n    # 5. 乘法过滤：动量作为信号调节器，而非独立alpha分量\n    composite = core * mom_filter\n\n    # 6. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(mul(add(cs_rank(sub(0, log(total_mv))), cs_rank(div(1, pb))), add(0.5, mul(0.5, cs_rank(ts_ret(close, 60))))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.0185787657001281
+  },
+  {
+    "id": "W3_T007",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # 1. 小市值截面排名（小市值 -> 高排名）\n    # 修复：用 where(>0) 替代 replace(0, nan)，更安全地处理异常值\n    mv_clean = total_mv.where(total_mv > 0, np.nan)\n    small_cap_rank = (-np.log(mv_clean)).rank(axis=1, pct=True)\n\n    # 2. 价值因子 BP=1/PB 截面排名（低估值 -> 高BP -> 高排名）\n    # 修复：pb <= 0（负净资产公司）必须置 NaN 排除；\n    # 原 replace(0, nan) 遗漏了负 PB，导致 1/pb 产生大负数，\n    # 将微负 PB 股票（如 pb=-0.01 -> 1/pb=-100）错误排在极低位，\n    # 严重扭曲价值截面排名\n    pb_clean = pb.where(pb > 0, np.nan)\n    value_rank = (1.0 / pb_clean).rank(axis=1, pct=True)\n\n    # 3. 核心信号：规模+价值等权合成（各占50%，互不干扰）\n    core = small_cap_rank + value_rank\n\n    # 4. 动量过滤器：60日收益截面排名映射到 [0.5, 1.0]\n    # 修复：用 close/close.shift(60)-1 替代 close.pct_change(60)；\n    # pct_change 默认 fill_method='pad' 会对停牌股票前向填充 close，\n    # 导致停牌后复牌的动量信号基于错误的基期价格计算\n    prev_close = close.shift(60).where(close.shift(60) > 0, np.nan)\n    mom_60 = close / prev_close - 1\n    mom_rank = mom_60.rank(axis=1, pct=True)\n    mom_filter = 0.5 + 0.5 * mom_rank\n\n    # 5. 乘法过滤：动量作为信号调节器，而非独立alpha分量\n    composite = core * mom_filter\n\n    # 6. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1)\n    # 修复：用 where 替代 replace(0, nan)，避免浮点精度导致极小 std 未被捕获\n    row_std = row_std.where(row_std > 1e-8, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(mul(add(cs_rank(sub(0, log(total_mv))), cs_rank(div(1, pb))), add(0.5, mul(0.5, cs_rank(ts_ret(close, 60))))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.0185787657001281
+  },
+  {
+    "id": "W3_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv=None, pb=None, pe_ttm=None):\n\n    # 基本面数据缺失时返回空\n    if total_mv is None or pb is None or pe_ttm is None:\n        return pd.DataFrame(np.nan, index=close.index, columns=close.columns)\n\n    def cs_rank(df):\n        \"\"\"截面百分位排名，结果在[0,1]\"\"\"\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    def cs_zscore(df):\n        \"\"\"截面z-score标准化\"\"\"\n        mu = df.mean(axis=1)\n        sigma = df.std(axis=1).replace(0, np.nan)\n        return df.sub(mu, axis=0).div(sigma, axis=0)\n\n    # ---------- 1. 规模分量：小市值排名高 ----------\n    log_mv = np.log(total_mv.replace(0, np.nan).where(total_mv > 0))\n    size_rank = cs_rank(-log_mv)  # 市值越小，排名越高\n\n    # ---------- 2. 价值分量1：账面市值比 BP = 1/PB ----------\n    bp = (1.0 / pb.replace(0, np.nan)).replace([np.inf, -np.inf], np.nan)\n    bp_rank = cs_rank(bp)\n\n    # ---------- 3. 价值分量2：盈利收益率 EP = 1/PE ----------\n    # 过滤负PE（亏损股），避免负PE被误认为高估值\n    pe_positive = pe_ttm.where(pe_ttm > 0)\n    ep = (1.0 / pe_positive).replace([np.inf, -np.inf], np.nan)\n    ep_rank = cs_rank(ep)\n\n    # ---------- 4. 小盘复合价值核心（三维等权叠加）----------\n    smallcap_value = size_rank.add(bp_rank, fill_value=np.nan).add(ep_rank, fill_value=np.nan)\n\n    # ---------- 5. 双时间窗口动量（父代A:60日 + 父代B:10日）----------\n    mom_short = close.pct_change(10)   # 10日短期动量\n    mom_long  = close.pct_change(60)   # 60日中期动量\n    # 短期权重0.3（去噪），中期权重0.7（趋势确认）\n    mom_blend = mom_short.mul(0.3).add(mom_long.mul(0.7), fill_value=np.nan)\n    mom_rank  = cs_rank(mom_blend)\n\n    # ---------- 6. 动量过滤器：软性调节，区间[0.5, 1.0] ----------\n    # 避免动量为0时完全抹杀价值信号\n    mom_filter = 0.5 + 0.5 * mom_rank\n\n    # ---------- 7. 最终因子 = 小盘价值核心 × 动量过滤 ----------\n    raw_factor = smallcap_value.mul(mom_filter, fill_value=np.nan)\n\n    # ---------- 8. 截面z-score标准化输出 ----------\n    factor = cs_zscore(raw_factor)\n\n    return factor",
+    "expression": "cs_zscore(mul(add(add(cs_rank(sub(0, log(total_mv))), cs_rank(div(1, pb))), cs_rank(div(1, pe_ttm))), add(0.5, mul(0.5, cs_rank(add(mul(0.3, ts_ret(close, 10)), mul(0.7, ts_ret(close, 60))))))))",
+    "hypothesis": {
+      "name": "SmallCapCompositeValueMomentum",
+      "category": "价值_规模_动量复合",
+      "time_horizon": "中期（20-60日持仓）",
+      "description": "融合规模溢价（小市值）、双维度估值折价（PB+PE）与双时间窗口动量确认，构建A股'小盘复合价值'因子。规模分、BP分、EP分等权合成价值核心，再以0.3×10日动量+0.7×60日动量的混合趋势过滤器进行软性筛选（乘以0.5~1.0的调节系数），避免价值陷阱同时保留价值信号强度。",
+      "expected_mechanism": "A股机构资金长期重仓大盘蓝筹，导致小盘股系统性定价偏低；低PB反映净资产折价，低PE反映盈利折价，双指标同时低估的股票被市场遗忘概率更高，安全边际更厚；动量确认市场开始定价修复，短期动量排除近期崩跌股，中期动量锁定趋势初期，二者共振时信号最强；T+1制度下小盘低流动性股存在流动性溢价，进一步强化截面收益可预测性。",
+      "key_operators": [
+        "cs_rank",
+        "cs_zscore",
+        "ts_ret",
+        "log",
+        "div",
+        "add",
+        "mul",
+        "sub"
+      ]
+    },
+    "train_ic": 0.014019587637650306
+  },
+  {
+    "id": "W4_LIB_W3_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    # log市值，保护除零/负值\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    # 取负：市值越小得分越高\n    neg_log_mv = -log_mv\n    # 截面Z-score：消除量纲，控制时序漂移\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    # PB<0（亏损/资不抵债）无意义，置NaN\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 截面Z-score：压制极端BP值噪声\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（月频再平衡逻辑）----------\n    # min_periods=10 保留数据稀疏期的有效信号\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出 ----------\n    # pct=True → [0,1] 均匀分布，消除截面极值影响\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.02757128215705956
+  },
+  {
+    "id": "W4_LIB_W3_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1)\n    mv_std  = mv_std.where(mv_std > 0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    # 截断极端z值，防止少数超大/超小市值股主导信号\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 关键修复：截面百分位截尾，抑制A股极端低PB（资不抵债）股的1/pb离群值\n    # 使用 numpy 广播实现向量化截面截尾，避免逐行循环\n    q01 = bp.quantile(0.01, axis=1).values[:, np.newaxis]\n    q99 = bp.quantile(0.99, axis=1).values[:, np.newaxis]\n    bp = bp.clip(lower=q01, upper=q99)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1)\n    bp_std  = bp_std.where(bp_std > 0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    # 同样截断极端z值\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（ts_mean窗口=20）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出（cs_rank）----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.027574935227786496
+  },
+  {
+    "id": "W4_LIB_W3_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    # 截断离群 z 值，防止极端市值股票主导截面\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 关键修复：截面 winsorize [1%, 99%]，压制极低PB导致的极大 bp 值\n    bp_lo = bp.quantile(0.01, axis=1)\n    bp_hi = bp.quantile(0.99, axis=1)\n    bp = bp.clip(lower=bp_lo, upper=bp_hi, axis=0)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并（NaN 视为中性 0，避免因 pb 缺失丢弃规模信号）----------\n    n_valid = neg_log_mv_z.notna().astype(float).add(bp_z.notna().astype(float))\n    combined = neg_log_mv_z.fillna(0).add(bp_z.fillna(0)).div(\n        n_valid.replace(0, np.nan)\n    )\n\n    # ---------- 4. 20日滚动均值平滑（月频再平衡逻辑）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出 ----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.027574935227786496
+  },
+  {
+    "id": "W4_LIB_W3_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1)\n    mv_std  = mv_std.where(mv_std > 0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 修复：quantile 返回 Series（index=日期），用 axis=0 对齐行方向做截尾\n    # 原代码将 Series 转成 (n,1) numpy 数组后不会按行广播，clip 实际无效\n    q01 = bp.quantile(0.01, axis=1)  # Series, indexed by date\n    q99 = bp.quantile(0.99, axis=1)  # Series, indexed by date\n    bp = bp.clip(lower=q01, upper=q99, axis=0)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1)\n    bp_std  = bp_std.where(bp_std > 0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（ts_mean窗口=20）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出（cs_rank）----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.027574935227786496
+  },
+  {
+    "id": "W4_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv=None, pb=None):\n\n    # ------------------------------------------------------------------ #\n    # 0. 容错：若无基本面字段则返回空\n    # ------------------------------------------------------------------ #\n    if total_mv is None or pb is None:\n        return pd.DataFrame(np.nan, index=close.index, columns=close.columns)\n\n    # ------------------------------------------------------------------ #\n    # 1. 小盘信号：-log(总市值)，市值越小得分越高\n    # ------------------------------------------------------------------ #\n    log_mv = np.log(total_mv.replace(0, np.nan))          # 避免 log(0)\n    neg_log_mv = -log_mv\n\n    # ------------------------------------------------------------------ #\n    # 2. 价值信号：1/PB，PB越低得分越高\n    # ------------------------------------------------------------------ #\n    inv_pb = 1.0 / pb.replace(0, np.nan)                  # 避免除以0\n\n    # ------------------------------------------------------------------ #\n    # 3. 截面 Z-score 标准化（各自消除量纲差异）\n    # ------------------------------------------------------------------ #\n    def cs_zscore(df):\n        \"\"\"截面（行）方向 Z-score，忽略 NaN\"\"\"\n        mu  = df.mean(axis=1)\n        std = df.std(axis=1).replace(0, np.nan)\n        return df.sub(mu, axis=0).div(std, axis=0)\n\n    z_size  = cs_zscore(neg_log_mv)\n    z_value = cs_zscore(inv_pb)\n\n    # ------------------------------------------------------------------ #\n    # 4. 等权合并双因子原始信号\n    # ------------------------------------------------------------------ #\n    raw_signal = z_size.add(z_value)                      # shape: 日期 × 股票\n\n    # ------------------------------------------------------------------ #\n    # 5. 20日时序均值平滑，降低换手噪声（继承父代A）\n    # ------------------------------------------------------------------ #\n    smoothed = raw_signal.rolling(window=20, min_periods=10).mean()\n\n    # ------------------------------------------------------------------ #\n    # 6. 20日收益波动率（夏普式风险调整，继承父代B）\n    #    使用日收益率：ret_t = close_t / close_{t-1} - 1\n    # ------------------------------------------------------------------ #\n    daily_ret = close.pct_change(fill_method=None)         # 日收益率\n    vol_20    = daily_ret.rolling(window=20, min_periods=10).std()\n    vol_20    = vol_20.replace(0, np.nan)                  # 避免除以0\n\n    # ------------------------------------------------------------------ #\n    # 7. 风险调整：信号 / 波动率（高波动股票被压低权重）\n    # ------------------------------------------------------------------ #\n    risk_adj = smoothed.div(vol_20)\n\n    # ------------------------------------------------------------------ #\n    # 8. 截面排名输出（0~1 均匀分布，便于下游使用）\n    # ------------------------------------------------------------------ #\n    factor = risk_adj.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "expression": "cs_rank(div(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20), ts_std(ts_ret(close, 1), 20)))",
+    "hypothesis": {
+      "name": "小盘价值波动率调整因子",
+      "category": "复合因子（规模+估值+风险调整）",
+      "time_horizon": "中短期（15-30日调仓）",
+      "description": "在A股市场，小市值（低总市值）与低PB估值构成经典价值溢价来源。将两者分别截面Z-score标准化后等权合并，再用20日滚动收益波动率作分母进行夏普式调整：相同价值信号强度下，低波动股票（基本面稳健、非退市风险股）获得更高得分，高波动问题股被系统性压低权重。20日时序均值平滑短期噪音，最终截面排名输出。",
+      "expected_mechanism": "1）小盘溢价：机构覆盖度低、信息不对称导致A股小盘股长期被低估；2）PB价值溢价：低PB提供清算价值支撑，在风险偏好回暖时弹性更大；3）波动率调整：A股存在大量高波动'垃圾股'混入小盘低PB池，用历史波动率过滤可提升因子纯度，保留真正的小盘价值股；4）时序平滑：20日均值降低截面排名的换手率，改善实盘可操作性。",
+      "key_operators": [
+        "cs_zscore",
+        "ts_mean",
+        "ts_std",
+        "ts_ret",
+        "cs_rank",
+        "log",
+        "div",
+        "add",
+        "sub"
+      ]
+    },
+    "train_ic": 0.024898828641078938
+  },
+  {
+    "id": "W4_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pe_ttm, pb, total_mv):\n    # ---- 辅助函数：截面Z-score ----\n    def cs_zscore(df):\n        mu = df.mean(axis=1)\n        sigma = df.std(axis=1).replace(0, np.nan)\n        return df.sub(mu, axis=0).div(sigma, axis=0)\n\n    # ---- 1. ROE代理 = pb / pe_ttm = (P/B)/(P/E) = E/B ≈ ROE ----\n    pe_safe = pe_ttm.replace(0, np.nan)\n    roe_proxy = pb / pe_safe\n    # 负盈利（pe_ttm<=0）不参与质量评分，置NaN\n    roe_proxy = roe_proxy.where(pe_ttm > 0, np.nan)\n\n    # 质量过滤：截面排名>40%保留(=1)，否则NaN剔除\n    quality_rank = roe_proxy.rank(axis=1, pct=True, na_option='keep')\n    quality_mask = (quality_rank > 0.4).astype(float).replace(0, np.nan)\n\n    # ---- 2. 价值评分 ----\n    # 小市值信号：负对数市值（市值越小分越高）\n    neg_log_mv = -np.log(total_mv.clip(lower=1))\n    # 低PB信号：账面市值比 B/P\n    bp_ratio = (1.0 / pb.replace(0, np.nan)).clip(lower=-10, upper=10)\n\n    value_score = cs_zscore(neg_log_mv) + cs_zscore(bp_ratio)\n\n    # ---- 3. 换手率觉醒信号 ----\n    turn_5  = turnover.rolling(5,  min_periods=3).mean()\n    turn_20 = turnover.rolling(20, min_periods=10).mean()\n    turn_ratio = turn_5 / turn_20.replace(0, np.nan)\n    turnover_signal = cs_zscore(turn_ratio)\n\n    # ---- 4. 合成因子：价值×觉醒放大器 ----\n    amplified = value_score * (1.0 + 0.5 * turnover_signal)\n\n    # ---- 5. 质量过滤：剔除低ROE价值陷阱 ----\n    factor = amplified * quality_mask\n\n    return factor",
+    "expression": "mul(add(cs_zscore(neg_log_mv), cs_zscore(div(1,pb))), add(1, mul(0.5, cs_zscore(div(ts_mean(turnover,5), ts_mean(turnover,20)))))) * if_else(gt(cs_rank(div(pb,pe_ttm)), 0.4), 1, NaN)",
+    "hypothesis": {
+      "name": "小市值低PB高ROE质量价值+换手率觉醒因子",
+      "category": "value_quality",
+      "time_horizon": "medium(10-20d)",
+      "description": "在小市值+低PB截面组合基础上叠加ROE质量过滤，排除低PB价值陷阱；同时引入换手率相对突破（近5日均值/近20日均值）作为'散户资金觉醒'触发信号，捕捉机构低配+基本面支撑+资金流入三重共振窗口。缩短持有期至10-20日，与A股板块轮动节奏匹配。",
+      "expected_mechanism": "quality_filter = cs_rank(roe) > 0.4截面过滤低质量股；value_score = cs_zscore(neg_log_mv) + cs_zscore(div(1,pb))；turnover_signal = cs_zscore(div(ts_mean(turn,5), ts_mean(turn,20)))捕捉换手率相对放量；最终因子 = value_score × (1 + 0.5×turnover_signal)，换手率觉醒时放大价值信号，静默期降权，避免价值陷阱长期套牢。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "cs_rank",
+        "ts_mean",
+        "add",
+        "mul",
+        "sub",
+        "ts_std"
+      ]
+    },
+    "train_ic": 0.02794277194031729
+  },
+  {
+    "id": "W4_T007",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv, pe_ttm):\n    # ---------- 截面辅助函数 ----------\n    def cs_zscore(df):\n        mu = df.mean(axis=1)\n        sigma = df.std(axis=1).replace(0, np.nan)\n        return df.sub(mu, axis=0).div(sigma, axis=0)\n\n    def cs_rank(df):\n        return df.rank(axis=1, pct=True)\n\n    # ===== BASE: 小市值 + 低PB =====\n    log_mv = np.log(total_mv.replace(0, np.nan))          # log市值\n    neg_log_mv = -log_mv                                   # 取负 → 小市值得高分\n    bp_ratio = pd.DataFrame(\n        np.where(pb.values > 0, 1.0 / pb.values, np.nan),\n        index=pb.index, columns=pb.columns\n    )                                                      # 账面市值比(1/PB)\n\n    base = cs_zscore(neg_log_mv) + cs_zscore(bp_ratio)    # 两项截面标准化后求和\n\n    # ===== CATALYST: 静默建仓信号 (量价正向背离) =====\n    vol_ma5  = volume.rolling(5,  min_periods=3).mean()   # 近5日均量\n    vol_ma20 = volume.rolling(20, min_periods=10).mean()  # 近20日均量\n    vol_expand = vol_ma5 / vol_ma20.replace(0, np.nan)    # 量能扩张比\n\n    # 价格绝对涨幅(5日)作为价格已发现的惩罚项\n    price_abs_ret5 = close.pct_change(5).abs().fillna(0)\n\n    # 静默信号 = 量能扩张 / (1 + 价格涨幅): 量增价稳时最大\n    silent_raw = vol_expand / (1.0 + price_abs_ret5)\n    catalyst = cs_zscore(silent_raw)                       # 截面标准化\n\n    # ===== QUALITY: 基本面改善 (盈利收益率变化作ROE代理) =====\n    ep_ratio = pd.DataFrame(\n        np.where(pe_ttm.values != 0, 1.0 / pe_ttm.values, np.nan),\n        index=pe_ttm.index, columns=pe_ttm.columns\n    )                                                      # 盈利收益率 = 1/PE_TTM\n    ep_delta = ep_ratio - ep_ratio.shift(20)               # 20日盈利收益率变化量\n    quality = cs_rank(ep_delta)                            # 截面排序 → [0,1]\n\n    # ===== TRAP FILTER: 剔除持续下跌(价值陷阱) =====\n    ma5  = close.rolling(5,  min_periods=3).mean()\n    ma20 = close.rolling(20, min_periods=10).mean()\n    # 短均线 >= 长均线(横盘/反弹): 权重1.0; 持续下跌: 权重0.5\n    trend_arr = np.where((ma5 >= ma20).values, 1.0, 0.5)\n    trend_weight = pd.DataFrame(trend_arr, index=close.index, columns=close.columns)\n\n    # ===== 三重共振合成 =====\n    # base × (1 + 0.5×catalyst) × quality × trend_weight\n    factor = base * (1.0 + 0.5 * catalyst) * quality * trend_weight\n\n    return factor.fillna(0)",
+    "expression": "(cs_zscore(neg_log_mv) + cs_zscore(div(1,pb))) * (1 + 0.5*cs_zscore(div(ts_mean(volume,5), mul(ts_mean(volume,20), add(1,abs(ts_ret(close,5))))))) * cs_rank(ts_delta(div(1,pe_ttm),20)) * if_else(gt(ts_mean(close,5),ts_mean(close,20)),1.0,0.5)",
+    "hypothesis": {
+      "name": "小市值低PB静默建仓共振因子",
+      "category": "value_catalyst",
+      "time_horizon": "medium(10-30d)",
+      "description": "在小市值+低PB基础上叠加'静默建仓'催化剂：股价未大幅上涨但换手率温和放量（量价背离正向），捕捉机构低调吸筹信号。剔除连续下跌趋势个股（排除价值陷阱），保留处于横盘或弱势反弹阶段的标的。结合近期ROE环比改善作为基本面验证，三重共振时定价修复概率最高。",
+      "expected_mechanism": "base = cs_zscore(neg_log_mv) + cs_zscore(div(1,pb))；catalyst = cs_zscore(div(ts_mean(volume,5), ts_std(volume,20))) 换手稳定放量；quality = cs_rank(ROE环比变化)；trap_filter = ts_mean(close,5)>ts_mean(close,20)（排除持续下跌）。factor = base × (1 + 0.5×catalyst) × quality_mask，价值低估+静默量能+基本面改善三重共振触发均值回归，持有期缩短至10-30天匹配催化剂时效。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "cs_rank",
+        "ts_mean",
+        "ts_std",
+        "ts_delta",
+        "mul",
+        "add"
+      ]
+    },
+    "train_ic": 0.019137246819140936
+  },
+  {
+    "id": "W4_LIB_W3_T011",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n\n    # 1. 小市值：-log(mv) 截面排名，小市值=高排名\n    neg_log_mv = -np.log(total_mv.replace(0, np.nan))\n    small_cap_rank = neg_log_mv.rank(axis=1, pct=True)\n\n    # 2. 价值因子：BP=1/PB 截面排名，低估值=高BP=高排名\n    #    负PB（负净资产）在A股很常见，1/负PB产生极端负值扭曲截面排名，需过滤\n    bp = 1.0 / pb.where(pb > 0, np.nan)\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # 3. 趋势确认：T+1制度下动量信号须shift(1)\n    #    若直接用close.pct_change(60)，close[t]同时出现在信号分子与\n    #    IC评估目标收益率的分母，产生负相关干扰并引入A股1日短期反转噪声\n    mom_rank = close.shift(1).pct_change(60).rank(axis=1, pct=True)\n\n    # 4. 加权合成：40%规模 + 40%价值 + 20%动量确认\n    composite = 0.4 * small_cap_rank + 0.4 * value_rank + 0.2 * mom_rank\n\n    # 5. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(add(add(mul(0.4, cs_rank(sub(0, log(total_mv)))), mul(0.4, cs_rank(div(1, pb)))), mul(0.2, cs_rank(ts_ret(close, 60)))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.02734106603805064
+  },
+  {
+    "id": "W4_LIB_W2_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # 1. 小市值：-log(mv) 截面排名，小市值=高排名（用 sub(0,...) 替代不存在的 neg）\n    neg_log_mv = -np.log(total_mv.replace(0, np.nan))\n    small_cap_rank = neg_log_mv.rank(axis=1, pct=True)\n\n    # 2. 价值因子：BP=1/PB 截面排名，低估值=高BP=高排名\n    bp = 1.0 / pb.replace(0, np.nan)\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # 3. 趋势确认：60日收益率截面排名（加法权重，非乘法过滤）\n    mom_rank = close.pct_change(60).rank(axis=1, pct=True)\n\n    # 4. 加权合成：40%规模 + 40%价值 + 20%动量确认（避免动量主导）\n    composite = 0.4 * small_cap_rank + 0.4 * value_rank + 0.2 * mom_rank\n\n    # 5. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(add(add(mul(0.4, cs_rank(sub(0, log(total_mv)))), mul(0.4, cs_rank(div(1, pb)))), mul(0.2, cs_rank(ts_ret(close, 60)))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.026940123544368012
+  },
+  {
+    "id": "W4_LIB_W3_LIB_W2_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # 1. 小市值：-log(mv) 截面排名，小市值=高排名（用 sub(0,...) 替代不存在的 neg）\n    neg_log_mv = -np.log(total_mv.replace(0, np.nan))\n    small_cap_rank = neg_log_mv.rank(axis=1, pct=True)\n\n    # 2. 价值因子：BP=1/PB 截面排名，低估值=高BP=高排名\n    bp = 1.0 / pb.replace(0, np.nan)\n    value_rank = bp.rank(axis=1, pct=True)\n\n    # 3. 趋势确认：60日收益率截面排名（加法权重，非乘法过滤）\n    mom_rank = close.pct_change(60).rank(axis=1, pct=True)\n\n    # 4. 加权合成：40%规模 + 40%价值 + 20%动量确认（避免动量主导）\n    composite = 0.4 * small_cap_rank + 0.4 * value_rank + 0.2 * mom_rank\n\n    # 5. 截面 z-score 标准化\n    row_mean = composite.mean(axis=1)\n    row_std = composite.std(axis=1).replace(0, np.nan)\n    return composite.sub(row_mean, axis=0).div(row_std, axis=0)",
+    "expression": "cs_zscore(add(add(mul(0.4, cs_rank(sub(0, log(total_mv)))), mul(0.4, cs_rank(div(1, pb)))), mul(0.2, cs_rank(ts_ret(close, 60)))))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "低市净率小盘规模复合因子",
+      "category": "cross_sectional",
+      "time_horizon": "long(20-60d)",
+      "description": "结合市净率（PB）和总市值构建A股经典'小盘价值'复合因子，捕捉小市值低估值溢价。理论上，小盘低PB股票承担更高的流动性风险和信息不透明度风险，理性定价要求更高风险溢价，且A股机构持仓集中于大盘，小盘低PB股票更容易被系统性低估。构造：对log(total_mv)取截面排名（小市值排名高），对PB倒数（BP=1/PB）取截面排名（低估值排名高），两个截面排名加权求和（各50%），形成综合'小盘价值'得分，并通过过去60日相对强度过滤趋势确认，避免陷入价值陷阱。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "div",
+        "add",
+        "mul",
+        "ts_ret",
+        "cs_zscore"
+      ],
+      "fields_used": [
+        "pb",
+        "total_mv",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "Fama-French三因子模型中SMB（小盘溢价）和HML（价值溢价）在A股均有显著实证支持。A股中小盘股因机构覆盖率低、流动性溢价、壳资源价值等因素存在超额收益。低PB反映资产相对价值被低估。两者叠加在A股历史上形成显著Alpha，尤其在沪深300外延标的中更为突出。引入float_mv（流通市值）可进一步区分大小非限售导致的估值折价，提高信号精度。"
+    },
+    "train_ic": 0.026940123544368012
+  },
+  {
+    "id": "W5_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, total_mv):\n    # ── 1. 小市值得分：-log(市值) 截面Z-score，越小越好 ──────────────────\n    log_mv = np.log(total_mv.replace(0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    small_cap_score = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n\n    # ── 2. 低PB得分：账面市值比 1/PB 截面Z-score，越高越好 ─────────────────\n    bp = (1.0 / pb.replace(0, np.nan)).replace([np.inf, -np.inf], np.nan)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    low_pb_score = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n\n    # ── 3. 价值基础分：两维度直接相加（等权合成） ─────────────────────────\n    base_score = small_cap_score.add(low_pb_score).fillna(0)\n\n    # ── 4. 换手放量信号：异常换手率作为聪明资金建仓的量价代理 ───────────────\n    turnover_clean = turnover.replace(0, np.nan)\n    turnover_ma20  = turnover_clean.rolling(window=20, min_periods=10).mean()\n    turnover_surge = (turnover_clean / turnover_ma20).clip(lower=0, upper=5)\n    # 数据缺失时退化为中性（surge=1, boost=1.5→但乘法中性需置1）\n    turnover_surge = turnover_surge.fillna(1.0)\n\n    # ── 5. 共振合成：价值分 × 换手放量增益 ──────────────────────────────\n    # boost ∈ [1.0, 3.5]；surge=0→boost=1（无放量不惩罚）；surge=5→boost=3.5\n    boost = 1.0 + 0.5 * turnover_surge\n    combined = base_score * boost\n\n    # ── 6. 截面百分位排名，输出 [0,1] 因子值 ─────────────────────────────\n    factor = combined.rank(axis=1, pct=True, na_option='keep')\n    return factor",
+    "expression": "cs_rank(mul(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), add(1, mul(0.5, clip(div(turnover, ts_mean(turnover, 20)), 0, 5)))))",
+    "hypothesis": {
+      "name": "小市值低PB+北向资金验证的价值共振因子",
+      "category": "value_quality",
+      "time_horizon": "medium(10-30d)",
+      "description": "在小市值低PB基础上叠加两个A股特有过滤器：①北向资金净买入验证（外资认可的低估值标的，规避价值陷阱）；②换手率异常放量信号（聪明资金开始建仓的量价确认）。三重共振：估值低+外资流入+换手放量，捕捉价值回归启动时点而非静态持有。",
+      "expected_mechanism": "base_score = cs_zscore(-log(total_mv)) + cs_zscore(div(1, pb))；north_confirm = ts_mean(north_net_buy, 5) > 0 作为哑变量；turnover_surge = div(turnover_rate, ts_mean(turnover_rate, 20)) 捕捉异常换手；final = cs_rank(mul(base_score, add(1, mul(0.5, turnover_surge)))) 在北向确认条件下激活。价值+资金+量价三维共振显著提升信号质量，减少价值陷阱污染。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "ts_mean",
+        "cs_rank",
+        "mul",
+        "add",
+        "sub"
+      ]
+    },
+    "train_ic": 0.026312298773175747
+  },
+  {
+    "id": "W5_LIB_W3_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    # log市值，保护除零/负值\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    # 取负：市值越小得分越高\n    neg_log_mv = -log_mv\n    # 截面Z-score：消除量纲，控制时序漂移\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    # PB<0（亏损/资不抵债）无意义，置NaN\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 截面Z-score：压制极端BP值噪声\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（月频再平衡逻辑）----------\n    # min_periods=10 保留数据稀疏期的有效信号\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出 ----------\n    # pct=True → [0,1] 均匀分布，消除截面极值影响\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.02559805009494788
+  },
+  {
+    "id": "W5_LIB_W4_LIB_W3_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    # log市值，保护除零/负值\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    # 取负：市值越小得分越高\n    neg_log_mv = -log_mv\n    # 截面Z-score：消除量纲，控制时序漂移\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    # PB<0（亏损/资不抵债）无意义，置NaN\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 截面Z-score：压制极端BP值噪声\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（月频再平衡逻辑）----------\n    # min_periods=10 保留数据稀疏期的有效信号\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出 ----------\n    # pct=True → [0,1] 均匀分布，消除截面极值影响\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.02559805009494788
+  },
+  {
+    "id": "W5_LIB_W3_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1)\n    mv_std  = mv_std.where(mv_std > 0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    # 截断极端z值，防止少数超大/超小市值股主导信号\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 关键修复：截面百分位截尾，抑制A股极端低PB（资不抵债）股的1/pb离群值\n    # 使用 numpy 广播实现向量化截面截尾，避免逐行循环\n    q01 = bp.quantile(0.01, axis=1).values[:, np.newaxis]\n    q99 = bp.quantile(0.99, axis=1).values[:, np.newaxis]\n    bp = bp.clip(lower=q01, upper=q99)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1)\n    bp_std  = bp_std.where(bp_std > 0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    # 同样截断极端z值\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（ts_mean窗口=20）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出（cs_rank）----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.025714615512859335
+  },
+  {
+    "id": "W5_LIB_W3_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    # 截断离群 z 值，防止极端市值股票主导截面\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 关键修复：截面 winsorize [1%, 99%]，压制极低PB导致的极大 bp 值\n    bp_lo = bp.quantile(0.01, axis=1)\n    bp_hi = bp.quantile(0.99, axis=1)\n    bp = bp.clip(lower=bp_lo, upper=bp_hi, axis=0)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并（NaN 视为中性 0，避免因 pb 缺失丢弃规模信号）----------\n    n_valid = neg_log_mv_z.notna().astype(float).add(bp_z.notna().astype(float))\n    combined = neg_log_mv_z.fillna(0).add(bp_z.fillna(0)).div(\n        n_valid.replace(0, np.nan)\n    )\n\n    # ---------- 4. 20日滚动均值平滑（月频再平衡逻辑）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出 ----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.025714615512859335
+  },
+  {
+    "id": "W5_LIB_W3_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1)\n    mv_std  = mv_std.where(mv_std > 0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 修复：quantile 返回 Series（index=日期），用 axis=0 对齐行方向做截尾\n    # 原代码将 Series 转成 (n,1) numpy 数组后不会按行广播，clip 实际无效\n    q01 = bp.quantile(0.01, axis=1)  # Series, indexed by date\n    q99 = bp.quantile(0.99, axis=1)  # Series, indexed by date\n    bp = bp.clip(lower=q01, upper=q99, axis=0)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1)\n    bp_std  = bp_std.where(bp_std > 0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（ts_mean窗口=20）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出（cs_rank）----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.025714615512859335
+  },
+  {
+    "id": "W5_LIB_W4_LIB_W3_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1)\n    mv_std  = mv_std.where(mv_std > 0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    # 截断极端z值，防止少数超大/超小市值股主导信号\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 关键修复：截面百分位截尾，抑制A股极端低PB（资不抵债）股的1/pb离群值\n    # 使用 numpy 广播实现向量化截面截尾，避免逐行循环\n    q01 = bp.quantile(0.01, axis=1).values[:, np.newaxis]\n    q99 = bp.quantile(0.99, axis=1).values[:, np.newaxis]\n    bp = bp.clip(lower=q01, upper=q99)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1)\n    bp_std  = bp_std.where(bp_std > 0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    # 同样截断极端z值\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（ts_mean窗口=20）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出（cs_rank）----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.025714615512859335
+  },
+  {
+    "id": "W5_LIB_W4_LIB_W3_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1).replace(0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    # 截断离群 z 值，防止极端市值股票主导截面\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 关键修复：截面 winsorize [1%, 99%]，压制极低PB导致的极大 bp 值\n    bp_lo = bp.quantile(0.01, axis=1)\n    bp_hi = bp.quantile(0.99, axis=1)\n    bp = bp.clip(lower=bp_lo, upper=bp_hi, axis=0)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1).replace(0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并（NaN 视为中性 0，避免因 pb 缺失丢弃规模信号）----------\n    n_valid = neg_log_mv_z.notna().astype(float).add(bp_z.notna().astype(float))\n    combined = neg_log_mv_z.fillna(0).add(bp_z.fillna(0)).div(\n        n_valid.replace(0, np.nan)\n    )\n\n    # ---------- 4. 20日滚动均值平滑（月频再平衡逻辑）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出 ----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.025714615512859335
+  },
+  {
+    "id": "W5_LIB_W4_LIB_W3_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ---------- 1. 小盘溢价：neg_log_mv ----------\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    mv_mean = neg_log_mv.mean(axis=1)\n    mv_std  = neg_log_mv.std(axis=1)\n    mv_std  = mv_std.where(mv_std > 0, np.nan)\n    neg_log_mv_z = neg_log_mv.sub(mv_mean, axis=0).div(mv_std, axis=0)\n    neg_log_mv_z = neg_log_mv_z.clip(-3, 3)\n\n    # ---------- 2. 低估值溢价：bp = 1/PB ----------\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp = 1.0 / pb_clean\n    # 修复：quantile 返回 Series（index=日期），用 axis=0 对齐行方向做截尾\n    # 原代码将 Series 转成 (n,1) numpy 数组后不会按行广播，clip 实际无效\n    q01 = bp.quantile(0.01, axis=1)  # Series, indexed by date\n    q99 = bp.quantile(0.99, axis=1)  # Series, indexed by date\n    bp = bp.clip(lower=q01, upper=q99, axis=0)\n    bp_mean = bp.mean(axis=1)\n    bp_std  = bp.std(axis=1)\n    bp_std  = bp_std.where(bp_std > 0, np.nan)\n    bp_z = bp.sub(bp_mean, axis=0).div(bp_std, axis=0)\n    bp_z = bp_z.clip(-3, 3)\n\n    # ---------- 3. 等权合并 ----------\n    combined = neg_log_mv_z.add(bp_z)\n\n    # ---------- 4. 20日滚动均值平滑（ts_mean窗口=20）----------\n    smoothed = combined.rolling(window=20, min_periods=10).mean()\n\n    # ---------- 5. 截面排名输出（cs_rank）----------\n    factor = smoothed.rank(axis=1, pct=True)\n\n    return factor",
+    "expression": "cs_rank(ts_mean(add(cs_zscore(sub(0, log(total_mv))), cs_zscore(div(1, pb))), 20))",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模-估值截面因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "复合规模效应（小盘股溢价）与账面市值比（低PB价值）两大经典截面定价因子，在A股具有持续有效性。A股中小盘股流动性折价和信息不对称溢价显著，机构覆盖度低使定价效率差；低PB股票具有清算价值支撑。将log(total_mv)取负（市值越小得分越高）与1/pb（PB越低得分越高）截面Z-score后等权合并。控制行业效应后，规模-估值双低组合在A股具有超额收益的长期持续性，尤其在风险偏好回暖的市场环境下弹性更大。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "add",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "total_mv",
+        "pb",
+        "close",
+        "float_mv"
+      ],
+      "expected_mechanism": "neg_log_mv = cs_zscore(-log(total_mv)) 捕捉小盘溢价；bp = cs_zscore(div(1, pb)) 捕捉低估值安全边际。两者等权相加后再做截面排名：小市值+低PB双重叠加时，定价错误概率最高，机构低配+基本面支撑形成长期alpha来源。月度再平衡降低换手成本，与长期价值回归逻辑匹配。"
+    },
+    "train_ic": 0.025714615512859335
+  },
+  {
+    "id": "W5_LIB_W4_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pe_ttm, pb, total_mv):\n    # ---- 辅助函数：截面Z-score ----\n    def cs_zscore(df):\n        mu = df.mean(axis=1)\n        sigma = df.std(axis=1).replace(0, np.nan)\n        return df.sub(mu, axis=0).div(sigma, axis=0)\n\n    # ---- 1. ROE代理 = pb / pe_ttm = (P/B)/(P/E) = E/B ≈ ROE ----\n    pe_safe = pe_ttm.replace(0, np.nan)\n    roe_proxy = pb / pe_safe\n    # 负盈利（pe_ttm<=0）不参与质量评分，置NaN\n    roe_proxy = roe_proxy.where(pe_ttm > 0, np.nan)\n\n    # 质量过滤：截面排名>40%保留(=1)，否则NaN剔除\n    quality_rank = roe_proxy.rank(axis=1, pct=True, na_option='keep')\n    quality_mask = (quality_rank > 0.4).astype(float).replace(0, np.nan)\n\n    # ---- 2. 价值评分 ----\n    # 小市值信号：负对数市值（市值越小分越高）\n    neg_log_mv = -np.log(total_mv.clip(lower=1))\n    # 低PB信号：账面市值比 B/P\n    bp_ratio = (1.0 / pb.replace(0, np.nan)).clip(lower=-10, upper=10)\n\n    value_score = cs_zscore(neg_log_mv) + cs_zscore(bp_ratio)\n\n    # ---- 3. 换手率觉醒信号 ----\n    turn_5  = turnover.rolling(5,  min_periods=3).mean()\n    turn_20 = turnover.rolling(20, min_periods=10).mean()\n    turn_ratio = turn_5 / turn_20.replace(0, np.nan)\n    turnover_signal = cs_zscore(turn_ratio)\n\n    # ---- 4. 合成因子：价值×觉醒放大器 ----\n    amplified = value_score * (1.0 + 0.5 * turnover_signal)\n\n    # ---- 5. 质量过滤：剔除低ROE价值陷阱 ----\n    factor = amplified * quality_mask\n\n    return factor",
+    "expression": "mul(add(cs_zscore(neg_log_mv), cs_zscore(div(1,pb))), add(1, mul(0.5, cs_zscore(div(ts_mean(turnover,5), ts_mean(turnover,20)))))) * if_else(gt(cs_rank(div(pb,pe_ttm)), 0.4), 1, NaN)",
+    "hypothesis": {
+      "name": "小市值低PB高ROE质量价值+换手率觉醒因子",
+      "category": "value_quality",
+      "time_horizon": "medium(10-20d)",
+      "description": "在小市值+低PB截面组合基础上叠加ROE质量过滤，排除低PB价值陷阱；同时引入换手率相对突破（近5日均值/近20日均值）作为'散户资金觉醒'触发信号，捕捉机构低配+基本面支撑+资金流入三重共振窗口。缩短持有期至10-20日，与A股板块轮动节奏匹配。",
+      "expected_mechanism": "quality_filter = cs_rank(roe) > 0.4截面过滤低质量股；value_score = cs_zscore(neg_log_mv) + cs_zscore(div(1,pb))；turnover_signal = cs_zscore(div(ts_mean(turn,5), ts_mean(turn,20)))捕捉换手率相对放量；最终因子 = value_score × (1 + 0.5×turnover_signal)，换手率觉醒时放大价值信号，静默期降权，避免价值陷阱长期套牢。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_zscore",
+        "cs_rank",
+        "ts_mean",
+        "add",
+        "mul",
+        "sub",
+        "ts_std"
+      ]
+    },
+    "train_ic": 0.024028686063440875
+  }
+]

@@ -1,0 +1,1274 @@
+[
+  {
+    "id": "T0001",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H1",
+      "name": "波动率调整中期动量",
+      "category": "momentum",
+      "time_horizon": "medium(5-20d)",
+      "description": "过去20日涨幅除以同期波动率，构建风险调整后的动量信号。A股散户情绪驱动的趋势具有持续性，强势股在中期往往继续跑赢。使用ts_ret捕捉20日收益，ts_std归一化波动率，截面排名去除市场整体偏差。",
+      "key_operators": [
+        "ts_ret",
+        "ts_std",
+        "div",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，羊群效应显著，强势股吸引追涨资金；波动率调整过滤了高波动噪音股票，保留真实趋势信号。中期(20日)动量在A股实证中IC显著为正，机构资金的慢扩散效应强化了动量持续性。"
+    },
+    "expression": "cs_rank(div(ts_ret(close, 20), ts_std(close.pct_change(), 20)))",
+    "rationale": "用 ts_ret(close,20) 捕捉20日累计涨幅作为动量分子；用过去20日日收益率的滚动标准差 ts_std 作为波动率分母，实现夏普比率式的风险调整，过滤高波动噪音股；最后 cs_rank 截面百分位排名消除市场整体偏差，保留纯截面相对强弱信号。T+1约束天然满足——close 数据均取当日收盘，不涉及未来信息。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 日收益率序列，用于计算波动率\n    daily_ret = close.pct_change()\n\n    # Step 2: 20日动量 —— 累计区间收益（分子）\n    ret_20 = close.pct_change(20)\n\n    # Step 3: 20日波动率 —— 日收益率的滚动标准差（分母）\n    vol_20 = daily_ret.rolling(window=20, min_periods=15).std()\n\n    # Step 4: 风险调整动量 = 20日涨幅 / 20日波动率\n    # 将极小波动率替换为 NaN，避免除以零产生异常值\n    vol_20_safe = vol_20.where(vol_20 > 1e-8, np.nan)\n    risk_adj_mom = ret_20 / vol_20_safe\n\n    # Step 5: 截面百分位排名，去除市场整体动量偏差\n    factor = risk_adj_mom.rank(axis=1, pct=True)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.00863233212937139,
+      "ic_std": 0.1986919443477145,
+      "ic_ir": 0.04422737662544536,
+      "rank_ic_mean": -0.006828224779791619,
+      "rank_ic_std": 0.21603517427979302,
+      "sharpe": 0.5876877734259327,
+      "annual_return": 0.13453569376858587,
+      "max_drawdown": -0.14115599648069327,
+      "calmar": 1.167687358408607,
+      "turnover": 0.07180481502096397,
+      "ic_cv_std": 0.005781134812081178,
+      "ic_cv_min": 0.0015247416652845653
+    },
+    "test_metrics": {
+      "ic_mean": -9.52792881183351e-05,
+      "ic_std": 0.18856891433469206,
+      "ic_ir": -0.0005052756890206375,
+      "rank_ic_mean": -0.019343430883195595,
+      "rank_ic_std": 0.2080142220046732,
+      "sharpe": 0.31938956981442906,
+      "annual_return": 0.04533898097925837,
+      "max_drawdown": -0.17723270044766254,
+      "calmar": 0.2558161155629806,
+      "turnover": 0.07356148285472033
+    },
+    "step_rewards": {
+      "hypothesis": 0.863233212937139,
+      "expression": -0.682822477979162,
+      "code": 0.5876877734259327,
+      "overall": 0.19237858951447043
+    },
+    "ast_depth": 9,
+    "overall_score": 0.19237858951447043,
+    "is_valid": true
+  },
+  {
+    "id": "T0002",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H2",
+      "name": "高换手率短期反转",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股换手率在近5日内出现异常峰值（相对20日均值的z-score超高），往往预示散户情绪过热，短期内价格倾向于回调。构建换手率z-score的负值作为反转因子，高换手→做空信号。",
+      "key_operators": [
+        "ts_zscore",
+        "ts_mean",
+        "ts_std",
+        "cs_rank",
+        "sub"
+      ],
+      "fields_used": [
+        "turnover",
+        "close"
+      ],
+      "expected_mechanism": "A股T+1制度下，散户追涨买入的股票次日无法卖出，形成抛压。高换手率（日内频繁换手）伴随情绪顶点，往往是筹码松动的信号。实证显示5日内换手率异常的股票下一周存在显著负超额收益（过热回调效应）。"
+    },
+    "expression": "cs_rank(sub(0, ts_max(ts_zscore(turnover, 20), 5)))",
+    "rationale": "先用 ts_zscore(turnover, 20) 衡量当日换手率相对近20日的标准化异常程度，再用 ts_max(..., 5) 捕捉过去5日内换手率峰值（情绪顶点），取负值将高换手异常转为做空信号，最后 cs_rank 截面排序消除绝对量纲差异。整个流程完整还原了'5日内换手峰值越高→反转信号越强'的假设机制。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 计算换手率的20日滚动 z-score，捕捉当日换手相对近期均值的异常程度\n    turn_mean = turnover.rolling(window=20, min_periods=10).mean()\n    turn_std  = turnover.rolling(window=20, min_periods=10).std(ddof=1)\n    # 避免标准差为 0 导致无穷大\n    turn_std  = turn_std.replace(0, np.nan)\n    turn_zscore = (turnover - turn_mean) / turn_std\n\n    # Step 2: 取过去5日 z-score 的最大值，定位5日内情绪峰值\n    peak_zscore = turn_zscore.rolling(window=5, min_periods=3).max()\n\n    # Step 3: 取负值 —— 换手峰值越高，反转做空信号越强\n    reversal_raw = -peak_zscore\n\n    # Step 4: 截面百分位排序，消除时序绝对量纲，输出 [0,1] 均匀分布因子值\n    factor = reversal_raw.rank(axis=1, pct=True, na_option='keep')\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": -0.0055092501982930055,
+      "ic_std": 0.11587932603692408,
+      "ic_ir": -0.04887255551396126,
+      "rank_ic_mean": 0.0038282117989584382,
+      "rank_ic_std": 0.12465339727951652,
+      "sharpe": -0.9479291618979936,
+      "annual_return": -0.11451024525348294,
+      "max_drawdown": -0.14085576367076832,
+      "calmar": -0.7386152493457347,
+      "turnover": 0.09393617967496921,
+      "ic_cv_std": 0.005251383014402276,
+      "ic_cv_min": -0.014700187736183173
+    },
+    "test_metrics": {
+      "ic_mean": 0.0063023447040756455,
+      "ic_std": 0.11698827343458422,
+      "ic_ir": 0.0538715934430787,
+      "rank_ic_mean": 0.019287861267648306,
+      "rank_ic_std": 0.1295109174658185,
+      "sharpe": 0.1903713803682595,
+      "annual_return": 0.015483514638919393,
+      "max_drawdown": -0.11259802185448546,
+      "calmar": 0.13751142678980013,
+      "turnover": 0.0973018970680383
+    },
+    "step_rewards": {
+      "hypothesis": -0.5509250198293005,
+      "expression": 0.3828211798958438,
+      "code": -0.9479291618979936,
+      "overall": -0.6503091849488964
+    },
+    "ast_depth": 9,
+    "overall_score": -0.6503091849488964,
+    "is_valid": true
+  },
+  {
+    "id": "T0003",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H3",
+      "name": "隔夜缺口累积微结构因子",
+      "category": "microstructure",
+      "time_horizon": "short(1-5d)",
+      "description": "隔夜缺口定义为当日开盘价相对昨日收盘价的涨跌幅。持续性向上缺口（连续3日开盘高于前收）反映机构资金在非交易时段积累买单的意愿，是强势信号；缺口方向与大小的滚动均值捕捉资金流向趋势。",
+      "key_operators": [
+        "ts_delay",
+        "div",
+        "sub",
+        "ts_mean",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "open",
+        "close"
+      ],
+      "expected_mechanism": "A股夜盘信息（公告、外盘联动）在次日开盘集中反映。机构资金在持续收集筹码时会以高于前收的价格开盘，形成正向隔夜缺口序列。连续向上缺口后日内往往继续上涨（开盘强势延续），是短期动量的微观结构佐证。"
+    },
+    "expression": "cs_rank(ts_mean(div(sub(open, ts_delay(close, 1)), ts_delay(close, 1)), 5))",
+    "rationale": "隔夜缺口 = (今日开盘 - 昨日收盘) / 昨日收盘，捕捉非交易时段信息在次日开盘的集中释放。对该序列取5日滚动均值，平滑单日噪音并放大'持续向上缺口'形态——机构持续以高于前收价格建仓的信号。最后做截面排名，消除个股量级差异，使因子在不同市值/行业间可比。T+1合规：因子由当日开盘价与昨收构成，日终即可计算，用于次日交易。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 隔夜缺口 = (今日开盘 - 昨日收盘) / 昨日收盘\n    prev_close = close.shift(1)                          # ts_delay(close, 1)\n    overnight_gap = (open - prev_close) / prev_close     # div(sub(open, prev_close), prev_close)\n    overnight_gap = overnight_gap.replace([np.inf, -np.inf], np.nan)\n\n    # Step 2: 5日滚动均值 —— 捕捉持续向上缺口的趋势强度\n    rolling_gap_mean = overnight_gap.rolling(window=5, min_periods=3).mean()  # ts_mean(..., 5)\n\n    # Step 3: 截面排名 —— 消除量级差异，输出 [0,1] 百分位\n    factor = rolling_gap_mean.rank(axis=1, pct=True)     # cs_rank(...)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.005786714275683063,
+      "ic_std": 0.12441570250768405,
+      "ic_ir": 0.04189198183919933,
+      "rank_ic_mean": 0.0027818066336968436,
+      "rank_ic_std": 0.1269705665659691,
+      "sharpe": 0.46288706804763535,
+      "annual_return": 0.06716265262377104,
+      "max_drawdown": -0.11583469348337505,
+      "calmar": 1.561164921549479,
+      "turnover": 0.12622940005942113,
+      "ic_cv_std": 0.011667864509937556,
+      "ic_cv_min": -0.011300859314051557
+    },
+    "test_metrics": {
+      "ic_mean": 0.0004697577854222851,
+      "ic_std": 0.16003278293246528,
+      "ic_ir": 0.0029353847181456906,
+      "rank_ic_mean": -0.005083061817157842,
+      "rank_ic_std": 0.16866506544544313,
+      "sharpe": 0.053201721464572256,
+      "annual_return": -0.006632949694626689,
+      "max_drawdown": -0.29683835621672744,
+      "calmar": -0.022345325513741368,
+      "turnover": 0.126912137569251
+    },
+    "step_rewards": {
+      "hypothesis": 0.5786714275683064,
+      "expression": 0.2781806633696844,
+      "code": 0.46288706804763535,
+      "overall": 0.07847279970394239
+    },
+    "ast_depth": 9,
+    "overall_score": 0.07847279970394239,
+    "is_valid": true
+  },
+  {
+    "id": "T0004",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H4",
+      "name": "量价背离反转因子",
+      "category": "volume",
+      "time_horizon": "medium(5-20d)",
+      "description": "价涨量缩是典型的量价背离现象，预示上涨动能衰竭。构建10日内价格涨跌幅与成交量变化率之间的负相关性：价格上涨但成交量萎缩（相关系数为负）的股票，后续容易发生反转。取ts_corr(close_ret, volume_delta, 10)的负值作为因子。",
+      "key_operators": [
+        "ts_corr",
+        "ts_ret",
+        "ts_delta",
+        "cs_rank",
+        "sub"
+      ],
+      "fields_used": [
+        "close",
+        "volume",
+        "amount"
+      ],
+      "expected_mechanism": "成交量是市场参与度和信念强度的代理变量。价格上涨时成交量应放大（多方积极入场），若量缩价涨说明买方力量在减弱，浮盈筹码压制后续上涨。反之，价跌量缩预示卖方力量衰竭，可能形成底部。A股主力资金操控下，量价背离往往是出货/吸筹的信号。"
+    },
+    "expression": "cs_rank(sub(0, ts_corr(ts_ret(close, 1), ts_ret(volume, 1), 10)))",
+    "rationale": "首先用 ts_ret(close,1) 得到日收益率序列，ts_ret(volume,1) 得到日成交量变化率序列；ts_corr 在 10 日滚动窗口内计算二者相关系数：量价同向则为正，量价背离（价涨量缩/价跌量放）则为负。取负值后，量价背离程度越大的股票因子值越高，符合反转逻辑。最后 cs_rank 做截面归一化，消除不同时期相关系数量级差异，同时平滑极端值。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # 日收益率：价格端\n    close_ret = close.pct_change()\n    # 日成交量变化率：量能端\n    volume_ret = volume.pct_change()\n    # 剔除极端换手/停牌造成的异常量变（避免 inf）\n    volume_ret = volume_ret.clip(-10, 10)\n    # 10日滚动量价相关系数\n    corr = close_ret.rolling(window=10, min_periods=6).corr(volume_ret)\n    # 取负值：量价背离（负相关）→ 因子为正，预示反转\n    neg_corr = -corr\n    # 截面排序归一化\n    factor = neg_corr.rank(axis=1, pct=True)\n    return factor",
+    "train_metrics": {
+      "ic_mean": -0.001098076444682286,
+      "ic_std": 0.13373171819373805,
+      "ic_ir": -0.006942385516462225,
+      "rank_ic_mean": 0.01142192193487658,
+      "rank_ic_std": 0.14562674070802864,
+      "sharpe": -0.45130896976033413,
+      "annual_return": -0.07551149153508234,
+      "max_drawdown": -0.1518576799840748,
+      "calmar": -0.16908374254698133,
+      "turnover": 0.07973195503041677,
+      "ic_cv_std": 0.005814766310031741,
+      "ic_cv_min": -0.008188637045743656
+    },
+    "test_metrics": {
+      "ic_mean": 0.0012317071600622506,
+      "ic_std": 0.1406908736402573,
+      "ic_ir": 0.008754705463068571,
+      "rank_ic_mean": 0.01710145892964168,
+      "rank_ic_std": 0.15650711810686127,
+      "sharpe": -0.6735691339267342,
+      "annual_return": -0.10137461085891786,
+      "max_drawdown": -0.2512519339659412,
+      "calmar": -0.4034779325227396,
+      "turnover": 0.08082450340632158
+    },
+    "step_rewards": {
+      "hypothesis": -0.10980764446822859,
+      "expression": 1.142192193487658,
+      "code": -0.45130896976033413,
+      "overall": -0.10510149325722129
+    },
+    "ast_depth": 9,
+    "overall_score": -0.10510149325722129,
+    "is_valid": true
+  },
+  {
+    "id": "T0005",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H5",
+      "name": "低估值EP截面排序因子",
+      "category": "valuation",
+      "time_horizon": "long(20-60d)",
+      "description": "盈利收益率（EP = 1/PE_TTM）的截面排序，低估值（高EP）股票在长期均值回归驱动下倾向于跑赢。结合价格动量过滤，避免'价值陷阱'：只保留EP高且近期价格未持续下跌的股票（EP排名高 + 5日收益率非极端负值）。",
+      "key_operators": [
+        "div",
+        "cs_rank",
+        "ts_ret",
+        "if_else",
+        "gt",
+        "mul"
+      ],
+      "fields_used": [
+        "pe_ttm",
+        "close"
+      ],
+      "expected_mechanism": "低PE股票在A股机构化程度提升背景下受到价值投资者关注。EP高意味着股票相对盈利能力被低估，存在均值回归空间。结合价格确认过滤（避免持续下跌的价值陷阱），形成'低估值+价格企稳'的复合信号，提升因子胜率。"
+    },
+    "expression": "mul(cs_rank(div(1, pe_ttm)), if_else(gt(cs_rank(ts_ret(close, 5)), 0.2), 1, 0))",
+    "rationale": "两层复合信号：① cs_rank(1/pe_ttm) 对盈利收益率做截面百分位排序，高EP（低PE）股票得分高，直接捕捉低估值信号；② if_else(gt(cs_rank(ts_ret(close,5)), 0.2), 1, 0) 对5日收益率做截面排名，排名后20%（极端负值=持续下跌）的个股被置0，过滤价值陷阱；两者相乘，只有'低估值+价格企稳'的双重确认才保留正因子值，其余归零，形成高胜率的复合信号。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pe_ttm):\n    # ── Step 1: 盈利收益率 EP = 1 / PE_TTM ──\n    # 替换0和负PE为NaN，避免无意义的EP值（负盈利）\n    pe_clean = pe_ttm.copy()\n    pe_clean[pe_clean <= 0] = np.nan\n    ep = 1.0 / pe_clean\n\n    # ── Step 2: EP截面百分位排序（高EP→高排名→低估值）──\n    ep_rank = ep.rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 5日价格收益率（T+1约束，使用历史数据）──\n    ret_5 = close.pct_change(5)\n\n    # ── Step 4: 5日收益率截面排名（识别相对涨跌位置）──\n    ret_rank = ret_5.rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 5: 价值陷阱过滤掩码 ──\n    # 截面收益率排名 > 0.2：排除近期持续下跌最严重的后20%股票\n    filter_mask = (ret_rank > 0.2).astype(float)\n    filter_mask[ret_rank.isna()] = np.nan\n\n    # ── Step 6: 复合因子 = EP排名 × 价值陷阱过滤 ──\n    # 低估值（高EP排名）且价格企稳（非极端负收益）→ 正信号\n    # 持续下跌的低估值股票 → 归零（规避价值陷阱）\n    factor = ep_rank * filter_mask\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": -0.0059086255979643515,
+      "ic_std": 0.20606625442064316,
+      "ic_ir": -0.029628298170457402,
+      "rank_ic_mean": 0.00699527112474273,
+      "rank_ic_std": 0.2262767460830161,
+      "sharpe": -0.4620882336506174,
+      "annual_return": -0.09943190907568003,
+      "max_drawdown": -0.22558998945281789,
+      "calmar": -0.31812932033417163,
+      "turnover": 0.07417065059337265,
+      "ic_cv_std": 0.02190433949736914,
+      "ic_cv_min": -0.041563380316462874
+    },
+    "test_metrics": {
+      "ic_mean": 0.009020362161290707,
+      "ic_std": 0.21322179274917558,
+      "ic_ir": 0.042305066686602014,
+      "rank_ic_mean": 0.017656161483874316,
+      "rank_ic_std": 0.23294064885789628,
+      "sharpe": 0.1592006235484787,
+      "annual_return": 0.012401782119720872,
+      "max_drawdown": -0.2227447493420488,
+      "calmar": 0.055677101957975164,
+      "turnover": 0.07878485662807624
+    },
+    "step_rewards": {
+      "hypothesis": -0.5908625597964351,
+      "expression": 0.699527112474273,
+      "code": -0.4620882336506174,
+      "overall": -1.2186611198620636
+    },
+    "ast_depth": 8,
+    "overall_score": -1.2186611198620636,
+    "is_valid": true
+  },
+  {
+    "id": "T0006",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H6",
+      "name": "小盘股规模溢价+低PB复合因子",
+      "category": "value_momentum",
+      "time_horizon": "medium(5-20d)",
+      "description": "结合规模效应与估值效应的复合因子：-log(total_mv)（小市值加分）与1/pb（低市净率加分）的截面排名加权组合。A股小盘股历史上存在规模溢价，叠加低PB形成'小而美'的价值成长筛选逻辑，两个信号同向时增强，反向时削弱。",
+      "key_operators": [
+        "log",
+        "div",
+        "cs_rank",
+        "add",
+        "mul",
+        "sub"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "A股小盘股流动性溢价和信息不对称溢价共同贡献规模效应；低PB反映市场对净资产的低定价，叠加小盘股的高弹性，在风险偏好回升时超额收益显著。两因子截面排名加权既保证了每个子信号的统计显著性，又通过组合降低单因子噪音，适合沪深300的成分股宇宙。"
+    },
+    "expression": "cs_rank(add(cs_rank(sub(0, log(total_mv))), cs_rank(div(1, pb))))",
+    "rationale": "两路截面信号各自排名后等权叠加，再做一次全局截面排名输出标准化因子值。① cs_rank(-log(total_mv))：市值越小排名越高，捕捉A股小盘流动性溢价和信息不对称溢价；② cs_rank(1/pb)：PB越低bp_ratio越大排名越高，捕捉市净率低估的价值溢价；③ 两路信号同向叠加时（小市值+低PB='小而美'）排名共振放大，反向时自然对冲，降低单因子噪音；最外层cs_rank统一输出[0,1]区间，便于回测引擎截面对比。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, pb):\n    # ── 子信号1: 规模因子 -log(total_mv)，小市值得分高 ──\n    # 过滤非正市值，取对数后取反，使小盘股得到更高原始值\n    log_mv = np.log(total_mv.where(total_mv > 0, np.nan))\n    neg_log_mv = -log_mv\n    # 截面排名 → 每日在成分股宇宙内百分位 [0, 1]\n    rank_size = neg_log_mv.rank(axis=1, pct=True)\n\n    # ── 子信号2: 估值因子 1/pb (bp_ratio)，低PB得分高 ──\n    # 过滤零或负PB（数据异常），取倒数使低PB对应高值\n    pb_clean = pb.where(pb > 0, np.nan)\n    bp_ratio = 1.0 / pb_clean\n    # 截面排名 → 每日在成分股宇宙内百分位 [0, 1]\n    rank_value = bp_ratio.rank(axis=1, pct=True)\n\n    # ── 复合信号: 等权加总两路截面排名 ──\n    # 两信号同向时共振增强(小而美)，反向时自然对冲\n    composite = rank_size.add(rank_value, fill_value=np.nan)\n\n    # ── 最终标准化: 再做一次截面排名，输出 [0,1] ──\n    factor = composite.rank(axis=1, pct=True)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.012988821199606423,
+      "ic_std": 0.15942073778507732,
+      "ic_ir": 0.0989988217591507,
+      "rank_ic_mean": 0.018470460688625644,
+      "rank_ic_std": 0.17492631188663682,
+      "sharpe": 1.681532614471689,
+      "annual_return": 0.30521608493027397,
+      "max_drawdown": -0.15322647396525949,
+      "calmar": 4.032359286050893,
+      "turnover": 0.008466631238699899,
+      "ic_cv_std": 0.0190237838512845,
+      "ic_cv_min": -0.019096900632076693
+    },
+    "test_metrics": {
+      "ic_mean": 0.006531255979947164,
+      "ic_std": 0.1419292620698526,
+      "ic_ir": 0.04601768433582575,
+      "rank_ic_mean": 0.015009393254563068,
+      "rank_ic_std": 0.14255058390951808,
+      "sharpe": 0.22289382764862445,
+      "annual_return": 0.021682590261846046,
+      "max_drawdown": -0.18557508422449948,
+      "calmar": 0.11683998610295944,
+      "turnover": 0.008867992057335947
+    },
+    "step_rewards": {
+      "hypothesis": 1.2988821199606422,
+      "expression": 1.8470460688625643,
+      "code": 1.681532614471689,
+      "overall": 1.1353676441872538
+    },
+    "ast_depth": 8,
+    "overall_score": 1.1353676441872538,
+    "is_valid": true
+  },
+  {
+    "id": "T0007",
+    "generation": 1,
+    "parent_ids": [
+      "T0006"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "低PB价值修复+换手率异动确认复合因子",
+      "category": "value_microstructure",
+      "time_horizon": "short_medium(3-10d)",
+      "description": "保持'价值低估'核心方向，但引入换手率异动作为价值实现的动态触发信号。逻辑：①用1/pb识别被低估标的（价值锚）；②用换手率近期变化率（turn_ratio_5d/turn_ratio_20d - 1）识别资金开始关注的异动时机；③两者取截面排名后相乘——只有'低估且资金回流'的标的才获得高因子值，规避价值陷阱（低估但无资金关注）。在沪深300内用流通市值加权换手率变化（float_mv归一化），解决宇宙内部换手率量级差异问题。",
+      "expected_mechanism": "A股散户主导定价导致资金流向具有自我强化效应：机构/北向资金初期建仓时换手率温和放量（相对自身20日均值），此时低PB标的的安全边际压缩了下行风险，而资金流入信号提供了上行催化剂。两信号交集（价值低估×换手率回升）精准捕捉'价值修复启动期'而非整个价值周期，将持仓期压缩至3-10天以规避A股价值因子的长周期衰减。换手率异动本质是散户跟风前的机构布局信号，在沪深300蓝筹股中信噪比更高。",
+      "key_operators": [
+        "div(1, pb)",
+        "ts_mean(turnover_rate, 5)",
+        "ts_mean(turnover_rate, 20)",
+        "div(ts_mean_5d, ts_mean_20d)",
+        "sub(turn_ratio, 1)",
+        "cs_rank(value_score)",
+        "cs_rank(turn_momentum)",
+        "mul(rank_value, rank_turn)",
+        "cs_zscore(composite)"
+      ]
+    },
+    "expression": "cs_rank(mul(cs_rank(div(1, pb)), cs_rank(sub(div(ts_mean(turnover, 5), ts_mean(turnover, 20)), 1))))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb, float_mv):\n    # ===== 1. 价值锚: 账面市值比 B/P = 1/PB =====\n    bp = 1.0 / pb.where(pb > 0, np.nan)\n\n    # ===== 2. 换手率动量: 5日均值 / 20日均值 - 1 =====\n    turn_5  = turnover.rolling(5,  min_periods=3).mean()\n    turn_20 = turnover.rolling(20, min_periods=10).mean()\n    turn_mom = turn_5.div(turn_20.where(turn_20 > 0, np.nan)).sub(1)\n\n    # ===== 3. 流通市值中性化换手率动量 =====\n    # 截面 z-score: 换手率动量\n    mu_t  = turn_mom.mean(axis=1)\n    sd_t  = turn_mom.std(axis=1).replace(0, np.nan)\n    turn_z = turn_mom.sub(mu_t, axis=0).div(sd_t, axis=0)\n\n    # 截面 z-score: log(流通市值)\n    log_fmv = np.log(float_mv.where(float_mv > 0, np.nan))\n    mu_f   = log_fmv.mean(axis=1)\n    sd_f   = log_fmv.std(axis=1).replace(0, np.nan)\n    fmv_z  = log_fmv.sub(mu_f, axis=0).div(sd_f, axis=0)\n\n    # 截面 OLS 残差: turn_z ~ fmv_z, 消除规模效应\n    cov_tf      = (turn_z * fmv_z).mean(axis=1)\n    var_f       = (fmv_z ** 2).mean(axis=1)\n    beta        = cov_tf.div(var_f.replace(0, np.nan))\n    turn_neutral = turn_z.sub(fmv_z.mul(beta, axis=0))\n\n    # ===== 4. 截面百分位排名 =====\n    rank_value = bp.rank(axis=1, pct=True)\n    rank_turn  = turn_neutral.rank(axis=1, pct=True)\n\n    # ===== 5. 复合因子: 价值排名 × 换手动量排名 =====\n    # 交集逻辑: 仅'低估且资金回流'标的获得高因子值\n    composite = rank_value.mul(rank_turn)\n\n    # ===== 6. 最终截面排名 (压缩分布、抑制离群) =====\n    factor = composite.rank(axis=1, pct=True)\n\n    return factor.fillna(0.5)",
+    "train_metrics": {
+      "ic_mean": 0.004352126257766172,
+      "ic_std": 0.1760350213061232,
+      "ic_ir": 0.028900844815628473,
+      "rank_ic_mean": 0.010552043674144862,
+      "rank_ic_std": 0.19187931838104305,
+      "sharpe": 0.42705421021031986,
+      "annual_return": 0.07320744004062534,
+      "max_drawdown": -0.18599010350701534,
+      "calmar": 1.5143128092385045,
+      "turnover": 0.057696302741477815,
+      "ic_cv_std": 0.01766807388351827,
+      "ic_cv_min": -0.024618660402020872
+    },
+    "test_metrics": {
+      "ic_mean": 0.0007539137266097948,
+      "ic_std": 0.17793305210710167,
+      "ic_ir": 0.004237063983795424,
+      "rank_ic_mean": 0.008825419057256928,
+      "rank_ic_std": 0.19229934029916065,
+      "sharpe": -0.63821273464748,
+      "annual_return": -0.12115087587300588,
+      "max_drawdown": -0.31597755550073325,
+      "calmar": -0.38341608055362253,
+      "turnover": 0.05925211781023961
+    },
+    "step_rewards": {
+      "hypothesis": 0.4352126257766172,
+      "expression": 1.0552043674144862,
+      "code": 0.42705421021031986,
+      "overall": -0.0480051923288175
+    },
+    "ast_depth": 10,
+    "overall_score": -0.0480051923288175,
+    "is_valid": true
+  },
+  {
+    "id": "T0008",
+    "generation": 1,
+    "parent_ids": [
+      "T0001"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "id": "H1",
+      "name": "波动率调整中期动量",
+      "category": "momentum",
+      "time_horizon": "medium(5-20d)",
+      "description": "过去20日涨幅除以同期波动率，构建风险调整后的动量信号。A股散户情绪驱动的趋势具有持续性，强势股在中期往往继续跑赢。使用ts_ret捕捉20日收益，ts_std归一化波动率，截面排名去除市场整体偏差。",
+      "key_operators": [
+        "ts_ret",
+        "ts_std",
+        "div",
+        "cs_rank"
+      ],
+      "fields_used": [
+        "close"
+      ],
+      "expected_mechanism": "A股散户占比高，羊群效应显著，强势股吸引追涨资金；波动率调整过滤了高波动噪音股票，保留真实趋势信号。中期(20日)动量在A股实证中IC显著为正，机构资金的慢扩散效应强化了动量持续性。"
+    },
+    "expression": "cs_rank(ts_rank(div(ts_mean(ts_ret(close, 1), 20), ts_std(ts_ret(close, 1), 20)), 60))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- ts_ret(close, 1): 日收益率，作为后续所有算子的基础输入 ---\n    daily_ret = close.pct_change()\n\n    # --- ts_mean(ts_ret(close, 1), 20): 20日均日收益（动量分子）\n    # 相比累计收益，均日收益量纲更稳定，不随牛熊市整体水平漂移 ---\n    mean_ret_20 = daily_ret.rolling(window=20, min_periods=15).mean()\n\n    # --- ts_std(ts_ret(close, 1), 20): 20日日收益标准差（波动率分母）---\n    std_ret_20 = daily_ret.rolling(window=20, min_periods=15).std()\n\n    # --- div: 风险调整动量 = 均日收益 / 波动率 = 滚动Sharpe比率\n    # 安全除法：过小波动率置NaN，避免极端值污染截面排名 ---\n    vol_safe = std_ret_20.where(std_ret_20 > 1e-8, np.nan)\n    sharpe_20 = mean_ret_20 / vol_safe\n\n    # --- ts_rank(sharpe_20, 60): 时序百分位排名\n    # 每只股票在过去60日中的Sharpe相对位置，消除牛熊市造成的时变均值漂移\n    # 使得因子值始终以0.5为中心，截面排名更纯粹反映个股相对动量 ---\n    ts_ranked = sharpe_20.apply(\n        lambda s: s.rolling(window=60, min_periods=30).rank(pct=True)\n    )\n\n    # --- cs_rank: 截面百分位排名，去除同期市场整体动量偏差 ---\n    factor = ts_ranked.rank(axis=1, pct=True)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.004842878193018674,
+      "ic_std": 0.16967081476524212,
+      "ic_ir": 0.027295685982520284,
+      "rank_ic_mean": -0.006424084958762739,
+      "rank_ic_std": 0.18572627011809076,
+      "sharpe": 0.6401138076691163,
+      "annual_return": 0.12116128114743599,
+      "max_drawdown": -0.11389677624847785,
+      "calmar": 1.3932282466336603,
+      "turnover": 0.09051637112995128,
+      "ic_cv_std": 0.006508743428106203,
+      "ic_cv_min": -0.006305620150677427
+    },
+    "test_metrics": {
+      "ic_mean": -0.004739265007731262,
+      "ic_std": 0.1674968970952481,
+      "ic_ir": -0.028294643601882673,
+      "rank_ic_mean": -0.021721750047539037,
+      "rank_ic_std": 0.18677564694960364,
+      "sharpe": -0.28432559081726994,
+      "annual_return": -0.0639374682230952,
+      "max_drawdown": -0.18700750108509898,
+      "calmar": -0.34189788031015955,
+      "turnover": 0.0913095506457101
+    },
+    "step_rewards": {
+      "hypothesis": 0.48428781930186743,
+      "expression": -0.6424084958762739,
+      "code": 0.6401138076691163,
+      "overall": 0.03379503648292326
+    },
+    "ast_depth": 0,
+    "overall_score": 0.03379503648292326,
+    "is_valid": true
+  },
+  {
+    "id": "T0009",
+    "generation": 1,
+    "parent_ids": [
+      "T0006",
+      "T0003"
+    ],
+    "origin": "crossover",
+    "hypothesis": {
+      "name": "SmallCapOvernightMomentum",
+      "category": "量价复合因子",
+      "time_horizon": "中短期（10-20个交易日）",
+      "description": "以成交金额滚动均值的负对数作为市值代理信号（成交额小≈小市值），叠加隔夜缺口（当日开盘价相对昨日收盘价涨跌幅）的10日滚动均值作为资金方向信号，两者截面排名后等权加总，再取最终截面排名，形成'小市值+隔夜动量'复合因子。",
+      "expected_mechanism": "A股T+1制度下，投资者无法日内反转，隔夜缺口是机构在竞价阶段集中表达意愿的窗口。小市值股票因信息不对称和流动性溢价，在机构资金持续'高开'（正向隔夜缺口）时，往往预示着更强的后续超额收益。两个信号叠加：小市值提供截面选股基础，隔夜动量提供时序资金方向确认，同向强化时信号最强。",
+      "key_operators": [
+        "cs_rank",
+        "ts_mean",
+        "div",
+        "sub",
+        "delay",
+        "log",
+        "add"
+      ]
+    },
+    "expression": "cs_rank(add(cs_rank(sub(0, log(ts_mean(amount, 20)))), cs_rank(ts_mean(div(sub(open, delay(close, 1)), delay(close, 1)), 10))))",
+    "rationale": "父代A的核心优势在于截面排名加权组合结构（cs_rank of sum of cs_ranks），以及'规模效应+价值效应'的复合假设，其表达式设计简洁而信息密度高。父代B的核心贡献是隔夜缺口动量信号——(open - prev_close)/prev_close 的滚动均值，捕捉非交易时段资金意愿。然而父代A依赖total_mv和pb两个基本面字段，在当前可用数据（仅OHLCV+amount+turnover）中无法直接使用。交叉策略：用amount的滚动均值作为市值代理（成交金额大的股票往往是大市值），继承父代A的截面双重排名加权结构，并将父代B的隔夜缺口滚动均值替换掉其原来较弱的5日窗口，改为10日以增强稳定性。最终因子 = cs_rank(小市值信号排名 + 隔夜动量信号排名)，两个信号均用amount数据可计算，逻辑连贯：小盘股中若连续出现正向隔夜缺口，说明机构在非交易时段对小盘标的积累买单，是强烈的超额收益信号。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- 信号1: 小市值代理信号 ---\n    # 用20日滚动成交金额均值作为市值代理，取负对数使小市值得分高\n    mean_amount = amount.rolling(window=20, min_periods=10).mean()\n    # 避免log(0)或负值\n    mean_amount = mean_amount.clip(lower=1e-8)\n    size_signal = -np.log(mean_amount)  # 小成交额 -> 大数值 -> 小市值偏好\n    # 截面排名 [0, 1]\n    size_rank = size_signal.rank(axis=1, pct=True)\n\n    # --- 信号2: 隔夜缺口动量信号 ---\n    # 隔夜缺口 = (今日开盘 - 昨日收盘) / 昨日收盘\n    prev_close = close.shift(1)\n    overnight_gap = (open - prev_close) / prev_close.replace(0, np.nan)\n    # 10日滚动均值，平滑噪声，捕捉持续性方向\n    gap_momentum = overnight_gap.rolling(window=10, min_periods=5).mean()\n    # 截面排名 [0, 1]\n    gap_rank = gap_momentum.rank(axis=1, pct=True)\n\n    # --- 组合: 父代A双重截面排名结构 ---\n    combined = size_rank.add(gap_rank, fill_value=np.nan)\n    # 最终截面排名\n    factor = combined.rank(axis=1, pct=True)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.012108586546705607,
+      "ic_std": 0.13492701251633824,
+      "ic_ir": 0.09068349862232472,
+      "rank_ic_mean": 0.02054133997700993,
+      "rank_ic_std": 0.14060650037028344,
+      "sharpe": 1.333819147126873,
+      "annual_return": 0.20679345572806174,
+      "max_drawdown": -0.11793679556403944,
+      "calmar": 1.938144145724945,
+      "turnover": 0.05924995697612749,
+      "ic_cv_std": 0.014494514623687442,
+      "ic_cv_min": -0.009488886758022284
+    },
+    "test_metrics": {
+      "ic_mean": -0.0010200406134076496,
+      "ic_std": 0.16258086928643364,
+      "ic_ir": -0.0062740506794225,
+      "rank_ic_mean": 0.006646932820424736,
+      "rank_ic_std": 0.1686829898067672,
+      "sharpe": -0.253864457837609,
+      "annual_return": -0.054122598146330914,
+      "max_drawdown": -0.28963134948606883,
+      "calmar": -0.18686719597988197,
+      "turnover": 0.05924427088264518
+    },
+    "step_rewards": {
+      "hypothesis": 1.2108586546705606,
+      "expression": 2.054133997700993,
+      "code": 1.333819147126873,
+      "overall": 0.9091647230974574
+    },
+    "ast_depth": 0,
+    "overall_score": 0.9091647230974574,
+    "is_valid": true
+  },
+  {
+    "id": "T0010",
+    "generation": 1,
+    "parent_ids": [
+      "T0006",
+      "T0001"
+    ],
+    "origin": "crossover",
+    "hypothesis": {
+      "name": "小市值低换手风险调整动量因子",
+      "category": "复合多因子 (规模×价值×动量)",
+      "time_horizon": "中短期 (20-60日持仓)",
+      "description": "将小市值效应、低换手率价值代理信号与风险调整动量信号三路截面排名加权合成。市值代理用amount/turnover构建，低换手率作为PB不可得情况下的价值忽视程度代理，风险调整动量修正了父代B的实现缺陷。",
+      "expected_mechanism": "A股T+1制度下散户主导情绪放大小盘股溢价；低换手率股票被机构忽视形成价值低估；正风险调整动量识别趋势延续而非噪音拉升。三信号同向时协同增强选股，方向分歧时自然对冲异常个股。",
+      "key_operators": [
+        "cs_rank",
+        "log",
+        "div",
+        "ts_mean",
+        "ts_ret",
+        "ts_std",
+        "add",
+        "sub"
+      ]
+    },
+    "expression": "cs_rank(add(add(cs_rank(sub(0, log(div(amount, turnover)))), cs_rank(sub(0, ts_mean(turnover, 20)))), cs_rank(div(ts_ret(close, 20), ts_std(ts_ret(close, 1), 20)))))",
+    "rationale": "父代A的核心优势在于截面排名加权组合结构（hypothesis+expression均强），但其表达式依赖total_mv和pb两个可用数据中不存在的字段，需用可用数据重建。父代B的核心贡献是风险调整动量思路（20日收益/20日波动率≈Sharpe），但实现有缺陷（直接对close做ts_std混淆价格与收益率）。\n\n组合策略：\n1. 继承父代A的三层截面排名聚合架构，但将two-signal扩展为three-signal\n2. 规模代理：amount/turnover ≈ close×总股本 ≈ 市值，取-log实现小市值加分\n3. 价值代理：A股中低换手率股票往往被市场忽视，对应低PB/低估值特征，用-ts_mean(turnover,20)替代1/pb\n4. 动量质量信号：继承父代B思路但修复实现——先计算日收益率ts_ret(close,1)再求ts_std，得到真实波动率，避免对价格水平做std的量纲错误\n5. 三信号等权截面合成后再做最终cs_rank，与父代A表达式风格一致，保留其高分的组合逻辑",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 基础算子定义 ──────────────────────────────────────────\n    def cs_rank(df):\n        \"\"\"截面百分位排名，结果在 [0,1] 之间\"\"\"\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    def ts_mean(df, w):\n        \"\"\"时序滚动均值\"\"\"\n        return df.rolling(window=w, min_periods=max(1, w // 2)).mean()\n\n    def ts_std(df, w):\n        \"\"\"时序滚动标准差\"\"\"\n        return df.rolling(window=w, min_periods=max(2, w // 2)).std()\n\n    def ts_ret(df, w):\n        \"\"\"时序 w 期收益率：(x_t - x_{t-w}) / x_{t-w}\"\"\"\n        return df.pct_change(periods=w)\n\n    # ── 信号 1：规模因子（小市值加分）────────────────────────\n    # amount / turnover ≈ 收盘价 × 总股本 ≈ 总市值代理\n    # turnover = 换手率（量纲：百分比，例如 0.02 表示 2%）\n    turnover_safe = turnover.replace(0, np.nan).where(turnover > 1e-6, np.nan)\n    mkt_cap_proxy = amount.div(turnover_safe)           # 市值代理（元）\n    log_mkt_cap   = np.log(mkt_cap_proxy.clip(lower=1)) # 避免 log(0)\n    size_signal   = cs_rank(-log_mkt_cap)               # 小市值 → 高分\n\n    # ── 信号 2：价值代理（低换手率=被忽视=潜在低估）──────────\n    # 用 20 日平均换手率代理市场关注度，低换手对应低 PB 价值股逻辑\n    avg_turnover   = ts_mean(turnover, 20)\n    value_signal   = cs_rank(-avg_turnover)             # 低换手 → 高分\n\n    # ── 信号 3：风险调整动量（修正父代B实现缺陷）────────────\n    # 正确做法：先算日收益率，再用日收益率序列求波动率\n    daily_ret  = ts_ret(close, 1)                       # 日收益率序列\n    mom_20     = ts_ret(close, 20)                      # 20 日累计收益\n    vol_20     = ts_std(daily_ret, 20)                  # 20 日日收益率波动率\n    vol_safe   = vol_20.where(vol_20 > 1e-8, np.nan)\n    mom_sharpe = mom_20.div(vol_safe)                   # Sharpe-like 动量\n    mom_signal = cs_rank(mom_sharpe)\n\n    # ── 合成：三信号等权截面加总后再做最终排名 ───────────────\n    # 继承父代A双层 cs_rank 聚合结构，扩展为三信号版本\n    combined = (\n        size_signal\n        .add(value_signal, fill_value=np.nan)\n        .add(mom_signal,   fill_value=np.nan)\n    )\n    factor = cs_rank(combined)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.016058248306227166,
+      "ic_std": 0.1688436605205411,
+      "ic_ir": 0.0943251131184843,
+      "rank_ic_mean": 0.016214830516067383,
+      "rank_ic_std": 0.1882286282840061,
+      "sharpe": 1.3573610648092593,
+      "annual_return": 0.26374173904254655,
+      "max_drawdown": -0.12438695554620287,
+      "calmar": 2.9722841665475395,
+      "turnover": 0.05223237415114661,
+      "ic_cv_std": 0.010453201889041456,
+      "ic_cv_min": 0.004208027554852183
+    },
+    "test_metrics": {
+      "ic_mean": 0.0003725029634228143,
+      "ic_std": 0.16783769805788648,
+      "ic_ir": 0.0022194236916568033,
+      "rank_ic_mean": -0.0008730086554056277,
+      "rank_ic_std": 0.18593464744813007,
+      "sharpe": -0.4269846374982017,
+      "annual_return": -0.07880302843178799,
+      "max_drawdown": -0.25003389777112095,
+      "calmar": -0.3151693795691801,
+      "turnover": 0.05283431806644428
+    },
+    "step_rewards": {
+      "hypothesis": 1.6058248306227165,
+      "expression": 1.6214830516067382,
+      "code": 1.3573610648092593,
+      "overall": 1.5218626942307325
+    },
+    "ast_depth": 0,
+    "overall_score": 1.5218626942307325,
+    "is_valid": true
+  },
+  {
+    "id": "T0011",
+    "generation": 2,
+    "parent_ids": [
+      "T0010"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "小市值低换手风险调整动量因子",
+      "category": "复合多因子 (规模×价值×动量)",
+      "time_horizon": "中短期 (20-60日持仓)",
+      "description": "将小市值效应、低换手率价值代理信号与风险调整动量信号三路截面排名加权合成。市值代理用amount/turnover构建，低换手率作为PB不可得情况下的价值忽视程度代理，风险调整动量修正了父代B的实现缺陷。",
+      "expected_mechanism": "A股T+1制度下散户主导情绪放大小盘股溢价；低换手率股票被机构忽视形成价值低估；正风险调整动量识别趋势延续而非噪音拉升。三信号同向时协同增强选股，方向分歧时自然对冲异常个股。",
+      "key_operators": [
+        "cs_rank",
+        "log",
+        "div",
+        "ts_mean",
+        "ts_ret",
+        "ts_std",
+        "add",
+        "sub"
+      ]
+    },
+    "expression": "cs_rank(add(add(cs_rank(sub(0, log(div(amount, turnover)))), cs_rank(sub(0, ts_mean(turnover, 20)))), cs_rank(div(ts_ret(close, 20), ts_std(ts_ret(close, 1), 20)))))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 基础算子 ──────────────────────────────────────────────\n    def cs_rank(df):\n        \"\"\"截面百分位排名，结果在 [0,1] 之间\"\"\"\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    def ts_mean(df, w):\n        \"\"\"时序滚动均值\"\"\"\n        return df.rolling(window=w, min_periods=max(1, w // 2)).mean()\n\n    def ts_std(df, w):\n        \"\"\"时序滚动标准差（ddof=1）\"\"\"\n        return df.rolling(window=w, min_periods=max(2, w // 2)).std()\n\n    def ts_ret(df, w):\n        \"\"\"时序 w 期收益率：(x_t - x_{t-w}) / x_{t-w}\"\"\"\n        return df.pct_change(periods=w)\n\n    # ── 信号 1：规模因子（小市值加分）────────────────────────\n    # amount / turnover ≈ 收盘价 × 总股本 ≈ 总市值代理\n    # 修复：统一用单一阈值掩码，避免链式 replace+where 引入多余 NaN\n    turnover_safe = turnover.where(turnover > 1e-6, np.nan)\n    mkt_cap_proxy = amount / turnover_safe\n    log_mkt_cap   = np.log(mkt_cap_proxy.clip(lower=1.0))\n    size_signal   = cs_rank(-log_mkt_cap)               # 小市值 → 高分\n\n    # ── 信号 2：价值代理（低换手率 = 被市场忽视 = 潜在低估）──\n    avg_turnover  = ts_mean(turnover, 20)\n    value_signal  = cs_rank(-avg_turnover)              # 低换手 → 高分\n\n    # ── 信号 3：风险调整动量（修复：补全被截断的 vol_safe 赋值）\n    # 表达式：cs_rank(ts_ret(close,20) / ts_std(ts_ret(close,1), 20))\n    daily_ret     = ts_ret(close, 1)                    # 日收益率序列\n    mom_20        = ts_ret(close, 20)                   # 20 日累计收益\n    vol_20        = ts_std(daily_ret, 20)               # 20 日日收益率波动率\n    # BUG FIX ①：vol_safe 赋值行原本被截断，导致动量信号全为 NaN\n    vol_safe      = vol_20.where(vol_20 > 1e-8, np.nan) # 防止除以零\n    mom_signal    = cs_rank(mom_20 / vol_safe)          # Sharpe-like 动量\n\n    # ── 三路信号合成 ──────────────────────────────────────────\n    composite     = size_signal + value_signal + mom_signal\n    result        = cs_rank(composite)\n\n    # ── BUG FIX ②：A股 T+1 制度——shift(1) 消除前视偏差 ─────\n    # 因子由 T 日收盘价计算，实际最早 T+1 日开盘才能建仓\n    # 不 shift 时信号与当日收益对齐，造成虚假 IC 并在实盘中失效\n    result = result.shift(1)\n\n    return result",
+    "train_metrics": {
+      "ic_mean": 0.01356788925216948,
+      "ic_std": 0.16753120535438695,
+      "ic_ir": 0.07833046454692749,
+      "rank_ic_mean": 0.016514074389106022,
+      "rank_ic_std": 0.18657002829905905,
+      "sharpe": 1.0615532389279327,
+      "annual_return": 0.19917978446549184,
+      "max_drawdown": -0.13122905597828236,
+      "calmar": 2.253224189463956,
+      "turnover": 0.05219704547745844,
+      "ic_cv_std": 0.011372634537516808,
+      "ic_cv_min": 0.0010227040472323304
+    },
+    "test_metrics": {
+      "ic_mean": 0.003768867714686551,
+      "ic_std": 0.16886375782728844,
+      "ic_ir": 0.022318985217309316,
+      "rank_ic_mean": 0.005255601076672427,
+      "rank_ic_std": 0.18666541561303254,
+      "sharpe": -0.36890703773337735,
+      "annual_return": -0.07017883183526497,
+      "max_drawdown": -0.22563255547979796,
+      "calmar": -0.3110314984734037,
+      "turnover": 0.0529075794055757
+    },
+    "step_rewards": {
+      "hypothesis": 1.3567889252169478,
+      "expression": 1.6514074389106022,
+      "code": 1.0615532389279327,
+      "overall": 1.047917870402419
+    },
+    "ast_depth": 0,
+    "overall_score": 1.047917870402419,
+    "is_valid": true
+  },
+  {
+    "id": "T0012",
+    "generation": 2,
+    "parent_ids": [
+      "T0006"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "板块内相对低估值+换手率背离修复因子",
+      "category": "value_mean_reversion",
+      "time_horizon": "medium(5-20d)",
+      "description": "在沪深300宇宙中，放弃跨行业的绝对市值排名，改用板块内相对低估值信号：计算每只股票PB相对于其所属中信一级行业板块均值的偏离度（sector-neutral PB z-score），识别'同类中被低估'的个股。同时引入换手率背离信号：当近5日换手率显著低于60日历史均值（缩量滞涨/缩量滞跌），表明卖压衰竭或主动买盘撤退后的平静期，配合低相对估值，形成'低估+缩量'的双重确认。两个信号相乘（而非线性加和），要求两者同时成立才给出强信号，单一条件不触发，过滤噪音。A股板块轮动特征明显，同板块内的估值收敛效应远强于跨板块绝对估值比较，5-20日是板块内估值修复的典型窗口。",
+      "expected_mechanism": "①板块内低估值修复：A股机构资金高度关注行业比较，同一板块内PB显著偏低的个股更容易获得板块联动行情中的补涨效应，这是沪深300中真实存在的截面alpha来源；②缩量确认机制：A股散户主导的高换手市场中，换手率骤降往往意味着短期抛压出清（缩量企稳），结合低估值提供安全边际，形成风险收益比良好的入场时机；③乘法组合的非线性筛选：相比线性加权，乘法要求双因子同向共振，等效于在低估值股票中进一步筛选市场认同度开始回归的标的，大幅提升信号精度；④北向资金代理效应：沪深300为北向资金主要配置池，低估值个股在北向资金加仓周期中往往优先受益，低换手+低估值组合与外资增配节奏形成天然共振。",
+      "key_operators": [
+        "cs_demean",
+        "cs_rank",
+        "ts_mean",
+        "ts_std",
+        "div",
+        "sub",
+        "mul",
+        "where",
+        "log",
+        "clip"
+      ]
+    },
+    "expression": "cs_rank(mul(clip(mul(-1, cs_zscore(pb)), -3, 3), clip(cs_zscore(sub(1, div(ts_mean(turnover, 5), ts_mean(turnover, 60)))), -3, 3)))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb):\n    # === Signal 1: 截面相对低估值信号 ===\n    # 用全宇宙截面z-score近似sector-neutral PB偏离度\n    # 低PB → z-score为负 → 取负后为正 = 低估信号\n    pb_clean = pb.replace([np.inf, -np.inf], np.nan)\n    pb_mean = pb_clean.mean(axis=1)\n    pb_std = pb_clean.std(axis=1)\n    pb_zscore = pb_clean.sub(pb_mean, axis=0).div(pb_std + 1e-8, axis=0)\n    pb_signal = (-pb_zscore).clip(-3, 3)  # 低PB → 正值\n\n    # === Signal 2: 换手率背离缩量信号 ===\n    # 5日均换手率 vs 60日均换手率，计算相对缩量程度\n    turn_5d = turnover.rolling(5, min_periods=3).mean()\n    turn_60d = turnover.rolling(60, min_periods=30).mean()\n    # 缩量程度 = 1 - (近5日/近60日)，比值<1时正值代表缩量\n    turn_shrink = 1 - turn_5d.div(turn_60d + 1e-8)\n    # 截面归一化：同一天中相对缩量更显著的个股得分更高\n    shrink_mean = turn_shrink.mean(axis=1)\n    shrink_std = turn_shrink.std(axis=1)\n    turn_signal = turn_shrink.sub(shrink_mean, axis=0).div(shrink_std + 1e-8, axis=0)\n    turn_signal = turn_signal.clip(-3, 3)  # 缩量更明显 → 正值\n\n    # === 乘法组合：双重确认（两信号必须同时为正才触发强信号）===\n    # 低估(正) × 缩量(正) = 正强信号\n    # 高估(负) × 缩量(正) = 负信号（过滤）\n    # 低估(正) × 放量(负) = 负信号（过滤）\n    factor_raw = pb_signal * turn_signal\n\n    # === 最终截面排序，输出[0,1]分位数 ===\n    factor_final = factor_raw.rank(axis=1, pct=True)\n\n    return factor_final",
+    "train_metrics": {
+      "ic_mean": -0.002484061876342989,
+      "ic_std": 0.09523278403339377,
+      "ic_ir": -0.024030528143310963,
+      "rank_ic_mean": 0.009079691868825655,
+      "rank_ic_std": 0.10488823016000504,
+      "sharpe": -0.5881398856221137,
+      "annual_return": -0.058344103099286684,
+      "max_drawdown": -0.11933624553414575,
+      "calmar": -0.38407671211220495,
+      "turnover": 0.061186937035942725,
+      "ic_cv_std": 0.0072345631885206,
+      "ic_cv_min": -0.011085182518339141
+    },
+    "test_metrics": {
+      "ic_mean": 0.0037034750031809537,
+      "ic_std": 0.09732881069093642,
+      "ic_ir": 0.03805116878435085,
+      "rank_ic_mean": 0.012029243184843375,
+      "rank_ic_std": 0.10322656484492404,
+      "sharpe": 0.24282916090228288,
+      "annual_return": 0.02001238058989996,
+      "max_drawdown": -0.11714248290819966,
+      "calmar": 0.1708379410532295,
+      "turnover": 0.06167060092683937
+    },
+    "step_rewards": {
+      "hypothesis": -0.24840618763429892,
+      "expression": 0.9079691868825654,
+      "code": -0.5881398856221137,
+      "overall": -0.35830257919841374
+    },
+    "ast_depth": 9,
+    "overall_score": -0.35830257919841374,
+    "is_valid": true
+  },
+  {
+    "id": "T0013",
+    "generation": 2,
+    "parent_ids": [
+      "T0009"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "SmallCapTurnoverDivergenceReversal",
+      "category": "量价行为因子",
+      "time_horizon": "短期（5-15个交易日）",
+      "description": "构建'换手率脉冲强度'与'价格响应效率'的背离度作为核心信号：①换手率脉冲强度 = 当日换手率 / 过去20日换手率均值（ts_mean），衡量资金异动烈度；②价格响应效率 = 5日累计收益率 / 同期换手率累计值（量价比），衡量单位资金推动价格的效率；③背离信号 = 换手率脉冲强度的5日均值 减去 价格响应效率的截面标准化值，正值意味着'放量滞涨'（散户追涨但主力出货），负值意味着'缩量上涨'（筹码锁定价格坚挺）；④以过去60日日均成交额的截面排名作为市值分层权重（取排名后1/3小市值股票增强权重），仅在小市值域内对背离信号做截面排名；⑤最终因子取背离信号截面排名的负值（放量滞涨预测下跌，缩量上涨预测上涨），形成'小市值换手量价背离反转因子'。",
+      "expected_mechanism": "A股散户占比超过70%，散户行为具有明显的追涨特征：主力在拉升尾声集中换手出货时，换手率骤升但价格涨幅收窄，形成量价背离（放量滞涨）；反之，主力吸筹阶段换手率低但价格相对坚挺（缩量不跌）。小市值股票信息不对称更强，此类量价背离信号更纯粹——大市值股票有机构研报、北向资金等多方信号干扰，而小市值股票的量价关系更直接反映主力与散户的博弈结构。换手率脉冲捕捉异动时点，价格响应效率识别资金质量，两者背离度在截面上具有显著的均值回归预测力，且5-15日窗口契合A股散户从追涨到离场的典型行为周期。",
+      "key_operators": [
+        "ts_mean",
+        "ts_std",
+        "div",
+        "sub",
+        "cs_rank",
+        "cs_zscore",
+        "delay",
+        "ts_sum",
+        "mul"
+      ]
+    },
+    "expression": "neg(cs_rank(sub(ts_mean(div(turnover, ts_mean(turnover, 20)), 5), cs_zscore(div(ts_ret(close, 5), ts_sum(turnover, 5)))))) where cs_rank(ts_mean(amount, 60)) <= 1/3",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ① 换手率脉冲强度 = 当日换手率 / 过去20日均值\n    turnover_mean_20 = turnover.rolling(20, min_periods=10).mean()\n    turnover_pulse = turnover.div(turnover_mean_20.replace(0, np.nan))\n\n    # ② 价格响应效率 = 5日累计收益率 / 5日换手率累计值\n    ret_5 = close.pct_change(5)\n    turnover_sum_5 = turnover.rolling(5, min_periods=3).sum()\n    price_efficiency = ret_5.div(turnover_sum_5.replace(0, np.nan))\n\n    # ③ 背离信号 = 换手率脉冲5日均值 - 价格响应效率的截面z-score\n    pulse_mean_5 = turnover_pulse.rolling(5, min_periods=3).mean()\n\n    pe_mean = price_efficiency.mean(axis=1)\n    pe_std  = price_efficiency.std(axis=1).replace(0, np.nan)\n    price_eff_csz = price_efficiency.sub(pe_mean, axis=0).div(pe_std, axis=0)\n\n    divergence = pulse_mean_5 - price_eff_csz\n\n    # ④ 小市值分层：用过去60日日均成交额截面排名代理市值\n    avg_amount_60 = amount.rolling(60, min_periods=30).mean()\n    amount_rank_pct = avg_amount_60.rank(axis=1, pct=True)\n    small_cap_mask = amount_rank_pct <= (1.0 / 3.0)   # 成交额最小的1/3 ≈ 小市值\n\n    # ⑤ 仅在小市值域内对背离信号做截面排名，取负值\n    divergence_small = divergence.where(small_cap_mask)   # 非小市值置NaN\n    divergence_rank  = divergence_small.rank(axis=1, pct=True)\n\n    factor = -divergence_rank                             # 正背离(放量滞涨)→负因子值→预测下跌\n    factor = factor.where(small_cap_mask)                 # 大市值股票保持NaN，不参与截面排名\n    return factor",
+    "train_metrics": {
+      "ic_mean": -0.005404791455621007,
+      "ic_std": 0.15493582936740724,
+      "ic_ir": -0.03343482977289275,
+      "rank_ic_mean": -0.012462040844295301,
+      "rank_ic_std": 0.16958949549555663,
+      "sharpe": -0.4389140657237102,
+      "annual_return": -0.06944355013081746,
+      "max_drawdown": -0.16462437268355756,
+      "calmar": -0.22836132318960262,
+      "turnover": 0.14883891467204677,
+      "ic_cv_std": 0.005277622642497748,
+      "ic_cv_min": -0.014164228580616242
+    },
+    "test_metrics": {
+      "ic_mean": -0.0031520119194679156,
+      "ic_std": 0.16470727076045646,
+      "ic_ir": -0.019137053907304875,
+      "rank_ic_mean": -0.008933494996835748,
+      "rank_ic_std": 0.17439174173469685,
+      "sharpe": -0.41729642526874555,
+      "annual_return": -0.06045047461101982,
+      "max_drawdown": -0.22467145248843404,
+      "calmar": -0.26906166289253763,
+      "turnover": 0.14606049141733013
+    },
+    "step_rewards": {
+      "hypothesis": -0.5404791455621007,
+      "expression": -1.2462040844295301,
+      "code": -0.4389140657237102,
+      "overall": -0.9333411789050392
+    },
+    "ast_depth": 9,
+    "overall_score": -0.9333411789050392,
+    "is_valid": true
+  },
+  {
+    "id": "T0014",
+    "generation": 2,
+    "parent_ids": [
+      "T0009",
+      "T0003"
+    ],
+    "origin": "crossover",
+    "hypothesis": {
+      "name": "SmallCap_MultiHorizon_OvernightGap",
+      "category": "量价复合因子",
+      "time_horizon": "短中期（5-20日）",
+      "description": "以20日滚动成交额均值的负对数作为小市值代理信号，同时计算当日开盘相对前收的隔夜缺口在5日（短期）和10日（中期）两个窗口上的均值，分别截面排名后加总形成多周期缺口共振信号，最终将小市值信号与多周期缺口共振信号两路截面排名等权合并，再取最终截面排名输出。",
+      "expected_mechanism": "A股T+1制度下，隔夜缺口反映机构在非交易时段积累买单的意愿。当5日与10日缺口方向一致时（共振），说明资金持续流入而非短暂脉冲；叠加小市值溢价（小市值股票机构关注度低，信息扩散慢），两类信号相互增强，产生显著超额收益。",
+      "key_operators": [
+        "cs_rank",
+        "ts_mean",
+        "delay",
+        "log",
+        "div",
+        "sub",
+        "add"
+      ]
+    },
+    "expression": "cs_rank(add(cs_rank(sub(0, log(ts_mean(amount, 20)))), cs_rank(add(cs_rank(ts_mean(div(sub(open, delay(close, 1)), delay(close, 1)), 10)), cs_rank(ts_mean(div(sub(open, delay(close, 1)), delay(close, 1)), 5))))))",
+    "rationale": "父代A在三个维度均占优：小市值代理信号（负对数成交额）设计精巧、截面排名嵌套结构成熟、隔夜缺口10日均值捕捉中期资金意图。父代B唯一可取之处是其更短的5日窗口，能反映近期短线资金的紧迫性买入意愿。核心组合思路：保留A的'小市值+隔夜动量'骨架，将B的短窗口（5日）与A的中窗口（10日）融合为'多周期隔夜缺口共振'信号——当短期和长期隔夜缺口方向一致时，说明机构持续在盘前积累筹码，信号更可靠；叠加小市值溢价，形成'小市值×隔夜资金共振'复合因子。关键改进：(1)引入多时间尺度防止单一窗口的噪声干扰；(2)对多周期信号先内部排名再加总，确保两个时间尺度的贡献等权且均经过截面标准化；(3)代码层面严格处理前复权价格的除零、对数下界保护和最小观测期，修复父代A代码得分偏低的问题。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ---- 辅助函数 ----\n    def cs_rank(df):\n        \"\"\"截面百分位排名，忽略NaN\"\"\"\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    # ---- 1. 小市值代理信号：20日成交额均值的负对数 ----\n    # 成交额越小 => 小市值股票 => 信号越大\n    rolling_amount = amount.rolling(window=20, min_periods=10).mean()\n    # 防止 log(0)：clip 到极小正数\n    size_signal = -np.log(rolling_amount.clip(lower=1e-6))\n    size_rank = cs_rank(size_signal)\n\n    # ---- 2. 隔夜缺口：当日开盘相对前收涨跌幅 ----\n    prev_close = close.shift(1)\n    # 防止除零：前收盘价 clip 到极小正数\n    overnight_gap = (open - prev_close) / prev_close.clip(lower=1e-6)\n\n    # 中期（10日）隔夜缺口均值 —— 来自父代A的核心信号\n    long_gap_mean = overnight_gap.rolling(window=10, min_periods=5).mean()\n    long_gap_rank = cs_rank(long_gap_mean)\n\n    # 短期（5日）隔夜缺口均值 —— 来自父代B的短窗口洞察\n    short_gap_mean = overnight_gap.rolling(window=5, min_periods=3).mean()\n    short_gap_rank = cs_rank(short_gap_mean)\n\n    # ---- 3. 多周期缺口共振：两个时间尺度排名等权加总后再排名 ----\n    # 当短期与长期方向一致时，共振信号更强\n    momentum_confluence = cs_rank(long_gap_rank + short_gap_rank)\n\n    # ---- 4. 最终因子：小市值信号 + 多周期缺口共振，等权合并后截面排名 ----\n    factor = cs_rank(size_rank + momentum_confluence)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.011701632879774512,
+      "ic_std": 0.13621532826720806,
+      "ic_ir": 0.08708281053984067,
+      "rank_ic_mean": 0.02014165570099324,
+      "rank_ic_std": 0.14186215296465884,
+      "sharpe": 1.2984180612232123,
+      "annual_return": 0.20186737323592602,
+      "max_drawdown": -0.11696998030611064,
+      "calmar": 2.2518775927953767,
+      "turnover": 0.07045492517906034,
+      "ic_cv_std": 0.014993278656316346,
+      "ic_cv_min": -0.010274314972849379
+    },
+    "test_metrics": {
+      "ic_mean": -0.0008979290798132102,
+      "ic_std": 0.16495705598857716,
+      "ic_ir": -0.00544341116196563,
+      "rank_ic_mean": 0.006548287960983653,
+      "rank_ic_std": 0.1719324329452801,
+      "sharpe": -0.25080956450338193,
+      "annual_return": -0.05569893180873098,
+      "max_drawdown": -0.3160965507209488,
+      "calmar": -0.1762086036108069,
+      "turnover": 0.07079138899017232
+    },
+    "step_rewards": {
+      "hypothesis": 1.1701632879774513,
+      "expression": 2.014165570099324,
+      "code": 1.2984180612232123,
+      "overall": 0.9156938554109333
+    },
+    "ast_depth": 0,
+    "overall_score": 0.9156938554109333,
+    "is_valid": true
+  },
+  {
+    "id": "T0015",
+    "generation": 2,
+    "parent_ids": [
+      "T0006",
+      "T0009"
+    ],
+    "origin": "crossover",
+    "hypothesis": {
+      "name": "SmallCap_LowTurnover_OvernightMomentum",
+      "category": "量价复合因子",
+      "time_horizon": "短中期（5-20个交易日）",
+      "description": "三维复合因子：①以成交额滚动均值的负对数代理小市值（规模效应）；②以换手率滚动均值的负对数代理低投机/价值属性（估值代理效应）；③以10日隔夜缺口均值捕捉资金方向动量。三路信号截面排名后等权合成再排名。",
+      "expected_mechanism": "A股规模溢价叠加价值效应：小市值低换手股票通常被机构低配、估值压制；T+1制度下隔夜缺口反映增量资金意愿，持续正隔夜缺口意味着聪明资金在悄然建仓。三因子共振时选股置信度最高：小体量、低投机、资金流入三者同向强化超额收益预期。",
+      "key_operators": [
+        "ts_mean",
+        "log",
+        "delay",
+        "div",
+        "sub",
+        "cs_rank",
+        "add"
+      ]
+    },
+    "expression": "cs_rank(add(add(cs_rank(sub(0, log(ts_mean(amount, 20)))), cs_rank(sub(0, log(ts_mean(turnover, 20))))), cs_rank(ts_mean(div(sub(open, delay(close, 1)), delay(close, 1)), 10))))",
+    "rationale": "父代A的核心优势在于'规模+估值'双因子叠加逻辑（假设1.30分）和代码实现（1.68分），但受限于pb/total_mv不在可用数据列，表达式得分偏低；父代B的优势在于表达式设计（2.05分），用amount作为市值代理、用隔夜缺口衡量资金方向，算子组合精巧。组合策略：①保留父代B成熟的'amount→小市值'代理（-log(ts_mean(amount,20))）和隔夜动量(ts_mean(overnight_ret,10))，②用A的'叠加估值维度'思路，以低换手率作为'反投机/价值'代理信号（A股中低换手往往意味着庄家未介入、筹码稳定，接近价值股特征），取代不可用的PB，形成三维复合因子：小市值+低换手(价值代理)+隔夜动量，三路信号先各自cs_rank再等权加总，最终再次cs_rank，既承接A的多层截面排名框架，又保留B的算子表达精华，且经济逻辑自洽：T+1制度下隔夜缺口是机构建仓成本，小市值低换手票出现持续正隔夜缺口意味着聪明资金悄然吸筹。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ---------- 基础算子 ----------\n    def ts_mean(x, w):\n        return x.rolling(w, min_periods=max(1, int(w * 0.6))).mean()\n\n    def delay(x, d):\n        return x.shift(d)\n\n    def log(x):\n        return np.log(x.clip(lower=1e-8))\n\n    def div(x, y):\n        return x.div(y.replace(0, np.nan))\n\n    def sub(x, y):\n        return x - y\n\n    def add(x, y):\n        return x + y\n\n    def cs_rank(x):\n        \"\"\"截面百分比排名，忽略NaN\"\"\"\n        return x.rank(axis=1, pct=True, na_option='keep')\n\n    # ---------- 信号1：小市值代理（成交额负对数，来自父代B） ----------\n    # 成交额均值越小 ≈ 市值越小，A股规模溢价来源\n    size_signal = cs_rank(-log(ts_mean(amount, 20)))\n\n    # ---------- 信号2：低投机/价值代理（换手率负对数，父代A估值逻辑的可计算替代） ----------\n    # 低换手率 = 筹码稳定、未被过度炒作，类比低PB的价值属性\n    value_signal = cs_rank(-log(ts_mean(turnover, 20)))\n\n    # ---------- 信号3：隔夜缺口动量（来自父代B） ----------\n    # T+1制度下，隔夜缺口 = 当日开盘相对昨日收盘的涨跌幅\n    # 持续正隔夜缺口 = 机构增量资金持续流入信号\n    overnight_ret = div(sub(open, delay(close, 1)), delay(close, 1))\n    momentum_signal = cs_rank(ts_mean(overnight_ret, 10))\n\n    # ---------- 三信号等权合成，再截面排名（父代A多层cs_rank框架） ----------\n    combined = add(add(size_signal, value_signal), momentum_signal)\n    factor = cs_rank(combined)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.007253505286689043,
+      "ic_std": 0.17819426234374858,
+      "ic_ir": 0.04252244570748614,
+      "rank_ic_mean": 0.02785189203472001,
+      "rank_ic_std": 0.1868251984281527,
+      "sharpe": 0.5105810742665797,
+      "annual_return": 0.07870859234393124,
+      "max_drawdown": -0.1796447643961767,
+      "calmar": 0.8372553186074662,
+      "turnover": 0.04210900667468405,
+      "ic_cv_std": 0.01735538640355336,
+      "ic_cv_min": -0.018439923312532466
+    },
+    "test_metrics": {
+      "ic_mean": -0.000991425052548299,
+      "ic_std": 0.2201427870124063,
+      "ic_ir": -0.0045035545611241245,
+      "rank_ic_mean": 0.018462572113650634,
+      "rank_ic_std": 0.2305120268098178,
+      "sharpe": -0.7194233826431431,
+      "annual_return": -0.16028618904652103,
+      "max_drawdown": -0.40904264814492675,
+      "calmar": -0.39185691216660246,
+      "turnover": 0.04097208872163557
+    },
+    "step_rewards": {
+      "hypothesis": 0.7253505286689043,
+      "expression": 2.785189203472001,
+      "code": 0.5105810742665797,
+      "overall": 0.45495987803941274
+    },
+    "ast_depth": 0,
+    "overall_score": 0.45495987803941274,
+    "is_valid": true
+  },
+  {
+    "id": "T0016",
+    "generation": 3,
+    "parent_ids": [
+      "T0010"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "小市值低换手风险调整动量因子",
+      "category": "复合多因子 (规模×价值×动量)",
+      "time_horizon": "中短期 (20-60日持仓)",
+      "description": "将小市值效应、低换手率价值代理信号与风险调整动量信号三路截面排名加权合成。市值代理用amount/turnover构建，低换手率作为PB不可得情况下的价值忽视程度代理，风险调整动量修正了父代B的实现缺陷。",
+      "expected_mechanism": "A股T+1制度下散户主导情绪放大小盘股溢价；低换手率股票被机构忽视形成价值低估；正风险调整动量识别趋势延续而非噪音拉升。三信号同向时协同增强选股，方向分歧时自然对冲异常个股。",
+      "key_operators": [
+        "cs_rank",
+        "log",
+        "div",
+        "ts_mean",
+        "ts_ret",
+        "ts_std",
+        "add",
+        "sub"
+      ]
+    },
+    "expression": "cs_rank(add(add(cs_rank(sub(0, log(div(amount, turnover)))), cs_rank(sub(0, ts_mean(turnover, 20)))), cs_rank(div(ts_ret(close, 20), ts_std(ts_ret(close, 1), 20)))))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 基础算子定义 ──────────────────────────────────────────\n    def cs_rank(df):\n        \"\"\"截面百分位排名，结果在 [0,1] 之间\"\"\"\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    def ts_mean(df, w):\n        \"\"\"时序滚动均值\"\"\"\n        return df.rolling(window=w, min_periods=max(1, w // 2)).mean()\n\n    def ts_std(df, w):\n        \"\"\"时序滚动标准差\"\"\"\n        return df.rolling(window=w, min_periods=max(2, w // 2)).std()\n\n    def ts_ret(df, w):\n        \"\"\"时序 w 期收益率：(x_t - x_{t-w}) / x_{t-w}\"\"\"\n        return df.pct_change(periods=w)\n\n    # ── 信号 1：规模因子（小市值加分）────────────────────────\n    # amount / turnover ≈ 收盘价 × 总股本 ≈ 总市值代理\n    # 修复：链式过滤，先 replace(0) 再对已处理列判断 > 1e-6\n    turnover_safe = turnover.replace(0, np.nan)\n    turnover_safe = turnover_safe.where(turnover_safe > 1e-6, np.nan)\n    mkt_cap_proxy = amount.div(turnover_safe)            # 市值代理（元）\n    log_mkt_cap   = np.log(mkt_cap_proxy.clip(lower=1)) # 避免 log(<=0)\n    size_signal   = cs_rank(-log_mkt_cap)                # 小市值 → 高分\n\n    # ── 信号 2：价值代理（低换手率=被忽视=潜在低估）──────────\n    # 用 20 日平均换手率代理市场关注度，低换手对应低 PB 价值股逻辑\n    avg_turnover  = ts_mean(turnover, 20)\n    value_signal  = cs_rank(-avg_turnover)               # 低换手 → 高分\n\n    # ── 信号 3：风险调整动量（修正父代B实现缺陷）────────────\n    # 正确做法：先算日收益率序列，再用该序列求波动率\n    daily_ret  = ts_ret(close, 1)                        # 日收益率序列\n    mom_20     = ts_ret(close, 20)                       # 20 日累计收益\n    vol_20     = ts_std(daily_ret, 20)                   # 20 日日收益率波动率\n    # 修复：vol_safe 正确完成，过滤极小波动率防除零\n    vol_safe   = vol_20.where(vol_20 > 1e-8, np.nan)\n    mom_signal = cs_rank(mom_20.div(vol_safe))           # 风险调整动量 → 高分\n\n    # ── 合成：三路截面排名加权求和后再截面排名 ──────────────\n    # 对应表达式：cs_rank(add(add(signal1, signal2), signal3))\n    combined = size_signal.add(value_signal).add(mom_signal)\n    factor   = cs_rank(combined)\n\n    # ── A股 T+1 制度：因子在收盘后计算，次日开盘才能建仓 ────\n    # 修复：shift(1) 避免前视偏差，符合 T+1 交易规则\n    factor = factor.shift(1)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.01356788925216948,
+      "ic_std": 0.16753120535438695,
+      "ic_ir": 0.07833046454692749,
+      "rank_ic_mean": 0.016514074389106022,
+      "rank_ic_std": 0.18657002829905905,
+      "sharpe": 1.0615532389279327,
+      "annual_return": 0.19917978446549184,
+      "max_drawdown": -0.13122905597828236,
+      "calmar": 2.253224189463956,
+      "turnover": 0.05219704547745844,
+      "ic_cv_std": 0.011372634537516808,
+      "ic_cv_min": 0.0010227040472323304
+    },
+    "test_metrics": {
+      "ic_mean": 0.003768867714686551,
+      "ic_std": 0.16886375782728844,
+      "ic_ir": 0.022318985217309316,
+      "rank_ic_mean": 0.005255601076672427,
+      "rank_ic_std": 0.18666541561303254,
+      "sharpe": -0.36890703773337735,
+      "annual_return": -0.07017883183526497,
+      "max_drawdown": -0.22563255547979796,
+      "calmar": -0.3110314984734037,
+      "turnover": 0.0529075794055757
+    },
+    "step_rewards": {
+      "hypothesis": 1.3567889252169478,
+      "expression": 1.6514074389106022,
+      "code": 1.0615532389279327,
+      "overall": 1.047917870402419
+    },
+    "ast_depth": 0,
+    "overall_score": 1.047917870402419,
+    "is_valid": true
+  },
+  {
+    "id": "T0017",
+    "generation": 3,
+    "parent_ids": [
+      "T0006"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "低估值+换手率异动价值发现因子",
+      "category": "value_momentum",
+      "time_horizon": "medium(5-20d)",
+      "description": "修正核心逻辑：放弃在大盘股宇宙中失效的规模效应，转而在低PB（估值锚）基础上叠加换手率异动信号（资金关注度变化）。具体构造：截面低PB排名（1/pb的cs_rank）提供估值廉价基础；短期换手率相对其历史均值的标准化偏离（ts_zscore(turnover_ratio, 20)）捕捉资金从'冷漠'转向'关注'的拐点。两者加权组合：当低估值股票出现换手率温和放量（z-score在0.5~2.0区间，非极端投机），意味着散户/机构开始'发现'价值洼地，形成价值修复驱动的中期超额收益。同时用量价背离（价格涨跌与成交量不一致）作为反向验证，过滤虚假信号。",
+      "expected_mechanism": "A股价值因子的核心痛点是缺乏均值回归催化剂，低PB股票可长期处于低估状态（价值陷阱）。换手率异动捕捉的是'散户注意力经济'——A股散户占比高，其资金流入前必有换手率预热阶段。低PB+换手率温和回升的组合信号意味着：①估值安全边际充足（下行保护）；②资金开始关注（上行催化）；③两者同向时，5-20日内价值修复概率显著提升。相比原始假设，此因子在沪深300宇宙内截面离散度更高（换手率个股差异显著），且换手率是日频可获取的高频信号，时效性更强，预期IC可提升至0.04-0.07区间。",
+      "key_operators": [
+        "cs_rank",
+        "div",
+        "ts_mean",
+        "ts_std",
+        "ts_zscore",
+        "add",
+        "mul",
+        "clip",
+        "sub",
+        "sign"
+      ]
+    },
+    "expression": "cs_zscore(mul(mul(cs_rank(div(1, pb)), clip(sub(ts_zscore(turnover, 20), 0.5), 0, 1.5)), clip(sub(1, mul(div(clip(ts_zscore(ts_ret(close, 5), 20), 0, 2), 2), div(clip(ts_zscore(turnover, 20), 0, 2), 2))), 0, 1)))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, pb):\n    # ── 1. 估值锚：B/P 比率截面排名（高排名 = 低估值）──\n    bp = 1.0 / pb.replace(0, np.nan)\n    value_score = bp.rank(axis=1, pct=True)  # cs_rank\n\n    # ── 2. 换手率异动：温和放量窗口 z ∈ [0.5, 2.0] ──\n    turn_mean = turnover.rolling(20, min_periods=10).mean()\n    turn_std  = turnover.rolling(20, min_periods=10).std()\n    turn_z    = (turnover - turn_mean) / turn_std.where(turn_std > 1e-8)\n    # 偏移 0.5 后截断至 [0, 1.5]：仅保留温和放量段\n    moderate_turn = (turn_z - 0.5).clip(lower=0.0, upper=1.5)\n\n    # ── 3. 基础信号：低估值 × 温和换手异动 ──\n    base_signal = value_score * moderate_turn\n\n    # ── 4. 量价背离过滤器 ──\n    # 5 日价格回报的 20 日 z-score\n    ret_5      = close.pct_change(5)\n    ret_mean   = ret_5.rolling(20, min_periods=10).mean()\n    ret_std    = ret_5.rolling(20, min_periods=10).std()\n    ret_z      = (ret_5 - ret_mean) / ret_std.where(ret_std > 1e-8)\n\n    # 价格已抢先拉升程度（归一化至 [0,1]）\n    price_surge = ret_z.clip(lower=0.0, upper=2.0) / 2.0\n    # 换手同步偏高程度（归一化至 [0,1]）\n    vol_surge   = turn_z.clip(lower=0.0, upper=2.0) / 2.0\n\n    # 折扣系数：两者同向偏高则信号已被定价，折扣趋近 0\n    filter_coef = (1.0 - price_surge * vol_surge).clip(lower=0.0)\n\n    # ── 5. 最终因子 = 基础信号 × 过滤折扣 ──\n    factor = base_signal * filter_coef\n\n    # 截面标准化（消除时序量级漂移）\n    f_mean = factor.mean(axis=1)\n    f_std  = factor.std(axis=1)\n    result = factor.sub(f_mean, axis=0).div(\n        f_std.where(f_std > 1e-8), axis=0\n    )\n\n    return result.fillna(0.0)",
+    "train_metrics": {
+      "ic_mean": -0.0022193804867379615,
+      "ic_std": 0.09389121519650699,
+      "ic_ir": -0.021784330724481844,
+      "rank_ic_mean": -0.007172385655543777,
+      "rank_ic_std": 0.10582981399537936,
+      "sharpe": 0.454877645373172,
+      "annual_return": 0.0511399804789914,
+      "max_drawdown": -0.06710710624113689,
+      "calmar": 1.4331595999307671,
+      "turnover": 0.14965047108625898,
+      "ic_cv_std": 0.006770967962259936,
+      "ic_cv_min": -0.01519535222570701
+    },
+    "test_metrics": {
+      "ic_mean": -0.004478624967408439,
+      "ic_std": 0.10333371507510407,
+      "ic_ir": -0.043341371827707205,
+      "rank_ic_mean": -0.013577814157637843,
+      "rank_ic_std": 0.1129896612721259,
+      "sharpe": 0.605821288616297,
+      "annual_return": 0.05748106473076375,
+      "max_drawdown": -0.08109930474245969,
+      "calmar": 0.7087738287436814,
+      "turnover": 0.1501186007698967
+    },
+    "step_rewards": {
+      "hypothesis": -0.22193804867379616,
+      "expression": -0.7172385655543777,
+      "code": 0.454877645373172,
+      "overall": -0.24269393332066114
+    },
+    "ast_depth": 9,
+    "overall_score": -0.24269393332066114,
+    "is_valid": true
+  },
+  {
+    "id": "T0018",
+    "generation": 3,
+    "parent_ids": [
+      "T0011"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "小市值低换手风险调整动量因子",
+      "category": "复合多因子 (规模×价值×动量)",
+      "time_horizon": "中短期 (20-60日持仓)",
+      "description": "将小市值效应、低换手率价值代理信号与风险调整动量信号三路截面排名加权合成。市值代理用amount/turnover构建，低换手率作为PB不可得情况下的价值忽视程度代理，风险调整动量修正了父代B的实现缺陷。",
+      "expected_mechanism": "A股T+1制度下散户主导情绪放大小盘股溢价；低换手率股票被机构忽视形成价值低估；正风险调整动量识别趋势延续而非噪音拉升。三信号同向时协同增强选股，方向分歧时自然对冲异常个股。",
+      "key_operators": [
+        "cs_rank",
+        "log",
+        "div",
+        "ts_mean",
+        "ts_ret",
+        "ts_std",
+        "add",
+        "sub"
+      ]
+    },
+    "expression": "cs_rank(add(add(cs_rank(sub(0, log(div(amount, turnover)))), cs_rank(sub(0, ts_mean(turnover, 20)))), cs_rank(div(ts_ret(close, 20), ts_std(ts_ret(close, 1), 20)))))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 基础算子 ──────────────────────────────────────────────\n    def cs_rank(df):\n        \"\"\"截面百分位排名，结果在 [0,1] 之间\"\"\"\n        return df.rank(axis=1, pct=True, na_option='keep')\n\n    def ts_mean(df, w):\n        \"\"\"时序滚动均值\"\"\"\n        return df.rolling(window=w, min_periods=max(1, w // 2)).mean()\n\n    def ts_std(df, w):\n        \"\"\"时序滚动标准差（ddof=1）\"\"\"\n        return df.rolling(window=w, min_periods=max(2, w // 2)).std()\n\n    def ts_ret(df, w):\n        \"\"\"时序 w 期收益率：(x_t - x_{t-w}) / x_{t-w}\"\"\"\n        return df.pct_change(periods=w)\n\n    # ── 信号 1：规模因子（小市值加分）────────────────────────\n    # amount / turnover ≈ 收盘价 × 总股本 ≈ 总市值代理\n    # cs_rank(sub(0, log(div(amount, turnover))))\n    turnover_safe = turnover.where(turnover > 1e-6, np.nan)\n    mkt_cap_proxy = amount / turnover_safe\n    log_mkt_cap   = np.log(mkt_cap_proxy.clip(lower=1.0))\n    size_signal   = cs_rank(-log_mkt_cap)               # 小市值 → 高分\n\n    # ── 信号 2：价值代理（低换手率 = 被市场忽视 = 潜在低估）──\n    # cs_rank(sub(0, ts_mean(turnover, 20)))\n    avg_turnover  = ts_mean(turnover, 20)\n    value_signal  = cs_rank(-avg_turnover)              # 低换手 → 高分\n\n    # ── 信号 3：风险调整动量 ──────────────────────────────────\n    # cs_rank(div(ts_ret(close, 20), ts_std(ts_ret(close, 1), 20)))\n    daily_ret     = ts_ret(close, 1)                    # 日收益率序列\n    mom_20        = ts_ret(close, 20)                   # 20 日累计收益\n    vol_20        = ts_std(daily_ret, 20)               # 20 日日收益率波动率\n    # FIX ①：补全被截断的 vol_safe 赋值，避免动量信号全为 NaN\n    vol_safe      = vol_20.where(vol_20 > 1e-8, np.nan)\n    mom_signal    = cs_rank(mom_20 / vol_safe)          # 高夏普动量 → 高分\n\n    # ── 合成：三路截面排名相加，再做一次截面排名 ─────────────\n    # FIX ②：表达式最外层是 cs_rank(add(add(s1, s2), s3))，\n    #         必须对合成值再做一次截面排名，而非直接输出加总值\n    combined = size_signal + value_signal + mom_signal\n    factor   = cs_rank(combined)\n\n    # FIX ③：A股 T+1 制度——因子在 T 日收盘后可见，\n    #         最早 T+1 日开盘才能交易，shift(1) 消除前视偏差\n    return factor.shift(1)",
+    "train_metrics": {
+      "ic_mean": 0.01356788925216948,
+      "ic_std": 0.16753120535438695,
+      "ic_ir": 0.07833046454692749,
+      "rank_ic_mean": 0.016514074389106022,
+      "rank_ic_std": 0.18657002829905905,
+      "sharpe": 1.0615532389279327,
+      "annual_return": 0.19917978446549184,
+      "max_drawdown": -0.13122905597828236,
+      "calmar": 2.253224189463956,
+      "turnover": 0.05219704547745844,
+      "ic_cv_std": 0.011372634537516808,
+      "ic_cv_min": 0.0010227040472323304
+    },
+    "test_metrics": {
+      "ic_mean": 0.003768867714686551,
+      "ic_std": 0.16886375782728844,
+      "ic_ir": 0.022318985217309316,
+      "rank_ic_mean": 0.005255601076672427,
+      "rank_ic_std": 0.18666541561303254,
+      "sharpe": -0.36890703773337735,
+      "annual_return": -0.07017883183526497,
+      "max_drawdown": -0.22563255547979796,
+      "calmar": -0.3110314984734037,
+      "turnover": 0.0529075794055757
+    },
+    "step_rewards": {
+      "hypothesis": 1.3567889252169478,
+      "expression": 1.6514074389106022,
+      "code": 1.0615532389279327,
+      "overall": 1.047917870402419
+    },
+    "ast_depth": 0,
+    "overall_score": 1.047917870402419,
+    "is_valid": true
+  },
+  {
+    "id": "T0019",
+    "generation": 3,
+    "parent_ids": [
+      "T0001",
+      "T0003"
+    ],
+    "origin": "crossover",
+    "hypothesis": {
+      "name": "RiskAdjMomentum_GapConfirmed",
+      "category": "动量×机构行为",
+      "time_horizon": "中短期（5-20个交易日）",
+      "description": "将风险调整后的20日动量信号与机构隔夜缺口趋势信号线性叠加：前者捕捉散户情绪驱动的趋势持续性，后者捕捉机构资金在非交易时段的方向性积累意愿。两分量经截面标准化后等权合成，再做截面排名去除整体市场偏差。",
+      "expected_mechanism": "A股T+1制度使隔夜缺口方向反映机构隔夜挂单意愿，连续向上缺口（10日均值为正）表明机构持续增持。当这一机构信号与风险调整动量（强势股风险收益比高）共振时，股票在接下来5-20日超额收益概率最大；反向分歧时两分量抵消，降低误判率。",
+      "key_operators": [
+        "ts_ret",
+        "ts_std",
+        "ts_mean",
+        "ts_delay",
+        "div",
+        "sub",
+        "add",
+        "cs_zscore",
+        "cs_rank"
+      ]
+    },
+    "expression": "cs_rank(add(cs_zscore(div(ts_ret(close, 20), ts_std(ts_ret(close, 1), 20))), cs_zscore(ts_mean(div(sub(open, ts_delay(close, 1)), ts_delay(close, 1)), 10))))",
+    "rationale": "父代A的核心优势在于假设质量高（风险调整动量）和代码实现能力强，但表达式有缺陷（在时序算子内部调用pct_change导致语义混乱）。父代B的表达式结构干净清晰（隔夜缺口比率计算规范），但假设层次较浅。交叉策略：以A的假设框架为主干——散户情绪驱动的风险调整动量；以B的表达式技法为参照修正A的表达式错误，同时将B的隔夜缺口信号作为动量的机构行为确认层融入。逻辑链：A股中散户追涨形成动量持续性（A的假设），而机构资金在非交易时段通过隔夜开盘缺口预埋方向（B的洞察）。两者同向时，信号置信度最高——既有量价动量支撑，又有机构意愿背书，形成'量价动量×机构确认'的复合因子。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── Component 1: Risk-adjusted momentum (Parent A hypothesis, fixed expression) ──\n    # 修正父代A的表达式缺陷：先计算日收益率序列，再求波动率\n    daily_ret = close.pct_change()                          # ts_ret(close, 1)\n    mom_20    = close.pct_change(periods=20)                # ts_ret(close, 20)\n    vol_20    = daily_ret.rolling(window=20).std()          # ts_std(daily_ret, 20)\n    risk_adj_mom = mom_20 / (vol_20 + 1e-8)                # div: Sharpe-like momentum\n\n    # ── Component 2: Overnight gap trend (Parent B expression structure) ──\n    # 隔夜缺口 = (今开 - 昨收) / 昨收\n    prev_close   = close.shift(1)                           # ts_delay(close, 1)\n    overnight_gap = (open - prev_close) / (prev_close + 1e-8)   # div(sub(open, delay), delay)\n    gap_trend     = overnight_gap.rolling(window=10).mean()     # ts_mean(gap, 10)，延长至10日更稳定\n\n    # ── Cross-sectional zscore normalization (axis=1: 对每个交易日横截面标准化) ──\n    def cs_zscore(df):\n        mu  = df.mean(axis=1)\n        sig = df.std(axis=1).replace(0, np.nan)\n        return df.sub(mu, axis=0).div(sig, axis=0)\n\n    z_mom = cs_zscore(risk_adj_mom)   # cs_zscore(risk_adj_mom)\n    z_gap = cs_zscore(gap_trend)      # cs_zscore(gap_trend)\n\n    # ── Equal-weight combination + final cross-sectional rank ──\n    combined = z_mom + z_gap                                # add: 等权叠加\n    factor   = combined.rank(axis=1, pct=True)             # cs_rank → [0, 1]\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.008465411350895588,
+      "ic_std": 0.17447830286951,
+      "ic_ir": 0.04874697631005851,
+      "rank_ic_mean": -0.00335486459833493,
+      "rank_ic_std": 0.1891425436004542,
+      "sharpe": 0.7276789245700764,
+      "annual_return": 0.13753408513498905,
+      "max_drawdown": -0.1177435344506563,
+      "calmar": 1.3293968124239333,
+      "turnover": 0.0793103058358181,
+      "ic_cv_std": 0.0066764959053173785,
+      "ic_cv_min": -0.0038487810526781903
+    },
+    "test_metrics": {
+      "ic_mean": -0.0016812142448416427,
+      "ic_std": 0.1776123069475861,
+      "ic_ir": -0.009465640493807527,
+      "rank_ic_mean": -0.01634922211500633,
+      "rank_ic_std": 0.19669332821511126,
+      "sharpe": 0.2329135785654996,
+      "annual_return": 0.027086076156790373,
+      "max_drawdown": -0.19745984202039107,
+      "calmar": 0.137172580913912,
+      "turnover": 0.08109707091973656
+    },
+    "step_rewards": {
+      "hypothesis": 0.8465411350895587,
+      "expression": -0.335486459833493,
+      "code": 0.7276789245700764,
+      "overall": 0.23090675470975264
+    },
+    "ast_depth": 0,
+    "overall_score": 0.23090675470975264,
+    "is_valid": true
+  },
+  {
+    "id": "T0020",
+    "generation": 3,
+    "parent_ids": [
+      "T0011",
+      "T0014"
+    ],
+    "origin": "crossover",
+    "hypothesis": {
+      "name": "小市值-价值忽视-隔夜缺口共振因子",
+      "category": "多因子合成（规模+价值+行为金融）",
+      "time_horizon": "中短期（5-20日）",
+      "description": "将三路A股特色信号截面排名等权合成：①以amount/turnover的负对数作为小市值代理（剔除流动性干扰后的市值估算），捕捉小市值溢价；②以20日平均换手率的负值作为价值忽视程度代理，低换手率股票往往被市场冷落、存在定价偏低；③利用A股T+1制度下隔夜情绪只能次日开盘释放的特性，构建开盘相对前收的缺口信号，在5日与10日两个窗口各自截面排名后共振叠加，识别持续性情绪动量。三路信号覆盖规模、价值、情绪三个维度，低相关性有利于组合分散。",
+      "expected_mechanism": "小市值溢价：机构覆盖不足导致信息不对称定价偏差；价值忽视：低换手率股票缺乏市场关注，存在系统性低估；隔夜缺口共振：T+1制度使情绪无法日内释放，次日开盘价包含压缩的供需信息，多周期均值过滤噪声后剩余持续信号；三路信号截面排名加总可抑制极端值、提升因子稳定性。",
+      "key_operators": [
+        "cs_rank",
+        "log",
+        "div",
+        "sub",
+        "ts_mean",
+        "delay",
+        "add"
+      ]
+    },
+    "expression": "cs_rank(add(add(cs_rank(sub(0, log(div(amount, turnover)))), cs_rank(sub(0, ts_mean(turnover, 20)))), cs_rank(add(cs_rank(ts_mean(div(sub(open, delay(close, 1)), delay(close, 1)), 5)), cs_rank(ts_mean(div(sub(open, delay(close, 1)), delay(close, 1)), 10))))))",
+    "rationale": "父代A的假设设计最优：三路信号分别捕捉小市值溢价、低换手率价值忽视与风险调整动量，逻辑严密、覆盖面广（得分1.36）。父代B的表达式与代码实现更优雅：嵌套cs_rank层次清晰，且隔夜缺口信号（overnight gap）极具A股特色——T+1制度下当日无法T+0平仓，隔夜情绪只能次日开盘释放，多周期缺口共振是B最有价值的原创信号（表达式2.01、代码1.30）。组合策略：保留A的小市值代理（amount/turnover比单纯amount更精确，因为剔除了换手率的流动性干扰）、低换手率价值忽视信号；用B的多周期隔夜缺口共振（5日+10日）替换A中实现有缺陷的风险调整动量，三路信号各自截面排名后加总再取最终排名。这样既继承了A假设的多维信号框架与更准确的市值代理，又引入了B最具A股特色的行为金融信号，且代码结构采用B的清晰风格。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ---------- 工具函数 ----------\n    def ts_mean(x, w):\n        \"\"\"时序滚动均值，最少需要 60% 的有效数据\"\"\"\n        return x.rolling(window=w, min_periods=max(1, int(w * 0.6))).mean()\n\n    def delay(x, d):\n        \"\"\"时序滞后 d 期\"\"\"\n        return x.shift(d)\n\n    def cs_rank(x):\n        \"\"\"横截面百分位排名，axis=1 对每日全股票排名\"\"\"\n        return x.rank(axis=1, pct=True, na_option='keep')\n\n    # ---------- Signal 1: 小市值代理（负对数）----------\n    # amount / turnover ≈ 市值代理（换手率剔除流动性干扰）\n    # 取负对数：值越大 -> 市值越小 -> 因子值越高\n    mkt_cap_proxy = amount.div(turnover.replace(0.0, np.nan))\n    sig1 = cs_rank(-np.log(mkt_cap_proxy.replace(0.0, np.nan)))\n\n    # ---------- Signal 2: 低换手率价值忽视代理 ----------\n    # 20日均换手率越低，市场关注度越低，价值被忽视程度越高\n    avg_turnover_20 = ts_mean(turnover, 20)\n    sig2 = cs_rank(-avg_turnover_20)\n\n    # ---------- Signal 3: 多周期隔夜缺口共振（A股T+1特色）----------\n    # 隔夜缺口 = (今日开盘 - 昨日收盘) / 昨日收盘\n    # T+1制度下，日内情绪无法完全释放，次日开盘价包含压缩的供需信息\n    prev_close = delay(close, 1)\n    overnight_gap = (open - prev_close).div(prev_close.replace(0.0, np.nan))\n\n    # 5日均缺口截面排名（短期情绪）\n    gap_rank_5 = cs_rank(ts_mean(overnight_gap, 5))\n    # 10日均缺口截面排名（中期情绪）\n    gap_rank_10 = cs_rank(ts_mean(overnight_gap, 10))\n    # 共振：两个周期信号叠加后再排名\n    sig3 = cs_rank(gap_rank_5 + gap_rank_10)\n\n    # ---------- 三路信号等权合成 ----------\n    # 各路信号均为 cs_rank 输出（[0,1] 区间），直接加总后再取截面排名\n    combined = sig1 + sig2 + sig3\n    factor = cs_rank(combined)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.011698639950513293,
+      "ic_std": 0.13788442302245196,
+      "ic_ir": 0.08856715775054658,
+      "rank_ic_mean": 0.021463582202521723,
+      "rank_ic_std": 0.14406685782579667,
+      "sharpe": 1.1795548547848997,
+      "annual_return": 0.18012626554941544,
+      "max_drawdown": -0.12279748027425168,
+      "calmar": 2.586354326155397,
+      "turnover": 0.0697537166509034,
+      "ic_cv_std": 0.016182355141055215,
+      "ic_cv_min": -0.011739141006593434
+    },
+    "test_metrics": {
+      "ic_mean": -0.0009177594413128554,
+      "ic_std": 0.16683405587021766,
+      "ic_ir": -0.0055010317679190885,
+      "rank_ic_mean": 0.007910923961856895,
+      "rank_ic_std": 0.17307379895623154,
+      "sharpe": -0.43247227520979414,
+      "annual_return": -0.08319636688940701,
+      "max_drawdown": -0.31901113111685203,
+      "calmar": -0.26079455785175293,
+      "turnover": 0.06801302449609939
+    },
+    "step_rewards": {
+      "hypothesis": 1.1698639950513294,
+      "expression": 2.1463582202521723,
+      "code": 1.1795548547848997,
+      "overall": 0.9389307437263492
+    },
+    "ast_depth": 0,
+    "overall_score": 0.9389307437263492,
+    "is_valid": true
+  }
+]

@@ -1,0 +1,119 @@
+[
+  {
+    "id": "H1",
+    "name": "波动率调整中期动量",
+    "category": "momentum",
+    "time_horizon": "medium(5-20d)",
+    "description": "过去20日涨幅除以同期波动率，构建风险调整后的动量信号。A股散户情绪驱动的趋势具有持续性，强势股在中期往往继续跑赢。使用ts_ret捕捉20日收益，ts_std归一化波动率，截面排名去除市场整体偏差。",
+    "key_operators": [
+      "ts_ret",
+      "ts_std",
+      "div",
+      "cs_rank"
+    ],
+    "fields_used": [
+      "close"
+    ],
+    "expected_mechanism": "A股散户占比高，羊群效应显著，强势股吸引追涨资金；波动率调整过滤了高波动噪音股票，保留真实趋势信号。中期(20日)动量在A股实证中IC显著为正，机构资金的慢扩散效应强化了动量持续性。"
+  },
+  {
+    "id": "H2",
+    "name": "高换手率短期反转",
+    "category": "mean_reversion",
+    "time_horizon": "short(1-5d)",
+    "description": "当个股换手率在近5日内出现异常峰值（相对20日均值的z-score超高），往往预示散户情绪过热，短期内价格倾向于回调。构建换手率z-score的负值作为反转因子，高换手→做空信号。",
+    "key_operators": [
+      "ts_zscore",
+      "ts_mean",
+      "ts_std",
+      "cs_rank",
+      "sub"
+    ],
+    "fields_used": [
+      "turnover",
+      "close"
+    ],
+    "expected_mechanism": "A股T+1制度下，散户追涨买入的股票次日无法卖出，形成抛压。高换手率（日内频繁换手）伴随情绪顶点，往往是筹码松动的信号。实证显示5日内换手率异常的股票下一周存在显著负超额收益（过热回调效应）。"
+  },
+  {
+    "id": "H3",
+    "name": "隔夜缺口累积微结构因子",
+    "category": "microstructure",
+    "time_horizon": "short(1-5d)",
+    "description": "隔夜缺口定义为当日开盘价相对昨日收盘价的涨跌幅。持续性向上缺口（连续3日开盘高于前收）反映机构资金在非交易时段积累买单的意愿，是强势信号；缺口方向与大小的滚动均值捕捉资金流向趋势。",
+    "key_operators": [
+      "ts_delay",
+      "div",
+      "sub",
+      "ts_mean",
+      "cs_rank"
+    ],
+    "fields_used": [
+      "open",
+      "close"
+    ],
+    "expected_mechanism": "A股夜盘信息（公告、外盘联动）在次日开盘集中反映。机构资金在持续收集筹码时会以高于前收的价格开盘，形成正向隔夜缺口序列。连续向上缺口后日内往往继续上涨（开盘强势延续），是短期动量的微观结构佐证。"
+  },
+  {
+    "id": "H4",
+    "name": "量价背离反转因子",
+    "category": "volume",
+    "time_horizon": "medium(5-20d)",
+    "description": "价涨量缩是典型的量价背离现象，预示上涨动能衰竭。构建10日内价格涨跌幅与成交量变化率之间的负相关性：价格上涨但成交量萎缩（相关系数为负）的股票，后续容易发生反转。取ts_corr(close_ret, volume_delta, 10)的负值作为因子。",
+    "key_operators": [
+      "ts_corr",
+      "ts_ret",
+      "ts_delta",
+      "cs_rank",
+      "sub"
+    ],
+    "fields_used": [
+      "close",
+      "volume",
+      "amount"
+    ],
+    "expected_mechanism": "成交量是市场参与度和信念强度的代理变量。价格上涨时成交量应放大（多方积极入场），若量缩价涨说明买方力量在减弱，浮盈筹码压制后续上涨。反之，价跌量缩预示卖方力量衰竭，可能形成底部。A股主力资金操控下，量价背离往往是出货/吸筹的信号。"
+  },
+  {
+    "id": "H5",
+    "name": "低估值EP截面排序因子",
+    "category": "valuation",
+    "time_horizon": "long(20-60d)",
+    "description": "盈利收益率（EP = 1/PE_TTM）的截面排序，低估值（高EP）股票在长期均值回归驱动下倾向于跑赢。结合价格动量过滤，避免'价值陷阱'：只保留EP高且近期价格未持续下跌的股票（EP排名高 + 5日收益率非极端负值）。",
+    "key_operators": [
+      "div",
+      "cs_rank",
+      "ts_ret",
+      "if_else",
+      "gt",
+      "mul"
+    ],
+    "fields_used": [
+      "pe_ttm",
+      "close"
+    ],
+    "expected_mechanism": "低PE股票在A股机构化程度提升背景下受到价值投资者关注。EP高意味着股票相对盈利能力被低估，存在均值回归空间。结合价格确认过滤（避免持续下跌的价值陷阱），形成'低估值+价格企稳'的复合信号，提升因子胜率。"
+  },
+  {
+    "id": "H6",
+    "name": "小盘股规模溢价+低PB复合因子",
+    "category": "value_momentum",
+    "time_horizon": "medium(5-20d)",
+    "description": "结合规模效应与估值效应的复合因子：-log(total_mv)（小市值加分）与1/pb（低市净率加分）的截面排名加权组合。A股小盘股历史上存在规模溢价，叠加低PB形成'小而美'的价值成长筛选逻辑，两个信号同向时增强，反向时削弱。",
+    "key_operators": [
+      "log",
+      "div",
+      "cs_rank",
+      "add",
+      "mul",
+      "sub"
+    ],
+    "fields_used": [
+      "total_mv",
+      "float_mv",
+      "pb",
+      "close"
+    ],
+    "expected_mechanism": "A股小盘股流动性溢价和信息不对称溢价共同贡献规模效应；低PB反映市场对净资产的低定价，叠加小盘股的高弹性，在风险偏好回升时超额收益显著。两因子截面排名加权既保证了每个子信号的统计显著性，又通过组合降低单因子噪音，适合沪深300的成分股宇宙。"
+  }
+]

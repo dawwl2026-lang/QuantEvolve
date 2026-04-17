@@ -1,0 +1,33 @@
+# Data cache (parquet, regenerable from BaoStock/AkShare)
+data_cache/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+*.env
+.venv/
+venv/
+
+# Secrets
+credentials.json
+*_token.txt
+.claude/settings.local.json

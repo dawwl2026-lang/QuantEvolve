@@ -1,0 +1,152 @@
+[
+  {
+    "id": "H1",
+    "name": "换手率异常反转因子",
+    "category": "mean_reversion",
+    "time_horizon": "short(1-5d)",
+    "description": "当股票近3日换手率相对自身20日均值出现异常放大（超过2倍标准差），往往意味着散户情绪过热或主力出货，短期内价格倾向于反转。通过计算换手率的时序Z分数，识别异常换手事件，用其负值构建反转信号。",
+    "key_operators": [
+      "ts_zscore",
+      "ts_mean",
+      "cs_rank"
+    ],
+    "expected_mechanism": "A股散户占比高，异常换手率通常伴随追涨行为或主力出货，T+1制度使次日无法立即平仓，形成短期超买超卖，价格随后均值回归。"
+  },
+  {
+    "id": "H2",
+    "name": "量价背离动量因子",
+    "category": "momentum",
+    "time_horizon": "medium(5-20d)",
+    "description": "价格上涨但成交量萎缩（价涨量缩）意味着上涨缺乏资金支撑，反之价跌量增意味着抛压沉重。用10日价格涨跌幅与10日成交量变化率的负相关性（背离程度）构建因子：背离度越大，未来走弱概率越高，因此取负值作为看空信号。",
+    "key_operators": [
+      "ts_corr",
+      "ts_ret",
+      "ts_delta",
+      "cs_rank"
+    ],
+    "expected_mechanism": "量是价的先行指标，量价背离反映市场内在矛盾：无量上涨持续性差，缩量下跌后若放量反弹则强势。A股资金驱动特征使量价关系尤为重要。"
+  },
+  {
+    "id": "H3",
+    "name": "日内振幅波动率因子",
+    "category": "volatility",
+    "time_horizon": "short(1-5d)",
+    "description": "用每日(high-low)/close衡量日内振幅，计算过去5日振幅的均值与近期变化趋势。振幅突然放大往往预示不确定性上升或主力洗盘，振幅连续收窄则可能酝酿方向性突破。构建振幅趋势指标：近3日振幅均值 vs 近10日振幅均值之比的截面排名。",
+    "key_operators": [
+      "sub",
+      "div",
+      "ts_mean",
+      "cs_rank",
+      "ts_delta"
+    ],
+    "expected_mechanism": "日内高低价差反映市场分歧程度。A股涨跌停板限制使振幅具有天然上限，振幅收窄后的突破更具方向性。短期振幅扩大后的反转收益可观。"
+  },
+  {
+    "id": "H4",
+    "name": "隔夜缺口持续性因子",
+    "category": "microstructure",
+    "time_horizon": "short(1-5d)",
+    "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+    "key_operators": [
+      "ts_delay",
+      "div",
+      "sub",
+      "ts_sum",
+      "cs_zscore"
+    ],
+    "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+  },
+  {
+    "id": "H5",
+    "name": "成交额集中度流动性因子",
+    "category": "liquidity",
+    "time_horizon": "medium(5-20d)",
+    "description": "计算近5日单日成交额占近20日总成交额的集中度（类似HHI指数）。成交额高度集中于某几天意味着流动性不稳定，可能存在主力操控或事件驱动。集中度高的股票风险溢价高，长期收益反而偏低（流动性溢价反转）。",
+    "key_operators": [
+      "ts_sum",
+      "div",
+      "power",
+      "ts_mean",
+      "cs_rank"
+    ],
+    "expected_mechanism": "成交额分布不均匀反映流动性质量差，机构资金规避此类股票。A股中小盘股经常出现单日天量后随即缩量，这种流动性集中往往是主力出货信号，后续收益偏负。"
+  },
+  {
+    "id": "H6",
+    "name": "上下影线情绪博弈因子",
+    "category": "sentiment",
+    "time_horizon": "short(1-5d)",
+    "description": "上影线比例=(high-close)/(high-low)反映上方抛压，下影线比例=(close-low)/(high-low)反映下方支撑力度。计算近5日（下影线比例-上影线比例）的滚动均值，持续出现长下影线短上影线表明多方意愿强，形成短期看多信号。",
+    "key_operators": [
+      "sub",
+      "div",
+      "ts_mean",
+      "cs_rank",
+      "clip"
+    ],
+    "expected_mechanism": "上下影线是多空博弈的直观体现。A股散户博弈性强，长下影线（'针形底'）往往引发跟风买入；连续下影线支撑代表主力护盘意愿。此因子捕捉日内多空力量对比的积累效应。"
+  },
+  {
+    "id": "H7",
+    "name": "中期价格动量-波动率比因子",
+    "category": "momentum",
+    "time_horizon": "medium(5-20d)",
+    "description": "经波动率调整的中期动量因子（类Sharpe动量）：计算过去20日收益率均值除以过去20日收益率标准差，剔除高波动率导致的虚假动量。相比原始动量，波动率调整后的动量在A股中信噪比更高，尤其对中小盘有效。",
+    "key_operators": [
+      "ts_mean",
+      "ts_std",
+      "ts_ret",
+      "div",
+      "cs_rank"
+    ],
+    "expected_mechanism": "纯价格动量在A股中受高波动噪音干扰严重。波动率调整相当于计算信息比率，筛选出'稳定上涨'而非'剧烈波动'的股票。A股机构化程度提升后，稳定趋势的持续性增强。"
+  },
+  {
+    "id": "H8",
+    "name": "换手率趋势与价格趋势协同因子",
+    "category": "volume",
+    "time_horizon": "medium(5-20d)",
+    "description": "同时考察换手率趋势（近5日换手率均值/近20日换手率均值）与价格趋势（近5日涨幅/近20日涨幅）的协同性。量增价涨的协同上升为强势信号（两者均>1时取乘积），量价均弱则看空。用两个比率的乘积取截面排名构建复合因子。",
+    "key_operators": [
+      "ts_mean",
+      "div",
+      "ts_ret",
+      "mul",
+      "cs_rank",
+      "if_else",
+      "gt"
+    ],
+    "expected_mechanism": "量价同向协同是资金驱动行情的最直接证据。A股板块轮动特征明显，量价齐升的板块往往具有持续性，而量价背离则快速衰减。此因子通过双重确认提高信号质量。"
+  },
+  {
+    "id": "H9",
+    "name": "长期均值回归-过度反应因子",
+    "category": "mean_reversion",
+    "time_horizon": "long(20-60d)",
+    "description": "基于行为金融学过度反应假说：计算股票过去60日累计收益率的截面排名，历史上涨最多的股票（赢家组合）往往在未来1-3个月出现反转，历史跌幅最大的股票（输家组合）则均值回归上涨。取60日累计收益的截面排名负值作为反转因子。",
+    "key_operators": [
+      "ts_ret",
+      "cs_rank",
+      "ts_delay",
+      "sub"
+    ],
+    "expected_mechanism": "A股散户主导导致过度反应和动量追逐普遍。季度末机构调仓、年报效应等周期性因素加速均值回归。60日窗口恰好覆盖一个完整的月度调仓周期，反转效应在此时间尺度上最为显著。"
+  },
+  {
+    "id": "H10",
+    "name": "成交量偏度微观结构因子",
+    "category": "microstructure",
+    "time_horizon": "short(1-5d)",
+    "description": "计算过去10日日成交量时序的偏度（ts_skew）。成交量分布右偏（偶有天量）往往说明存在单边资金集中买入或出货行为；左偏则成交平稳。结合量的偏度方向与近期价格涨跌方向：量右偏+价格下跌=主力出货（看空），量右偏+价格上涨=主力吸筹（看多），构建条件因子。",
+    "key_operators": [
+      "ts_skew",
+      "ts_ret",
+      "if_else",
+      "gt",
+      "mul",
+      "cs_zscore",
+      "sign"
+    ],
+    "expected_mechanism": "成交量偏度捕捉资金行为的不对称性。A股主力资金往往通过集中交易掌控股价节奏，天量出现的时机和方向蕴含信息。此因子通过量的分布形态与价格趋势的交互，识别主力行为模式，具有独特的微观结构alpha来源。"
+  }
+]

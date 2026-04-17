@@ -1,0 +1,1184 @@
+{
+  "generation": 9,
+  "population": [
+    {
+      "id": "T0004",
+      "generation": 0,
+      "parent_ids": [],
+      "origin": "original",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(ts_sum(sub(div(open, ts_delay(close, 1)), 1), 5))",
+      "rationale": "隔夜缺口 = open/prev_close - 1，捕捉隔夜信息的集中释放。ts_sum对过去5日缺口累加，幅度越大说明机构持续同向买卖力度越强；同向缺口（符号相同）会相互叠加，反向缺口则抵消，天然筛出方向一致性。最后cs_zscore做截面标准化，消除市场整体跳空偏差，突出个股相对强弱，构成短期动量信号。",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 计算隔夜缺口 = open / prev_close - 1\n    # 使用 ts_delay(close, 1) 获取前一日收盘价，避免前视偏差\n    prev_close = close.shift(1)\n\n    # 防止除零：前收为0或NaN时置NaN\n    prev_close_safe = prev_close.replace(0, np.nan)\n    overnight_gap = open / prev_close_safe - 1\n\n    # 剔除异常值（停牌、复权跳变等）：超过±20%的缺口视为噪声\n    overnight_gap = overnight_gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 过去5日缺口累计值\n    # 同向缺口叠加→信号增强；反向缺口抵消→无持续性，天然体现一致性\n    gap_sum_5 = overnight_gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，突出个股相对持续动量\n    cross_mean = gap_sum_5.mean(axis=1)\n    cross_std  = gap_sum_5.std(axis=1).replace(0, np.nan)\n    factor = gap_sum_5.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    # 最终填充：仍为NaN的位置（如上市首日）保留NaN\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.026066476693358605,
+        "ic_std": 0.15177097367407422,
+        "ic_ir": 0.17174876105977915,
+        "rank_ic_mean": 0.0023241845180638587,
+        "rank_ic_std": 0.12811136286836874,
+        "sharpe": 0.395460460238188,
+        "annual_return": 0.04716347702501755,
+        "max_drawdown": -0.2881721563127471,
+        "calmar": 0.16366424025307993,
+        "turnover": 0.12625809896011653
+      },
+      "test_metrics": {
+        "ic_mean": -0.0005048365832923379,
+        "ic_std": 0.17635929963640123,
+        "ic_ir": -0.0028625458613929407,
+        "rank_ic_mean": -0.00508205583570619,
+        "rank_ic_std": 0.1686647009117101,
+        "sharpe": 0.053201721464572256,
+        "annual_return": -0.006632949694626689,
+        "max_drawdown": -0.29683835621672744,
+        "calmar": -0.022345325513741368,
+        "turnover": 0.126912137569251
+      },
+      "step_rewards": {
+        "hypothesis": 2.6066476693358607,
+        "expression": 0.23241845180638587,
+        "code": 0.395460460238188,
+        "overall": 0.9635447764409274
+      },
+      "ast_depth": 9,
+      "overall_score": 0.9635447764409274,
+      "is_valid": true
+    },
+    {
+      "id": "T0049",
+      "generation": 5,
+      "parent_ids": [
+        "T0011"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sub(div(open, ts_delay(close, 1)), 1), 5), abs(ts_mean(sign(sub(div(open, ts_delay(close, 1)), 1)), 5))))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 5日缺口累计值 — ts_sum(gap, 5)\n    # 连续正缺口 → 大正数；方向交替 → 自然抵消趋近零\n    # 同时保留幅度信息（大缺口贡献更多）\n    gap_cumsum = gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 缺口方向一致性 — abs(ts_mean(sign(gap), 5))\n    # sign(gap) ∈ {-1, 0, +1}，均值范围 [-1, 1]\n    # abs 后得到 [0, 1]：0=方向完全交替，1=方向完全一致\n    # 有界，不会因 std→0 而爆炸\n    gap_sign = np.sign(gap)\n    gap_consistency = gap_sign.rolling(window=5, min_periods=3).mean().abs()\n\n    # Step 4: 一致性加权累计缺口 — mul(cumsum, consistency)\n    # 大幅度 + 高一致性 → 强信号\n    # 大幅度 + 低一致性（方向交替）→ 信号被压缩\n    # 精确对应假设：'连续同向缺口代表趋势信息持续流入'\n    weighted_gap = gap_cumsum * gap_consistency\n\n    # Step 5: 截面 Z-score — cs_zscore(weighted_gap)\n    # 消除当日市场整体隔夜偏差（如大盘集体高开/低开）\n    cross_mean = weighted_gap.mean(axis=1)\n    cross_std  = weighted_gap.std(axis=1).replace(0, np.nan)\n    factor = weighted_gap.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.025070262236906744,
+        "ic_std": 0.1453177262955017,
+        "ic_ir": 0.17252033097412145,
+        "rank_ic_mean": 0.0018561540906736034,
+        "rank_ic_std": 0.11726839542355581,
+        "sharpe": 0.4219188339636655,
+        "annual_return": 0.048155711885867314,
+        "max_drawdown": -0.344654903028676,
+        "calmar": 0.13972153438902524,
+        "turnover": 0.14269489378267453
+      },
+      "test_metrics": {
+        "ic_mean": 0.003212915321066023,
+        "ic_std": 0.15225693112127106,
+        "ic_ir": 0.021101931435272194,
+        "rank_ic_mean": -0.008100728695496889,
+        "rank_ic_std": 0.1422489910404813,
+        "sharpe": -0.33774769641262375,
+        "annual_return": -0.05736240703218787,
+        "max_drawdown": -0.2882560563575716,
+        "calmar": -0.19899809827770554,
+        "turnover": 0.14382126500977974
+      },
+      "step_rewards": {
+        "hypothesis": 2.507026223690674,
+        "expression": 0.18561540906736035,
+        "code": 0.4219188339636655,
+        "overall": 0.9201205634979486
+      },
+      "ast_depth": 0,
+      "overall_score": 0.9201205634979486,
+      "is_valid": true
+    },
+    {
+      "id": "T0059",
+      "generation": 6,
+      "parent_ids": [
+        "T0011"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(abs(ts_mean(sign(sub(div(open, ts_delay(close, 1)), 1)), 5)), ts_sum(sub(div(open, ts_delay(close, 1)), 1), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜跳空缺口 gap = open/prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 方向一致性权重 = abs(ts_mean(sign(gap), 5))\n    # 5日符号均值绝对值 ∈ [0, 1]\n    # 全同向 → 1.0（强一致性）；正负交替 → 0.0（无一致性）\n    sign_gap = np.sign(gap)\n    consistency_weight = sign_gap.rolling(window=5, min_periods=3).mean().abs()\n\n    # Step 3: 有符号累计幅度 = ts_sum(gap, 5)\n    # 持续正缺口 → 正值；持续负缺口 → 负值；保留动量方向\n    cumulative_gap = gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 4: 一致性加权累计幅度\n    # mul(abs(ts_mean(sign(gap),5)), ts_sum(gap,5))\n    # 仅当方向高度一致 AND 幅度较大时因子值才显著，避免 std→0 的数值爆炸\n    weighted_signal = consistency_weight * cumulative_gap\n\n    # Step 5: 截面 Z-score 消除当日市场整体偏差\n    # cs_zscore(weighted_signal)\n    cross_mean = weighted_signal.mean(axis=1)\n    cross_std  = weighted_signal.std(axis=1).replace(0, np.nan)\n    factor = weighted_signal.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.025070262236906744,
+        "ic_std": 0.1453177262955017,
+        "ic_ir": 0.17252033097412145,
+        "rank_ic_mean": 0.0018561540906736034,
+        "rank_ic_std": 0.11726839542355581,
+        "sharpe": 0.4219188339636655,
+        "annual_return": 0.048155711885867314,
+        "max_drawdown": -0.344654903028676,
+        "calmar": 0.13972153438902524,
+        "turnover": 0.14269489378267453
+      },
+      "test_metrics": {
+        "ic_mean": 0.003212915321066023,
+        "ic_std": 0.15225693112127106,
+        "ic_ir": 0.021101931435272194,
+        "rank_ic_mean": -0.008100728695496889,
+        "rank_ic_std": 0.1422489910404813,
+        "sharpe": -0.33774769641262375,
+        "annual_return": -0.05736240703218787,
+        "max_drawdown": -0.2882560563575716,
+        "calmar": -0.19899809827770554,
+        "turnover": 0.14382126500977974
+      },
+      "step_rewards": {
+        "hypothesis": 2.507026223690674,
+        "expression": 0.18561540906736035,
+        "code": 0.4219188339636655,
+        "overall": 0.9201205634979486
+      },
+      "ast_depth": 0,
+      "overall_score": 0.9201205634979486,
+      "is_valid": true
+    },
+    {
+      "id": "T0077",
+      "generation": 8,
+      "parent_ids": [
+        "T0050"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(abs(ts_mean(sign(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2)), 5)), ts_sum(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1（严格无前视）\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # Step 2: clip(-0.2, 0.2) — 剔除停牌/除权复权极值污染\n    gap_clipped = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 3: 方向一致性强度 = abs(ts_mean(sign(gap), 5))\n    # ★ 核心修正：取 abs() 剥离符号，仅保留「一致程度」∈ [0, 1]\n    # 原版 consistency × sum：连续下跌时 (-1) × (负sum) = 正值\n    #   → 空头动量被错误识别为多头，RankIC 方向完全反转\n    # 修正后：abs_consistency 作为纯放大器，不携带方向信息\n    abs_consistency = (\n        np.sign(gap_clipped)\n        .rolling(window=5, min_periods=3)\n        .mean()\n        .abs()\n    )\n\n    # Step 4: 5日累计净缺口幅度（保留方向符号）\n    # gap_sum > 0 → 净向上动量；gap_sum < 0 → 净向下动量\n    gap_sum = gap_clipped.rolling(window=5, min_periods=3).sum()\n\n    # Step 5: 一致性放大 × 方向幅度\n    # 连续同向上涨：abs_consistency≈1，gap_sum>0 → 强正信号 ✓\n    # 连续同向下跌：abs_consistency≈1，gap_sum<0 → 强负信号 ✓（原版此处为正，BUG）\n    # 方向交替震荡：abs_consistency≈0 → 信号自然压制至零 ✓\n    combined = abs_consistency * gap_sum\n\n    # Step 6: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，聚焦个股相对一致性动量\n    cross_mean = combined.mean(axis=1)\n    cross_std = combined.std(axis=1).replace(0, np.nan)\n    factor = combined.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.025070262236906744,
+        "ic_std": 0.1453177262955017,
+        "ic_ir": 0.17252033097412145,
+        "rank_ic_mean": 0.0018561540906736034,
+        "rank_ic_std": 0.11726839542355581,
+        "sharpe": 0.4219188339636655,
+        "annual_return": 0.048155711885867314,
+        "max_drawdown": -0.344654903028676,
+        "calmar": 0.13972153438902524,
+        "turnover": 0.14269489378267453
+      },
+      "test_metrics": {
+        "ic_mean": 0.003212915321066023,
+        "ic_std": 0.15225693112127106,
+        "ic_ir": 0.021101931435272194,
+        "rank_ic_mean": -0.008100728695496889,
+        "rank_ic_std": 0.1422489910404813,
+        "sharpe": -0.33774769641262375,
+        "annual_return": -0.05736240703218787,
+        "max_drawdown": -0.2882560563575716,
+        "calmar": -0.19899809827770554,
+        "turnover": 0.14382126500977974
+      },
+      "step_rewards": {
+        "hypothesis": 2.507026223690674,
+        "expression": 0.18561540906736035,
+        "code": 0.4219188339636655,
+        "overall": 0.9201205634979486
+      },
+      "ast_depth": 0,
+      "overall_score": 0.9201205634979486,
+      "is_valid": true
+    },
+    {
+      "id": "T0028",
+      "generation": 3,
+      "parent_ids": [
+        "T0011"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sub(div(open, ts_delay(close, 1)), 1), 5), div(abs(ts_sum(sign(sub(div(open, ts_delay(close, 1)), 1)), 5)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 gap = open / prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 5日累计缺口幅度 = ts_sum(gap, 5)\n    # 对应假设中「累计幅度」，比 ts_mean 保留绝对量级\n    cumulative_gap = gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 5日缺口方向一致性 = |ts_sum(sign(gap), 5)| / 5\n    # 全部同向 → 1.0；完全交替 → 0.0~0.2\n    # 用 sign 的累计和而非 std，避免5点 std 噪声过大\n    gap_sign = np.sign(gap)\n    sign_sum = gap_sign.rolling(window=5, min_periods=3).sum()\n    consistency = sign_sum.abs() / 5.0   # [0, 1]\n\n    # Step 4: 综合信号 = 累计幅度 × 方向一致性\n    # mul(ts_sum(gap,5), div(abs(ts_sum(sign(gap),5)), 5))\n    # 连续同向大缺口 → 幅度大且一致性高 → 高分\n    # 方向交替或幅度小 → 任一项趋近0 → 信号衰减\n    combined = cumulative_gap * consistency\n\n    # Step 5: 截面 Z-score，消除当日市场整体跳空偏差\n    # cs_zscore(combined)\n    cross_mean = combined.mean(axis=1)\n    cross_std  = combined.std(axis=1).replace(0, np.nan)\n    factor = combined.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.024780372937563303,
+        "ic_std": 0.1447419515745303,
+        "ic_ir": 0.17120380558640896,
+        "rank_ic_mean": 0.0018527966623553176,
+        "rank_ic_std": 0.11726582541259996,
+        "sharpe": 0.41917407065825324,
+        "annual_return": 0.047769452595152195,
+        "max_drawdown": -0.34511318412848685,
+        "calmar": 0.1384167710537754,
+        "turnover": 0.14269746659872706
+      },
+      "test_metrics": {
+        "ic_mean": 0.003212915321066023,
+        "ic_std": 0.15225693112127106,
+        "ic_ir": 0.021101931435272194,
+        "rank_ic_mean": -0.008100728695496889,
+        "rank_ic_std": 0.1422489910404813,
+        "sharpe": -0.33774769641262375,
+        "annual_return": -0.05736240703218787,
+        "max_drawdown": -0.2882560563575716,
+        "calmar": -0.19899809827770554,
+        "turnover": 0.14382126500977974
+      },
+      "step_rewards": {
+        "hypothesis": 2.4780372937563304,
+        "expression": 0.18527966623553177,
+        "code": 0.41917407065825324,
+        "overall": 0.9105132563399642
+      },
+      "ast_depth": 0,
+      "overall_score": 0.9105132563399642,
+      "is_valid": true
+    },
+    {
+      "id": "T0067",
+      "generation": 7,
+      "parent_ids": [
+        "T0038"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5), abs(ts_sum(sign(sub(div(open, ts_delay(close, 1)), 1)), 5))))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1（无前视偏差）\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # Step 2: clip(-0.2, 0.2) 去除停牌/复权极值污染\n    gap_clipped = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 3: 【分量A】5日累计净动量幅度（带方向）\n    # ts_sum(gap_clipped, 5)：净正缺口>0，净负缺口<0，震荡≈0\n    gap_sum = gap_clipped.rolling(window=5, min_periods=3).sum()\n\n    # Step 4: 【分量B】5日方向一致性强度\n    # sign(gap) ∈ {-1, 0, +1}，ts_sum ∈ [-5, +5]\n    # abs 取绝对值：5=5日完全同向（最强一致性），0=完全震荡（无方向性）\n    # 注意：sign 作用于原始 gap，clip 不改变符号，结果等价\n    gap_sign = np.sign(gap)\n    direction_consistency = gap_sign.rolling(window=5, min_periods=3).sum().abs()\n\n    # Step 5: 乘法融合——幅度 × 一致性\n    # 设计逻辑：\n    #   连续同向大缺口 → gap_sum 大且同号，direction_consistency=5 → 乘积大\n    #   同向但幅度小   → gap_sum 小，乘积小（幅度约束）\n    #   震荡缺口       → direction_consistency→0，乘积→0（一致性惩罚）\n    # 关键改进：彻底规避 sum/std 的除零不稳定，一致性用加法聚合而非方差倒数\n    combined = gap_sum * direction_consistency\n\n    # Step 6: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，聚焦个股相对一致性动量\n    cross_mean = combined.mean(axis=1)\n    cross_std = combined.std(axis=1).replace(0, np.nan)\n    factor = combined.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.024780372937563303,
+        "ic_std": 0.14474195157453026,
+        "ic_ir": 0.171203805586409,
+        "rank_ic_mean": 0.0018527966623553176,
+        "rank_ic_std": 0.11726582541259996,
+        "sharpe": 0.41917407065825324,
+        "annual_return": 0.047769452595152195,
+        "max_drawdown": -0.34511318412848685,
+        "calmar": 0.1384167710537754,
+        "turnover": 0.14269746659872706
+      },
+      "test_metrics": {
+        "ic_mean": 0.0032129153210660242,
+        "ic_std": 0.15225693112127106,
+        "ic_ir": 0.0211019314352722,
+        "rank_ic_mean": -0.008100728695496889,
+        "rank_ic_std": 0.1422489910404813,
+        "sharpe": -0.33774769641262375,
+        "annual_return": -0.05736240703218787,
+        "max_drawdown": -0.2882560563575716,
+        "calmar": -0.19899809827770554,
+        "turnover": 0.14382126500977974
+      },
+      "step_rewards": {
+        "hypothesis": 2.4780372937563304,
+        "expression": 0.18527966623553177,
+        "code": 0.41917407065825324,
+        "overall": 0.9105132563399642
+      },
+      "ast_depth": 0,
+      "overall_score": 0.9105132563399642,
+      "is_valid": true
+    },
+    {
+      "id": "T0087",
+      "generation": 9,
+      "parent_ids": [
+        "T0011"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(abs(ts_sum(sign(sub(div(open, ts_delay(close, 1)), 1)), 5)), ts_sum(sub(div(open, ts_delay(close, 1)), 1), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，严格无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n    # 对应算子：sub(div(open, ts_delay(close, 1)), 1)\n\n    # Step 2: 方向一致性权重 = |Σ sign(gap)| over 5 days\n    # 全5日同向 → 5；4:1 → 3；完全交替 → 0/1\n    # 对应算子：abs(ts_sum(sign(gap), 5))\n    sign_consistency = np.sign(gap).rolling(window=5, min_periods=3).sum().abs()\n\n    # Step 3: 5日累计缺口（保留方向 + 幅度）\n    # 对应算子：ts_sum(gap, 5)\n    cum_gap = gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 4: 一致性加权累计缺口\n    # 连续同向：sign_consistency=5，信号被放大 → 强动量\n    # 方向交替：sign_consistency→0，信号被压制 → 无效噪声\n    # 对应算子：mul(sign_consistency, cum_gap)\n    weighted_gap = sign_consistency * cum_gap\n\n    # Step 5: 截面 Z-score，消除当日市场整体偏差\n    # 对应算子：cs_zscore(weighted_gap)\n    cross_mean = weighted_gap.mean(axis=1)\n    cross_std  = weighted_gap.std(axis=1).replace(0, np.nan)\n    factor = weighted_gap.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.024780372937563303,
+        "ic_std": 0.14474195157453026,
+        "ic_ir": 0.171203805586409,
+        "rank_ic_mean": 0.0018527966623553176,
+        "rank_ic_std": 0.11726582541259996,
+        "sharpe": 0.41917407065825324,
+        "annual_return": 0.047769452595152195,
+        "max_drawdown": -0.34511318412848685,
+        "calmar": 0.1384167710537754,
+        "turnover": 0.14269746659872706
+      },
+      "test_metrics": {
+        "ic_mean": 0.0032129153210660242,
+        "ic_std": 0.15225693112127106,
+        "ic_ir": 0.0211019314352722,
+        "rank_ic_mean": -0.008100728695496889,
+        "rank_ic_std": 0.1422489910404813,
+        "sharpe": -0.33774769641262375,
+        "annual_return": -0.05736240703218787,
+        "max_drawdown": -0.2882560563575716,
+        "calmar": -0.19899809827770554,
+        "turnover": 0.14382126500977974
+      },
+      "step_rewards": {
+        "hypothesis": 2.4780372937563304,
+        "expression": 0.18527966623553177,
+        "code": 0.41917407065825324,
+        "overall": 0.9105132563399642
+      },
+      "ast_depth": 0,
+      "overall_score": 0.9105132563399642,
+      "is_valid": true
+    },
+    {
+      "id": "T0011",
+      "generation": 1,
+      "parent_ids": [
+        "T0004"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(div(ts_mean(sub(div(open, ts_delay(close, 1)), 1), 5), ts_std(sub(div(open, ts_delay(close, 1)), 1), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) 对应 close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 缺口一致性 = ts_mean(gap,5) / ts_std(gap,5)  —— 缺口方向的 t 统计量\n    # 连续同向缺口：均值大、标准差小 → 比值高（一致性强）\n    # 方向交替缺口：均值趋近 0 或标准差大 → 比值低（一致性弱）\n    # 对应算子：div(ts_mean(gap, 5), ts_std(gap, 5))\n    gap_mean = gap.rolling(window=5, min_periods=3).mean()\n    gap_std  = gap.rolling(window=5, min_periods=3).std().replace(0, np.nan)\n    gap_consistency = gap_mean / gap_std\n\n    # Step 3: 截面 Z-score —— 消除当日市场整体偏差\n    # 对应算子：cs_zscore(gap_consistency)\n    cross_mean = gap_consistency.mean(axis=1)\n    cross_std  = gap_consistency.std(axis=1).replace(0, np.nan)\n    factor = gap_consistency.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.019752915217891107,
+        "ic_std": 0.12639662314419525,
+        "ic_ir": 0.156277238477777,
+        "rank_ic_mean": 0.002826823435799656,
+        "rank_ic_std": 0.1133796947217051,
+        "sharpe": 0.6445177293146382,
+        "annual_return": 0.07524623776919759,
+        "max_drawdown": -0.20454522929965363,
+        "calmar": 0.3678709008605805,
+        "turnover": 0.1332229700372195
+      },
+      "test_metrics": {
+        "ic_mean": -0.007424331036302757,
+        "ic_std": 0.11512507658201236,
+        "ic_ir": -0.06448926034819044,
+        "rank_ic_mean": -0.010695631642364629,
+        "rank_ic_std": 0.12810666226017564,
+        "sharpe": -0.9051640579716824,
+        "annual_return": -0.11196087596991,
+        "max_drawdown": -0.3140964525215113,
+        "calmar": -0.35645380605577587,
+        "turnover": 0.13254135793546712
+      },
+      "step_rewards": {
+        "hypothesis": 1.9752915217891107,
+        "expression": 0.2826823435799656,
+        "code": 0.6445177293146382,
+        "overall": 0.8798698856457666
+      },
+      "ast_depth": 0,
+      "overall_score": 0.8798698856457666,
+      "is_valid": true
+    },
+    {
+      "id": "T0084",
+      "generation": 9,
+      "parent_ids": [
+        "T0077"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(div(ts_mean(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5), ts_std(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1（严格无前视）\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # Step 2: clip(-0.2, 0.2) — 剔除停牌/除权复权极值污染\n    gap_clipped = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 3: 5日滚动均值 — 捕捉净方向 × 幅度\n    # 连续同向上涨 → 显著正值；连续同向下跌 → 显著负值；混乱 → 趋近0\n    gap_mean = gap_clipped.rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 5日滚动标准差 — 量化缺口方向的混乱程度\n    # 方向一致 → std 小；方向混乱 → std 大\n    gap_std = gap_clipped.rolling(window=5, min_periods=3).std().replace(0, np.nan)\n\n    # Step 5: 缺口信息比率 = mean / std（5日缺口 t 统计量）\n    # ★ 核心改进：统一融合「一致性」与「幅度」，无需离散 sign() 权重\n    # 连续同向大缺口：mean 显著、std 小 → 比值极大，信号强 ✓\n    # 连续同向小缺口：mean 小、std 更小 → 比值适中，信号弱 ✓（原版忽略幅度差异）\n    # 方向交替震荡  ：mean 趋零、std 大 → 比值趋零，信号压制 ✓\n    # 分布连续对称，cs_zscore 可以有效标准化\n    gap_ir = gap_mean / gap_std\n\n    # Step 6: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，聚焦个股相对一致性动量\n    cross_mean = gap_ir.mean(axis=1)\n    cross_std = gap_ir.std(axis=1).replace(0, np.nan)\n    factor = gap_ir.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.019752915217891107,
+        "ic_std": 0.12639662314419525,
+        "ic_ir": 0.156277238477777,
+        "rank_ic_mean": 0.002826823435799656,
+        "rank_ic_std": 0.1133796947217051,
+        "sharpe": 0.6445177293146382,
+        "annual_return": 0.07524623776919759,
+        "max_drawdown": -0.20454522929965363,
+        "calmar": 0.3678709008605805,
+        "turnover": 0.1332229700372195
+      },
+      "test_metrics": {
+        "ic_mean": -0.007424331036302757,
+        "ic_std": 0.11512507658201236,
+        "ic_ir": -0.06448926034819044,
+        "rank_ic_mean": -0.010695631642364629,
+        "rank_ic_std": 0.12810666226017564,
+        "sharpe": -0.9051640579716824,
+        "annual_return": -0.11196087596991,
+        "max_drawdown": -0.3140964525215113,
+        "calmar": -0.35645380605577587,
+        "turnover": 0.13254135793546712
+      },
+      "step_rewards": {
+        "hypothesis": 1.9752915217891107,
+        "expression": 0.2826823435799656,
+        "code": 0.6445177293146382,
+        "overall": 0.8798698856457666
+      },
+      "ast_depth": 0,
+      "overall_score": 0.8798698856457666,
+      "is_valid": true
+    },
+    {
+      "id": "T0038",
+      "generation": 4,
+      "parent_ids": [
+        "T0004"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(div(ts_sum(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5), ts_std(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) — 无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # Step 2: clip(-0.2, 0.2) — 去除停牌复权等极值污染\n    gap_clipped = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 3: 5日滚动统计\n    # ts_sum  → 累计方向与幅度（分子：净动量）\n    # ts_std  → 方向离散度（分母：一致性惩罚项）\n    gap_sum = gap_clipped.rolling(window=5, min_periods=3).sum()\n    gap_std = gap_clipped.rolling(window=5, min_periods=3).std()\n\n    # Step 4: 缺口 t 统计量 = sum / std\n    # 核心改进：连续同向缺口 → std↓ → t↑（一致性溢价）\n    #          方向交替震荡  → std↑ → t↓（噪声折扣）\n    # 分母保护：std 为 0 时（所有缺口完全相同）置 NaN\n    gap_std_safe = gap_std.where(gap_std > 1e-8, np.nan)\n    gap_tstat = gap_sum / gap_std_safe\n\n    # Step 5: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，聚焦个股相对一致性动量\n    cross_mean = gap_tstat.mean(axis=1)\n    cross_std  = gap_tstat.std(axis=1).replace(0, np.nan)\n    factor = gap_tstat.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.019734317796440644,
+        "ic_std": 0.12627280265359744,
+        "ic_ir": 0.1562832009880825,
+        "rank_ic_mean": 0.0028159028524865817,
+        "rank_ic_std": 0.11336708446789685,
+        "sharpe": 0.6409733614918504,
+        "annual_return": 0.07476592222123846,
+        "max_drawdown": -0.204545229299654,
+        "calmar": 0.3655226889291469,
+        "turnover": 0.13322431593232764
+      },
+      "test_metrics": {
+        "ic_mean": -0.007424331036302755,
+        "ic_std": 0.11512507658201236,
+        "ic_ir": -0.06448926034819041,
+        "rank_ic_mean": -0.010695631642364629,
+        "rank_ic_std": 0.12810666226017564,
+        "sharpe": -0.9051640579716824,
+        "annual_return": -0.11196087596991,
+        "max_drawdown": -0.3140964525215113,
+        "calmar": -0.35645380605577587,
+        "turnover": 0.13254135793546712
+      },
+      "step_rewards": {
+        "hypothesis": 1.9734317796440644,
+        "expression": 0.28159028524865815,
+        "code": 0.6409733614918504,
+        "overall": 0.8778058295520162
+      },
+      "ast_depth": 0,
+      "overall_score": 0.8778058295520162,
+      "is_valid": true
+    },
+    {
+      "id": "T0050",
+      "generation": 5,
+      "parent_ids": [
+        "T0038"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_mean(sign(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2)), 5), ts_sum(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) — 严格无前视\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # Step 2: clip(-0.2, 0.2) — 剔除停牌/复权极值污染\n    gap_clipped = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 3: 方向一致性 = ts_mean(sign(gap), 5)\n    # 范围 [-1, 1]：5日全同向→±1，完全交替→0\n    # 直接量化假设中\"连续同向缺口\"的强度，无除法数值风险\n    direction_consistency = np.sign(gap_clipped).rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 累计幅度 = ts_sum(gap, 5)\n    # 捕捉5日净动量的方向与绝对幅度\n    gap_sum = gap_clipped.rolling(window=5, min_periods=3).sum()\n\n    # Step 5: 一致性 × 幅度（核心修正）\n    # 连续同向缺口 → consistency≈±1，sum同号 → 乘积显著放大\n    # 方向交替震荡 → consistency≈0 → 乘积自然压制至零\n    # 相比 sum/std t统计量：无分母爆炸，信号更稳定线性\n    combined = direction_consistency * gap_sum\n\n    # Step 6: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，聚焦个股相对一致性动量\n    cross_mean = combined.mean(axis=1)\n    cross_std = combined.std(axis=1).replace(0, np.nan)\n    factor = combined.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.02266448084678906,
+        "ic_std": 0.13922272157830937,
+        "ic_ir": 0.16279297366012807,
+        "rank_ic_mean": -0.002962676645713484,
+        "rank_ic_std": 0.09467415843565129,
+        "sharpe": 0.786427735707807,
+        "annual_return": 0.083813509912116,
+        "max_drawdown": -0.23106205421816894,
+        "calmar": 0.36273160556678524,
+        "turnover": 0.201301944260862
+      },
+      "test_metrics": {
+        "ic_mean": 0.004956621957217794,
+        "ic_std": 0.13592323961093636,
+        "ic_ir": 0.036466331816439324,
+        "rank_ic_mean": -0.0033571380139916025,
+        "rank_ic_std": 0.1097921280247906,
+        "sharpe": 1.0679419436094975,
+        "annual_return": 0.12479816235421826,
+        "max_drawdown": -0.07673774020856644,
+        "calmar": 1.6262944675596103,
+        "turnover": 0.19610022752157716
+      },
+      "step_rewards": {
+        "hypothesis": 2.266448084678906,
+        "expression": -0.2962676645713484,
+        "code": 0.786427735707807,
+        "overall": 0.8208859942871857
+      },
+      "ast_depth": 0,
+      "overall_score": 0.8208859942871857,
+      "is_valid": true
+    },
+    {
+      "id": "T0088",
+      "generation": 9,
+      "parent_ids": [
+        "T0038"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sign(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2)), 5), ts_sum(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜跳空缺口 = open / prev_close - 1\n    # ts_delay(close, 1) 保证无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # Step 2: clip(-0.2, 0.2) 去除停牌、复权等极值污染\n    gap_clipped = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 3: 方向一致性得分 —— ts_sum(sign(gap), 5)\n    # 取值范围 [-5, +5]：5日全部同向 → ±5（最强一致性信号）\n    #                     方向交替震荡 → 接近 0（噪声自然折扣）\n    # 修复原始表达式用 std 作分母的不稳定问题：\n    #   原逻辑：全同向时 std→0，导致 sum/std 爆炸/NaN，信号失真\n    #   新逻辑：sign_sum 直接且线性地度量方向一致程度，无数值风险\n    direction_score = np.sign(gap_clipped).rolling(window=5, min_periods=3).sum()\n\n    # Step 4: 5日累计缺口幅度 —— ts_sum(gap, 5)\n    # 捕捉净动量大小，与方向得分协同：\n    #   两者同向时乘积放大，反向几乎不可能（同向gap之和必与方向一致）\n    gap_sum = gap_clipped.rolling(window=5, min_periods=3).sum()\n\n    # Step 5: 一致性 × 幅度 —— 双维度乘积\n    # 连续同向缺口：direction_score=±5，gap_sum幅度大 → 乘积绝对值最大\n    # 震荡缺口：    direction_score≈0              → 乘积趋近 0\n    # 单边小幅缺口：gap_sum幅度小                  → 乘积绝对值小\n    combined = direction_score * gap_sum\n\n    # Step 6: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，聚焦个股相对一致性动量\n    cross_mean = combined.mean(axis=1)\n    cross_std  = combined.std(axis=1).replace(0, np.nan)\n    factor = combined.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.022339698093237333,
+        "ic_std": 0.13882764493160868,
+        "ic_ir": 0.1609167835717637,
+        "rank_ic_mean": -0.0029669241128629596,
+        "rank_ic_std": 0.09467037685699431,
+        "sharpe": 0.7797445811430372,
+        "annual_return": 0.083014671132152,
+        "max_drawdown": -0.23106205421816806,
+        "calmar": 0.3592743577609234,
+        "turnover": 0.201307605408216
+      },
+      "test_metrics": {
+        "ic_mean": 0.004956621957217793,
+        "ic_std": 0.13592323961093636,
+        "ic_ir": 0.03646633181643932,
+        "rank_ic_mean": -0.0033571380139916025,
+        "rank_ic_std": 0.1097921280247906,
+        "sharpe": 1.0679419436094975,
+        "annual_return": 0.12479816235421826,
+        "max_drawdown": -0.07673774020856644,
+        "calmar": 1.6262944675596103,
+        "turnover": 0.19610022752157716
+      },
+      "step_rewards": {
+        "hypothesis": 2.2339698093237335,
+        "expression": -0.296692411286296,
+        "code": 0.7797445811430372,
+        "overall": 0.8089870071920233
+      },
+      "ast_depth": 0,
+      "overall_score": 0.8089870071920233,
+      "is_valid": true
+    },
+    {
+      "id": "T0056",
+      "generation": 6,
+      "parent_ids": [
+        "T0004"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sign(cs_demean(sub(div(open, ts_delay(close, 1)), 1))), 5), ts_mean(abs(cs_demean(sub(div(open, ts_delay(close, 1)), 1))), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── Step 1: 隔夜缺口 gap_t = open_t / close_{t-1} - 1 ──────────────────\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n    # 剔除停牌/复权极端跳变（超±20%视为噪声）\n    gap = gap.clip(lower=-0.20, upper=0.20)\n\n    # ── Step 2: 截面去均值，提纯个股相对市场的方向性缺口 ────────────────────\n    # 消除当日系统性涨跌（宏观/政策因素造成的全市场同向跳空）\n    gap_dm = gap.sub(gap.mean(axis=1), axis=0)   # cs_demean\n\n    # ── Step 3: 方向一致性得分 ∈ [-5, +5] ──────────────────────────────────\n    # sign(gap_dm) 取 +1 / 0 / -1，rolling sum 衡量过去5日方向的累计一致性\n    # 连续同向 → ±5；方向混乱 → 接近 0\n    direction_consistency = np.sign(gap_dm).rolling(window=5, min_periods=3).sum()\n\n    # ── Step 4: 平均缺口幅度（仅看信息量大小）──────────────────────────────\n    avg_magnitude = gap_dm.abs().rolling(window=5, min_periods=3).mean()\n\n    # ── Step 5: 合成信号 = 一致性 × 幅度 ────────────────────────────────────\n    # 「方向一致 AND 幅度显著」才得高绝对值分；一致但幅度微小 / 幅度大但方向混乱均被压制\n    combined = direction_consistency * avg_magnitude\n\n    # ── Step 6: 截面 Z-score 标准化 ──────────────────────────────────────────\n    cross_mean = combined.mean(axis=1)\n    cross_std  = combined.std(axis=1).replace(0, np.nan)\n    factor = combined.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.021629132428239127,
+        "ic_std": 0.14797119357019262,
+        "ic_ir": 0.14617123716028543,
+        "rank_ic_mean": 0.004363951993748115,
+        "rank_ic_std": 0.11624689055767347,
+        "sharpe": 0.09787713885850569,
+        "annual_return": 0.004072941732438107,
+        "max_drawdown": -0.3233942335225713,
+        "calmar": 0.012594354846942055,
+        "turnover": 0.1298965566458374
+      },
+      "test_metrics": {
+        "ic_mean": 0.004468630977193105,
+        "ic_std": 0.1574332203559079,
+        "ic_ir": 0.028384295049614754,
+        "rank_ic_mean": 0.0026530043457244994,
+        "rank_ic_std": 0.14161557260272817,
+        "sharpe": 0.014785427737238836,
+        "annual_return": -0.00921132010064396,
+        "max_drawdown": -0.2170380413882808,
+        "calmar": -0.04244103956027192,
+        "turnover": 0.1318299459832613
+      },
+      "step_rewards": {
+        "hypothesis": 2.1629132428239126,
+        "expression": 0.43639519937481147,
+        "code": 0.09787713885850569,
+        "overall": 0.8018868314007069
+      },
+      "ast_depth": 0,
+      "overall_score": 0.8018868314007069,
+      "is_valid": true
+    },
+    {
+      "id": "T0057",
+      "generation": 6,
+      "parent_ids": [
+        "T0049"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(div(ts_mean(sub(div(open, ts_delay(close, 1)), 1), 5), ts_std(sub(div(open, ts_delay(close, 1)), 1), 10)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜跳空缺口 = open / prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，严格无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 5日缺口均值 — ts_mean(gap, 5)\n    # 方向一致时绝对值大，方向交替时趋近零\n    # 与 ts_sum 等价（差常数倍），但量纲更稳定\n    gap_mean_5 = gap.rolling(window=5, min_periods=3).mean()\n\n    # Step 3: 10日缺口标准差 — ts_std(gap, 10)\n    # 用更长窗口做分母：\n    #   - 避免5日窗口std在个别时段趋近于零导致爆炸\n    #   - 捕获近期波动率背景，使t值具有跨资产可比性\n    gap_std_10 = gap.rolling(window=10, min_periods=5).std()\n    gap_std_10 = gap_std_10.replace(0, np.nan)  # 防除零\n\n    # Step 4: 缺口 t 统计量（gap Sharpe）— div(mean, std)\n    # 高值情景：5日连续+0.5%缺口 → mean=0.005, std≈0 → 极高\n    # 低值情景：交替±0.5%缺口   → mean≈0,   std≈0.005 → 趋零\n    # 中间情景：一次大缺口+噪声  → mean小,  std大 → 受惩罚\n    # 完美对应假设：'连续同向缺口代表趋势信息持续流入'\n    gap_tstat = gap_mean_5 / gap_std_10\n\n    # Step 5: 截面 Z-score — cs_zscore(gap_tstat)\n    # 消除当日市场整体隔夜偏差（如大盘集体高开导致所有股票gap均正）\n    cross_mean = gap_tstat.mean(axis=1)\n    cross_std  = gap_tstat.std(axis=1).replace(0, np.nan)\n    factor = gap_tstat.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.01828461307783647,
+        "ic_std": 0.12647922390774013,
+        "ic_ir": 0.1445661391089348,
+        "rank_ic_mean": 0.0014240629631522702,
+        "rank_ic_std": 0.11493334772520898,
+        "sharpe": 0.5978600729757689,
+        "annual_return": 0.06874402606279828,
+        "max_drawdown": -0.21253193235302467,
+        "calmar": 0.32345269391618525,
+        "turnover": 0.12865660762209413
+      },
+      "test_metrics": {
+        "ic_mean": -0.004482559435693477,
+        "ic_std": 0.12190684226703986,
+        "ic_ir": -0.03677036786724672,
+        "rank_ic_mean": -0.00976726407233755,
+        "rank_ic_std": 0.1318013556128452,
+        "sharpe": -0.8547913395712365,
+        "annual_return": -0.1109428082681293,
+        "max_drawdown": -0.31344502058515067,
+        "calmar": -0.353946628537972,
+        "turnover": 0.12896544883751498
+      },
+      "step_rewards": {
+        "hypothesis": 1.8284613077836471,
+        "expression": 0.14240629631522703,
+        "code": 0.5978600729757689,
+        "overall": 0.775522834608053
+      },
+      "ast_depth": 0,
+      "overall_score": 0.775522834608053,
+      "is_valid": true
+    },
+    {
+      "id": "T0081",
+      "generation": 9,
+      "parent_ids": [
+        "T0004"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(div(ts_mean(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5), ts_std(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 10)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 计算隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) 对应 close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    overnight_gap = open / prev_close - 1\n\n    # clip(gap, -0.2, 0.2): 剔除停牌/复权等异常跳变（±20%外视为噪声）\n    overnight_gap = overnight_gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 2: ts_mean(gap, 5) — 5日缺口方向+幅度的均值\n    # 相比 ts_sum 更稳定，且与 ts_std 量纲一致，便于构造比率\n    gap_mean_5 = overnight_gap.rolling(window=5, min_periods=3).mean()\n\n    # Step 3: ts_std(gap, 10) — 10日缺口的自身噪声基准\n    # 使用更长窗口（10日）估计股票自身缺口波动，避免5日 std 过度噪声\n    # 这是关键修正：将每只股票的信号除以自身噪声，实现跨股可比\n    gap_std_10 = overnight_gap.rolling(window=10, min_periods=5).std()\n    gap_std_10 = gap_std_10.replace(0, np.nan)  # safe div\n\n    # Step 4: 缺口信息比率 = 方向信号 / 自身噪声\n    # 语义：若5日缺口持续同向（高均值 + 低波动） → 比率高 → 趋势信息持续流入\n    #       若缺口混杂反向（均值被抵消 + 高波动） → 比率趋零 → 无持续性\n    # 这直接对应假设的'方向一致性 × 累计幅度'双重条件\n    gap_ir = gap_mean_5 / gap_std_10\n\n    # Step 5: cs_zscore — 截面标准化\n    # 消除当日市场整体跳空偏差，突出个股相对信息比优势\n    cross_mean = gap_ir.mean(axis=1)\n    cross_std = gap_ir.std(axis=1).replace(0, np.nan)\n    factor = gap_ir.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.01828461307783647,
+        "ic_std": 0.12647922390774013,
+        "ic_ir": 0.1445661391089348,
+        "rank_ic_mean": 0.0014240629631522702,
+        "rank_ic_std": 0.11493334772520898,
+        "sharpe": 0.5978600729757689,
+        "annual_return": 0.06874402606279828,
+        "max_drawdown": -0.21253193235302467,
+        "calmar": 0.32345269391618525,
+        "turnover": 0.12865660762209413
+      },
+      "test_metrics": {
+        "ic_mean": -0.004482559435693477,
+        "ic_std": 0.12190684226703986,
+        "ic_ir": -0.03677036786724672,
+        "rank_ic_mean": -0.00976726407233755,
+        "rank_ic_std": 0.1318013556128452,
+        "sharpe": -0.8547913395712365,
+        "annual_return": -0.1109428082681293,
+        "max_drawdown": -0.31344502058515067,
+        "calmar": -0.353946628537972,
+        "turnover": 0.12896544883751498
+      },
+      "step_rewards": {
+        "hypothesis": 1.8284613077836471,
+        "expression": 0.14240629631522703,
+        "code": 0.5978600729757689,
+        "overall": 0.775522834608053
+      },
+      "ast_depth": 0,
+      "overall_score": 0.775522834608053,
+      "is_valid": true
+    },
+    {
+      "id": "T0073",
+      "generation": 8,
+      "parent_ids": [
+        "T0004"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_mean(sign(sub(div(open, ts_delay(close, 1)), 1)), 5), ts_mean(abs(sub(div(open, ts_delay(close, 1)), 1)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # 剔除停牌/复权异常（±20% 截断）\n    gap = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 方向一致性 = ts_mean(sign(gap), 5)  ∈ [-1, +1]\n    # +1 代表5日全部同向正缺口，-1 代表全部同向负缺口，0 代表完全随机\n    direction_consistency = np.sign(gap).rolling(window=5, min_periods=3).mean()\n\n    # Step 3: 平均幅度 = ts_mean(abs(gap), 5)\n    # 衡量缺口的平均绝对大小，不受方向影响\n    avg_magnitude = gap.abs().rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 核心信号 = 方向一致性 × 平均幅度\n    # 语义：一致性强且幅度大 → 强信号；一致性弱（方向随机）→ 信号趋零，\n    # 即使单日存在大幅缺口也被压制，防止噪声主导\n    signal = direction_consistency * avg_magnitude\n\n    # Step 5: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，突出个股相对方向持续性动量\n    cross_mean = signal.mean(axis=1)\n    cross_std  = signal.std(axis=1).replace(0, np.nan)\n    factor = signal.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.022373494735608727,
+        "ic_std": 0.1476542387623221,
+        "ic_ir": 0.1515262611026235,
+        "rank_ic_mean": 0.0021080136885581204,
+        "rank_ic_std": 0.11795438011975239,
+        "sharpe": -0.10141298679419435,
+        "annual_return": -0.02184915090856898,
+        "max_drawdown": -0.3551901236333266,
+        "calmar": -0.061513959580487984,
+        "turnover": 0.13356705658574747
+      },
+      "test_metrics": {
+        "ic_mean": 0.003043638408793845,
+        "ic_std": 0.15170708885792544,
+        "ic_ir": 0.02006259846989899,
+        "rank_ic_mean": -0.00025481722484880696,
+        "rank_ic_std": 0.1367906626979064,
+        "sharpe": -0.337345179509716,
+        "annual_return": -0.05544226034818556,
+        "max_drawdown": -0.22059131975535867,
+        "calmar": -0.25133473252561533,
+        "turnover": 0.13308189312047605
+      },
+      "step_rewards": {
+        "hypothesis": 2.2373494735608728,
+        "expression": 0.21080136885581205,
+        "code": -0.10141298679419435,
+        "overall": 0.7018598634500689
+      },
+      "ast_depth": 0,
+      "overall_score": 0.7018598634500689,
+      "is_valid": true
+    },
+    {
+      "id": "T0075",
+      "generation": 8,
+      "parent_ids": [
+        "T0059"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_mean(sign(sub(div(open, ts_delay(close, 1)), 1)), 5), ts_mean(abs(sub(div(open, ts_delay(close, 1)), 1)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜跳空缺口 gap = open/prev_close - 1（无前视偏差）\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # Step 2: 5日缺口方向一致性（有符号）∈ [-1, 1]\n    # 全正向→ +1（强多头持续）；全负向→ -1（强空头持续）；正负交替→ 0（无趋势）\n    sign_consistency = np.sign(gap).rolling(window=5, min_periods=3).mean()\n\n    # Step 3: 5日平均缺口绝对幅度（量级维度，恒正）\n    # 与方向正交：大幅跳空 AND 方向一致 → 信号显著\n    avg_magnitude = gap.abs().rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 有符号动量强度 = 方向一致性 × 幅度\n    # 正向持续大缺口 → 大正值；负向持续大缺口 → 大负值；\n    # 正负交替（无论幅度）→ 近零（consistency→0 天然过滤噪声）\n    weighted_signal = sign_consistency * avg_magnitude\n\n    # Step 5: 截面 Z-score 消除当日市场整体跳空偏差\n    cross_mean = weighted_signal.mean(axis=1)\n    cross_std = weighted_signal.std(axis=1).replace(0, np.nan)\n    factor = weighted_signal.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.022202115644631065,
+        "ic_std": 0.14771690414295516,
+        "ic_ir": 0.15030179364674912,
+        "rank_ic_mean": 0.00210781768587855,
+        "rank_ic_std": 0.11795424656890315,
+        "sharpe": -0.10141298679419435,
+        "annual_return": -0.02184915090856898,
+        "max_drawdown": -0.3551901236333266,
+        "calmar": -0.061513959580487984,
+        "turnover": 0.13356713198536543
+      },
+      "test_metrics": {
+        "ic_mean": 0.003045708590463888,
+        "ic_std": 0.15171196202649,
+        "ic_ir": 0.02007559950962921,
+        "rank_ic_mean": -0.0002548237233160998,
+        "rank_ic_std": 0.1367906781684299,
+        "sharpe": -0.337345179509716,
+        "annual_return": -0.05544226034818556,
+        "max_drawdown": -0.22059131975535867,
+        "calmar": -0.25133473252561533,
+        "turnover": 0.13308189312047605
+      },
+      "step_rewards": {
+        "hypothesis": 2.2202115644631064,
+        "expression": 0.21078176858785497,
+        "code": -0.10141298679419435,
+        "overall": 0.696712610640352
+      },
+      "ast_depth": 0,
+      "overall_score": 0.696712610640352,
+      "is_valid": true
+    },
+    {
+      "id": "T0020",
+      "generation": 2,
+      "parent_ids": [
+        "T0011"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sign(sub(div(open, ts_delay(close, 1)), 1)), 5), ts_mean(abs(sub(div(open, ts_delay(close, 1)), 1)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 方向一致性得分 = ts_sum(sign(gap), 5)\n    # 连续5日同向缺口 → ±5；方向交替 → 趋近 0\n    # 不依赖 std，无不稳定除法\n    sign_gap = np.sign(gap)\n    direction_consistency = sign_gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 平均缺口幅度 = ts_mean(abs(gap), 5)\n    # 衡量缺口的平均绝对量级，作为方向强度的权重\n    avg_magnitude = gap.abs().rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 信号 = 方向一致性 × 平均幅度\n    # 连续正缺口: (+5) × positive = 大正值 (看多)\n    # 连续负缺口: (-5) × positive = 大负值 (看空)\n    # 方向混乱:   (~0) × positive ≈ 0    (无信号)\n    # 对应算子: mul(ts_sum(sign(gap), 5), ts_mean(abs(gap), 5))\n    signal = direction_consistency * avg_magnitude\n\n    # Step 5: 截面 Z-score，消除当日市场整体偏差\n    # 对应算子: cs_zscore(...)\n    cross_mean = signal.mean(axis=1)\n    cross_std  = signal.std(axis=1).replace(0, np.nan)\n    factor = signal.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.022105896786633775,
+        "ic_std": 0.14709946944611496,
+        "ic_ir": 0.15027856232161016,
+        "rank_ic_mean": 0.0021026717995145812,
+        "rank_ic_std": 0.1179480595390082,
+        "sharpe": -0.1042007569150053,
+        "annual_return": -0.022203417451987617,
+        "max_drawdown": -0.3551901236333259,
+        "calmar": -0.06251135933866481,
+        "turnover": 0.13356818509403984
+      },
+      "test_metrics": {
+        "ic_mean": 0.0030436384087938455,
+        "ic_std": 0.15170708885792542,
+        "ic_ir": 0.020062598469898996,
+        "rank_ic_mean": -0.00025481722484880696,
+        "rank_ic_std": 0.1367906626979064,
+        "sharpe": -0.337345179509716,
+        "annual_return": -0.05544226034818556,
+        "max_drawdown": -0.22059131975535867,
+        "calmar": -0.25133473252561533,
+        "turnover": 0.13308189312047605
+      },
+      "step_rewards": {
+        "hypothesis": 2.2105896786633776,
+        "expression": 0.21026717995145813,
+        "code": -0.1042007569150053,
+        "overall": 0.6929146343337166
+      },
+      "ast_depth": 0,
+      "overall_score": 0.6929146343337166,
+      "is_valid": true
+    },
+    {
+      "id": "T0065",
+      "generation": 7,
+      "parent_ids": [
+        "T0004"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sign(sub(div(open, ts_delay(close, 1)), 1)), 5), ts_mean(abs(sub(div(open, ts_delay(close, 1)), 1)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) 严格取前一日收盘，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # 剔除极端缺口（停牌/复权跳变噪声）\n    gap = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 方向一致性得分 ∈ [-5, +5]\n    # sign(gap) 对幅度无感，只记录方向；5日求和 = 净同向天数\n    # 5次同向 → ±5；完全交替 → 0；单日大缺口但其余反向 → 接近-3/-1\n    direction_score = np.sign(gap).rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 平均缺口幅度（取绝对值，解耦方向）\n    # 仅衡量「信息量/波动强度」，方向交由 direction_score 决定\n    avg_magnitude = gap.abs().rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 持续性动量信号 = 方向一致性 × 平均幅度\n    # 语义：5天完全同向(±5) 且每天缺口大 → 信号极强\n    #       方向杂乱(≈0)即使幅度大 → 信号接近0，假设不成立则不给分\n    #       方向一致但缺口微小 → 信号也弱，避免低信噪比噪声\n    momentum_signal = direction_score * avg_magnitude\n\n    # Step 5: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，突出个股相对持续动量\n    cross_mean = momentum_signal.mean(axis=1)\n    cross_std  = momentum_signal.std(axis=1).replace(0, np.nan)\n    factor = momentum_signal.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.022105896786633775,
+        "ic_std": 0.14709946944611496,
+        "ic_ir": 0.15027856232161016,
+        "rank_ic_mean": 0.0021026717995145812,
+        "rank_ic_std": 0.1179480595390082,
+        "sharpe": -0.1042007569150053,
+        "annual_return": -0.022203417451987617,
+        "max_drawdown": -0.3551901236333259,
+        "calmar": -0.06251135933866481,
+        "turnover": 0.13356818509403984
+      },
+      "test_metrics": {
+        "ic_mean": 0.0030436384087938455,
+        "ic_std": 0.15170708885792542,
+        "ic_ir": 0.020062598469898996,
+        "rank_ic_mean": -0.00025481722484880696,
+        "rank_ic_std": 0.1367906626979064,
+        "sharpe": -0.337345179509716,
+        "annual_return": -0.05544226034818556,
+        "max_drawdown": -0.22059131975535867,
+        "calmar": -0.25133473252561533,
+        "turnover": 0.13308189312047605
+      },
+      "step_rewards": {
+        "hypothesis": 2.2105896786633776,
+        "expression": 0.21026717995145813,
+        "code": -0.1042007569150053,
+        "overall": 0.6929146343337166
+      },
+      "ast_depth": 0,
+      "overall_score": 0.6929146343337166,
+      "is_valid": true
+    },
+    {
+      "id": "T0066",
+      "generation": 7,
+      "parent_ids": [
+        "T0059"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_mean(sign(sub(div(open, ts_delay(close, 1)), 1)), 5), ts_sum(abs(sub(div(open, ts_delay(close, 1)), 1)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜跳空缺口 gap = open/prev_close - 1\n    # ts_delay(close,1) → close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 有符号方向一致性 = ts_mean(sign(gap), 5)  ∈ [-1, +1]\n    # 5日全正缺口 → +1.0；全负缺口 → -1.0；正负交替 → ≈ 0\n    # 关键修正：不再取 abs()，保留符号作为唯一方向载体\n    sign_gap = np.sign(gap)\n    signed_consistency = sign_gap.rolling(window=5, min_periods=3).mean()\n\n    # Step 3: 5日总缺口能量 = ts_sum(abs(gap), 5)  ≥ 0\n    # 关键修正：对绝对值求和，消除正负幅度相互抵消\n    # 衡量过去5日隔夜信息到达的总\"强度\"，不受方向影响\n    total_energy = gap.abs().rolling(window=5, min_periods=3).sum()\n\n    # Step 4: 有向能量信号 = signed_consistency × total_energy\n    # 职责分离：\n    #   signed_consistency → 方向（+上涨动量 / -下跌动量 / ≈0无趋势）\n    #   total_energy       → 幅度（越大信号越强，无消去风险）\n    # 对比原式 abs(consistency) × signed_sum 的问题：\n    #   若 gaps=[+3%,-1%,+3%,-1%,+3%]，原式 sum=+7% 但 consistency=0.2 → 微弱\n    #   新式 total=11%, consistency=+0.2 → 方向一致性同等权重，但幅度更真实\n    #   若 gaps=[+0.5%×4, -5%]，原式 sum=-3%→ 错判为负；新式 consistency=+0.6→ 正确保留正向信号\n    directed_signal = signed_consistency * total_energy\n\n    # Step 5: 截面 Z-score 消除当日市场整体偏差\n    cross_mean = directed_signal.mean(axis=1)\n    cross_std  = directed_signal.std(axis=1).replace(0, np.nan)\n    factor = directed_signal.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.022105896786633775,
+        "ic_std": 0.14709946944611496,
+        "ic_ir": 0.15027856232161016,
+        "rank_ic_mean": 0.0021026717995145812,
+        "rank_ic_std": 0.1179480595390082,
+        "sharpe": -0.1042007569150053,
+        "annual_return": -0.022203417451987617,
+        "max_drawdown": -0.3551901236333259,
+        "calmar": -0.06251135933866481,
+        "turnover": 0.13356818509403984
+      },
+      "test_metrics": {
+        "ic_mean": 0.003043638408793847,
+        "ic_std": 0.15170708885792542,
+        "ic_ir": 0.020062598469899006,
+        "rank_ic_mean": -0.00025481722484880696,
+        "rank_ic_std": 0.1367906626979064,
+        "sharpe": -0.337345179509716,
+        "annual_return": -0.05544226034818556,
+        "max_drawdown": -0.22059131975535867,
+        "calmar": -0.25133473252561533,
+        "turnover": 0.13308189312047605
+      },
+      "step_rewards": {
+        "hypothesis": 2.2105896786633776,
+        "expression": 0.21026717995145813,
+        "code": -0.1042007569150053,
+        "overall": 0.6929146343337166
+      },
+      "ast_depth": 0,
+      "overall_score": 0.6929146343337166,
+      "is_valid": true
+    }
+  ],
+  "total_trajectories": 57
+}

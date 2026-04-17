@@ -1,0 +1,837 @@
+[
+  {
+    "id": "W5_LIB_W3_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 计算流动性mask（仅用于最终过滤，不影响排名基准）──────\n    # masked_by语义 = 先完成全量截面排名，再过滤不满足条件的股票\n    float_ratio = float_mv / total_mv.where(total_mv > 0, np.nan)\n    float_ratio = float_ratio.clip(lower=0, upper=1)\n    liquid_mask = float_ratio >= 0.1\n\n    # ── Step 2: 规模因子（全股票截面排名，仅排除无效值）────────────────\n    # 表达式：cs_rank(neg(log(total_mv))) → 小市值得高分\n    # 不应在排名前用liquid_mask限制股票池，否则排名分布失真\n    mv_valid = total_mv.where(total_mv > 0, np.nan)\n    log_mv = np.log(mv_valid)\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 价值因子（全股票截面排名，仅排除无效PB）────────────────\n    # 表达式：cs_rank(neg(pb)) → 低PB得高分\n    # pb<=0 属于数据异常排除，但不应与流动性mask混用限制排名域\n    pb_valid = pb.where(pb > 0, np.nan)\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 4: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    raw = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 5: 应用流动性mask（masked_by后置过滤，对应表达式语义）────\n    # float_mv/total_mv < 0.1 的股票置NaN，避免流动性陷阱\n    result = raw.where(liquid_mask, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W2_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W2_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 1: 规模因子（全截面rank，不预先过滤流动性）──────────────\n    # 表达式: cs_rank(neg(log(total_mv)))\n    # Bug修复: 原代码先where(liquidity_ok)再rank，把有效股票排出截面\n    #          应先rank全截面，最后统一mask\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    log_mv       = np.log(total_mv_pos)\n    size_rank    = (-log_mv).rank(axis=1, pct=True, na_option='keep')  # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面rank，仅剔除负/零PB）────────────────\n    # 表达式: cs_rank(neg(pb))\n    pb_valid = pb.where(pb > 0, np.nan)                                # 负净资产→NaN\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')   # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（rank之后过滤，符合表达式 masked_by 语义）──\n    # float_mv<=0 视为数据缺失(NaN)而非真实零值，避免误杀有效股票\n    float_mv_clean = float_mv.where(float_mv > 0, np.nan)\n    float_ratio    = (float_mv_clean / total_mv_pos).clip(upper=1)\n    liquidity_ok   = float_ratio >= 0.1                                # NaN→False→mask\n    result         = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W3_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W3_LIB_W2_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W3_LIB_W2_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 1: 规模因子（全截面rank，不预先过滤流动性）──────────────\n    # 表达式: cs_rank(neg(log(total_mv)))\n    # Bug修复: 原代码先where(liquidity_ok)再rank，把有效股票排出截面\n    #          应先rank全截面，最后统一mask\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    log_mv       = np.log(total_mv_pos)\n    size_rank    = (-log_mv).rank(axis=1, pct=True, na_option='keep')  # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面rank，仅剔除负/零PB）────────────────\n    # 表达式: cs_rank(neg(pb))\n    pb_valid = pb.where(pb > 0, np.nan)                                # 负净资产→NaN\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')   # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（rank之后过滤，符合表达式 masked_by 语义）──\n    # float_mv<=0 视为数据缺失(NaN)而非真实零值，避免误杀有效股票\n    float_mv_clean = float_mv.where(float_mv > 0, np.nan)\n    float_ratio    = (float_mv_clean / total_mv_pos).clip(upper=1)\n    liquidity_ok   = float_ratio >= 0.1                                # NaN→False→mask\n    result         = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W3_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 0: 流动性掩码（仅用于最终过滤，不参与截面排名）──\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    float_ratio  = (float_mv / total_mv_pos).clip(lower=0, upper=1)\n    liquidity_ok = float_ratio >= 0.1  # True=保留，但不在此处 mask\n\n    # ── Step 1: 规模因子（全截面 rank，不预先 mask）──────────────\n    # 仅过滤 total_mv<=0（数学无效），其余全部参与截面排名\n    log_mv    = np.log(total_mv_pos)\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')   # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面 rank，仅过滤负/零 PB）───────────\n    pb_valid  = pb.where(pb > 0, np.nan)                             # 剔除负净资产\n    pb_rank   = (-pb_valid).rank(axis=1, pct=True, na_option='keep') # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值 0.6 + 低PB 0.4）────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: masked_by 流动性过滤（排名完成后再 mask，避免污染截面分布）\n    result = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W3_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 — 全截面排名，不预先剔除非流动股 ──────────────\n    # total_mv <= 0 视为无效，置 NaN\n    mv_valid = total_mv.where(total_mv > 0, np.nan)\n    log_mv = np.log(mv_valid)\n    # cs_rank(-log_mv)：小市值 -> -log_mv 较大 -> 高分\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 — 全截面排名，剔除负/零PB（净资产为负无意义）──\n    pb_valid = pb.where(pb > 0, np.nan)\n    # cs_rank(-pb)：低PB -> -pb 较大 -> 高分\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 等权复合（0.6 规模 + 0.4 价值）────────────────────────\n    composite = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性 mask 后置过滤（post-filter，符合表达式语义）──────\n    # masked_by(float_mv/total_mv >= 0.1)：先算因子，再将不满足条件的置 NaN\n    float_ratio = (float_mv / total_mv.where(total_mv > 0, np.nan)).clip(lower=0, upper=1)\n    liquid_mask = float_ratio >= 0.1\n    result = composite.where(liquid_mask, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W3_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 0: 流动性掩码（仅用于最终过滤，不得提前污染截面排名）──\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    float_ratio  = (float_mv / total_mv_pos).clip(lower=0, upper=1)\n    liquidity_ok = float_ratio >= 0.1          # True=保留，稍后再用\n\n    # ── Step 1: 规模因子（全量截面rank，负对数市值→小市值得高分）──\n    log_mv    = np.log(total_mv_pos)           # 仅过滤非正市值，不提前mask流动性\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子（全量截面rank，剔除负PB即负净资产）────────\n    pb_valid = pb.where(pb > 0, np.nan)        # 仅过滤无效PB，不提前mask流动性\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 等权复合（0.6规模 + 0.4价值）────────────────────────\n    raw = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（在rank之后应用，符合表达式 masked_by 语义）\n    # float_mv/total_mv < 0.1 的极小市值股票置NaN，规避流动性陷阱\n    result = raw.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W6_LIB_W3_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 计算流动性mask（仅用于最终过滤，不影响排名基准）──────\n    # masked_by语义 = 先完成全量截面排名，再过滤不满足条件的股票\n    float_ratio = float_mv / total_mv.where(total_mv > 0, np.nan)\n    float_ratio = float_ratio.clip(lower=0, upper=1)\n    liquid_mask = float_ratio >= 0.1\n\n    # ── Step 2: 规模因子（全股票截面排名，仅排除无效值）────────────────\n    # 表达式：cs_rank(neg(log(total_mv))) → 小市值得高分\n    # 不应在排名前用liquid_mask限制股票池，否则排名分布失真\n    mv_valid = total_mv.where(total_mv > 0, np.nan)\n    log_mv = np.log(mv_valid)\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 价值因子（全股票截面排名，仅排除无效PB）────────────────\n    # 表达式：cs_rank(neg(pb)) → 低PB得高分\n    # pb<=0 属于数据异常排除，但不应与流动性mask混用限制排名域\n    pb_valid = pb.where(pb > 0, np.nan)\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 4: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    raw = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 5: 应用流动性mask（masked_by后置过滤，对应表达式语义）────\n    # float_mv/total_mv < 0.1 的股票置NaN，避免流动性陷阱\n    result = raw.where(liquid_mask, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_T012",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ---------- 基础算子实现 ----------\n    def ts_mean(x, w):\n        \"\"\"时序滚动均值\"\"\"\n        return x.rolling(w, min_periods=max(1, w // 2)).mean()\n\n    def ts_ret(x, w):\n        \"\"\"时序w期收益率\"\"\"\n        shifted = x.shift(w)\n        return (x / shifted.replace(0, np.nan)) - 1\n\n    def cs_rank(x):\n        \"\"\"截面百分位rank，输出[0,1]\"\"\"\n        return x.rank(axis=1, pct=True, na_option='keep')\n\n    # ---------- 规模因子：amount / turnover ≈ 总市值代理 ----------\n    # amount = close × 成交量，turnover = 成交量 / 总股本\n    # => amount / turnover ≈ close × 总股本 ≈ 总市值\n    avg_amount   = ts_mean(amount, 20)\n    avg_turnover = ts_mean(turnover, 20)\n    mv_proxy     = avg_amount / avg_turnover.replace(0, np.nan)   # 总市值代理\n    size_factor  = cs_rank(-np.log(mv_proxy.clip(lower=1.0)))     # 小市值=高rank\n\n    # ---------- 估值因子：close / 长期均线 ≈ 相对估值水平 ----------\n    long_mean    = ts_mean(close, 120)\n    rel_price    = close / long_mean.replace(0, np.nan)            # >1 偏贵，<1 偏便宜\n    value_factor = cs_rank(-rel_price)                             # 低估值=高rank\n\n    # ---------- 短期反转因子：A股T+1制度下20日超卖修复 ----------\n    ret_20       = ts_ret(close, 20)\n    reversal     = cs_rank(-ret_20)                                # 近期跌幅大=高rank\n\n    # ---------- 加权复合：规模50% + 估值30% + 反转20% ----------\n    combined = (\n        0.5 * size_factor\n        + 0.3 * value_factor\n        + 0.2 * reversal\n    )\n\n    # ---------- 流动性过滤：去除流动性陷阱和题材炒作股 ----------\n    # 0.003 = 0.3% 日换手率下限（过低为壳股/停牌边缘）\n    # 0.10  = 10%  日换手率上限（过高为短线炒作/价格操纵）\n    liq_mask = (avg_turnover >= 0.003) & (avg_turnover <= 0.10)\n    combined = combined.where(liq_mask)\n\n    return combined",
+    "expression": "add(mul(cs_rank(neg(log(div(ts_mean(amount,20), ts_mean(turnover,20))))), 0.5), add(mul(cs_rank(neg(div(close, ts_mean(close,120)))), 0.3), mul(cs_rank(neg(ts_ret(close,20))), 0.2)))",
+    "hypothesis": {
+      "name": "小市值-低估值-短期反转复合因子(量价代理版)",
+      "category": "规模+价值+反转",
+      "time_horizon": "月频再平衡(20个交易日)",
+      "description": "继承Fama-French小市值低估值框架，完全用量价数据构建可执行代理：(ts_mean(amount,20)/ts_mean(turnover,20))近似总市值用于规模因子，(close/ts_mean(close,120))近似相对估值水平，20日动量取负捕捉A股短期反转效应。三者截面rank后加权复合，并用换手率双端过滤确保流动性适中。",
+      "expected_mechanism": "小市值股机构覆盖率低、信息不对称大，持续存在定价偏差(规模溢价)；价格低于长期均线的股票相对便宜，市场存在价值回归动力(价值溢价)；A股T+1制度下散户追涨杀跌行为导致过去20日下跌股票出现系统性超卖，短期存在均值回归机会(反转溢价)；换手率双端过滤去除流动性极差的壳股和换手率极高的短线炒作股，提升因子信噪比。",
+      "key_operators": [
+        "cs_rank",
+        "ts_mean",
+        "ts_ret",
+        "log",
+        "div",
+        "add",
+        "mul",
+        "neg"
+      ]
+    },
+    "train_ic": NaN
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W2_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W2_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 1: 规模因子（全截面rank，不预先过滤流动性）──────────────\n    # 表达式: cs_rank(neg(log(total_mv)))\n    # Bug修复: 原代码先where(liquidity_ok)再rank，把有效股票排出截面\n    #          应先rank全截面，最后统一mask\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    log_mv       = np.log(total_mv_pos)\n    size_rank    = (-log_mv).rank(axis=1, pct=True, na_option='keep')  # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面rank，仅剔除负/零PB）────────────────\n    # 表达式: cs_rank(neg(pb))\n    pb_valid = pb.where(pb > 0, np.nan)                                # 负净资产→NaN\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')   # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（rank之后过滤，符合表达式 masked_by 语义）──\n    # float_mv<=0 视为数据缺失(NaN)而非真实零值，避免误杀有效股票\n    float_mv_clean = float_mv.where(float_mv > 0, np.nan)\n    float_ratio    = (float_mv_clean / total_mv_pos).clip(upper=1)\n    liquidity_ok   = float_ratio >= 0.1                                # NaN→False→mask\n    result         = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W3_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W3_LIB_W2_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W3_LIB_W2_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 1: 规模因子（全截面rank，不预先过滤流动性）──────────────\n    # 表达式: cs_rank(neg(log(total_mv)))\n    # Bug修复: 原代码先where(liquidity_ok)再rank，把有效股票排出截面\n    #          应先rank全截面，最后统一mask\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    log_mv       = np.log(total_mv_pos)\n    size_rank    = (-log_mv).rank(axis=1, pct=True, na_option='keep')  # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面rank，仅剔除负/零PB）────────────────\n    # 表达式: cs_rank(neg(pb))\n    pb_valid = pb.where(pb > 0, np.nan)                                # 负净资产→NaN\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')   # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（rank之后过滤，符合表达式 masked_by 语义）──\n    # float_mv<=0 视为数据缺失(NaN)而非真实零值，避免误杀有效股票\n    float_mv_clean = float_mv.where(float_mv > 0, np.nan)\n    float_ratio    = (float_mv_clean / total_mv_pos).clip(upper=1)\n    liquidity_ok   = float_ratio >= 0.1                                # NaN→False→mask\n    result         = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W3_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 0: 流动性掩码（仅用于最终过滤，不参与截面排名）──\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    float_ratio  = (float_mv / total_mv_pos).clip(lower=0, upper=1)\n    liquidity_ok = float_ratio >= 0.1  # True=保留，但不在此处 mask\n\n    # ── Step 1: 规模因子（全截面 rank，不预先 mask）──────────────\n    # 仅过滤 total_mv<=0（数学无效），其余全部参与截面排名\n    log_mv    = np.log(total_mv_pos)\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')   # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面 rank，仅过滤负/零 PB）───────────\n    pb_valid  = pb.where(pb > 0, np.nan)                             # 剔除负净资产\n    pb_rank   = (-pb_valid).rank(axis=1, pct=True, na_option='keep') # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值 0.6 + 低PB 0.4）────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: masked_by 流动性过滤（排名完成后再 mask，避免污染截面分布）\n    result = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W3_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 — 全截面排名，不预先剔除非流动股 ──────────────\n    # total_mv <= 0 视为无效，置 NaN\n    mv_valid = total_mv.where(total_mv > 0, np.nan)\n    log_mv = np.log(mv_valid)\n    # cs_rank(-log_mv)：小市值 -> -log_mv 较大 -> 高分\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 — 全截面排名，剔除负/零PB（净资产为负无意义）──\n    pb_valid = pb.where(pb > 0, np.nan)\n    # cs_rank(-pb)：低PB -> -pb 较大 -> 高分\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 等权复合（0.6 规模 + 0.4 价值）────────────────────────\n    composite = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性 mask 后置过滤（post-filter，符合表达式语义）──────\n    # masked_by(float_mv/total_mv >= 0.1)：先算因子，再将不满足条件的置 NaN\n    float_ratio = (float_mv / total_mv.where(total_mv > 0, np.nan)).clip(lower=0, upper=1)\n    liquid_mask = float_ratio >= 0.1\n    result = composite.where(liquid_mask, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W7_LIB_W4_LIB_W3_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 0: 流动性掩码（仅用于最终过滤，不得提前污染截面排名）──\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    float_ratio  = (float_mv / total_mv_pos).clip(lower=0, upper=1)\n    liquidity_ok = float_ratio >= 0.1          # True=保留，稍后再用\n\n    # ── Step 1: 规模因子（全量截面rank，负对数市值→小市值得高分）──\n    log_mv    = np.log(total_mv_pos)           # 仅过滤非正市值，不提前mask流动性\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子（全量截面rank，剔除负PB即负净资产）────────\n    pb_valid = pb.where(pb > 0, np.nan)        # 仅过滤无效PB，不提前mask流动性\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 等权复合（0.6规模 + 0.4价值）────────────────────────\n    raw = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（在rank之后应用，符合表达式 masked_by 语义）\n    # float_mv/total_mv < 0.1 的极小市值股票置NaN，规避流动性陷阱\n    result = raw.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W2_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W2_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 1: 规模因子（全截面rank，不预先过滤流动性）──────────────\n    # 表达式: cs_rank(neg(log(total_mv)))\n    # Bug修复: 原代码先where(liquidity_ok)再rank，把有效股票排出截面\n    #          应先rank全截面，最后统一mask\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    log_mv       = np.log(total_mv_pos)\n    size_rank    = (-log_mv).rank(axis=1, pct=True, na_option='keep')  # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面rank，仅剔除负/零PB）────────────────\n    # 表达式: cs_rank(neg(pb))\n    pb_valid = pb.where(pb > 0, np.nan)                                # 负净资产→NaN\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')   # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（rank之后过滤，符合表达式 masked_by 语义）──\n    # float_mv<=0 视为数据缺失(NaN)而非真实零值，避免误杀有效股票\n    float_mv_clean = float_mv.where(float_mv > 0, np.nan)\n    float_ratio    = (float_mv_clean / total_mv_pos).clip(upper=1)\n    liquidity_ok   = float_ratio >= 0.1                                # NaN→False→mask\n    result         = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W3_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W3_LIB_W2_LIB_W1_T004",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 ──────────────────────────────────────────\n    # log市值：压缩量级差异，处理零/负值\n    log_mv = np.log(total_mv.replace(0, np.nan))\n\n    # 截面排名：对 -log_mv 做行排名，小市值→高分[0,1]\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 ──────────────────────────────────────────\n    # 剔除负PB（负净资产，价值陷阱）\n    pb_valid = pb.where(pb > 0, np.nan)\n\n    # 截面排名：对 -pb 做行排名，低PB→高分[0,1]\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）────────────────────\n    combined = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流通市值占比流动性过滤 ───────────────────────────\n    # float_ratio = 流通市值/总市值，衡量可交易比例\n    float_ratio = (float_mv / total_mv.replace(0, np.nan)).clip(lower=0, upper=1)\n\n    # 流通比例 < 10% 视为流动性陷阱，置NaN排除\n    result = combined.where(float_ratio >= 0.1, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W3_LIB_W2_T010",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 1: 规模因子（全截面rank，不预先过滤流动性）──────────────\n    # 表达式: cs_rank(neg(log(total_mv)))\n    # Bug修复: 原代码先where(liquidity_ok)再rank，把有效股票排出截面\n    #          应先rank全截面，最后统一mask\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    log_mv       = np.log(total_mv_pos)\n    size_rank    = (-log_mv).rank(axis=1, pct=True, na_option='keep')  # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面rank，仅剔除负/零PB）────────────────\n    # 表达式: cs_rank(neg(pb))\n    pb_valid = pb.where(pb > 0, np.nan)                                # 负净资产→NaN\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')   # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（rank之后过滤，符合表达式 masked_by 语义）──\n    # float_mv<=0 视为数据缺失(NaN)而非真实零值，避免误杀有效股票\n    float_mv_clean = float_mv.where(float_mv > 0, np.nan)\n    float_ratio    = (float_mv_clean / total_mv_pos).clip(upper=1)\n    liquidity_ok   = float_ratio >= 0.1                                # NaN→False→mask\n    result         = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W3_T005",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 0: 流动性掩码（仅用于最终过滤，不参与截面排名）──\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    float_ratio  = (float_mv / total_mv_pos).clip(lower=0, upper=1)\n    liquidity_ok = float_ratio >= 0.1  # True=保留，但不在此处 mask\n\n    # ── Step 1: 规模因子（全截面 rank，不预先 mask）──────────────\n    # 仅过滤 total_mv<=0（数学无效），其余全部参与截面排名\n    log_mv    = np.log(total_mv_pos)\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')   # 小市值→高分\n\n    # ── Step 2: 价值因子（全截面 rank，仅过滤负/零 PB）───────────\n    pb_valid  = pb.where(pb > 0, np.nan)                             # 剔除负净资产\n    pb_rank   = (-pb_valid).rank(axis=1, pct=True, na_option='keep') # 低PB→高分\n\n    # ── Step 3: 复合因子（小市值 0.6 + 低PB 0.4）────────────────\n    result = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: masked_by 流动性过滤（排名完成后再 mask，避免污染截面分布）\n    result = result.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W3_T006",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 规模因子 — 全截面排名，不预先剔除非流动股 ──────────────\n    # total_mv <= 0 视为无效，置 NaN\n    mv_valid = total_mv.where(total_mv > 0, np.nan)\n    log_mv = np.log(mv_valid)\n    # cs_rank(-log_mv)：小市值 -> -log_mv 较大 -> 高分\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子 — 全截面排名，剔除负/零PB（净资产为负无意义）──\n    pb_valid = pb.where(pb > 0, np.nan)\n    # cs_rank(-pb)：低PB -> -pb 较大 -> 高分\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 等权复合（0.6 规模 + 0.4 价值）────────────────────────\n    composite = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性 mask 后置过滤（post-filter，符合表达式语义）──────\n    # masked_by(float_mv/total_mv >= 0.1)：先算因子，再将不满足条件的置 NaN\n    float_ratio = (float_mv / total_mv.where(total_mv > 0, np.nan)).clip(lower=0, upper=1)\n    liquid_mask = float_ratio >= 0.1\n    result = composite.where(liquid_mask, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W3_T008",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n\n    # ── Step 0: 流动性掩码（仅用于最终过滤，不得提前污染截面排名）──\n    total_mv_pos = total_mv.where(total_mv > 0, np.nan)\n    float_ratio  = (float_mv / total_mv_pos).clip(lower=0, upper=1)\n    liquidity_ok = float_ratio >= 0.1          # True=保留，稍后再用\n\n    # ── Step 1: 规模因子（全量截面rank，负对数市值→小市值得高分）──\n    log_mv    = np.log(total_mv_pos)           # 仅过滤非正市值，不提前mask流动性\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 2: 价值因子（全量截面rank，剔除负PB即负净资产）────────\n    pb_valid = pb.where(pb > 0, np.nan)        # 仅过滤无效PB，不提前mask流动性\n    pb_rank  = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 等权复合（0.6规模 + 0.4价值）────────────────────────\n    raw = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 4: 流动性mask（在rank之后应用，符合表达式 masked_by 语义）\n    # float_mv/total_mv < 0.1 的极小市值股票置NaN，规避流动性陷阱\n    result = raw.where(liquidity_ok)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  },
+  {
+    "id": "W8_LIB_W5_LIB_W3_T009",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover, total_mv, float_mv, pb):\n    # ── Step 1: 计算流动性mask（仅用于最终过滤，不影响排名基准）──────\n    # masked_by语义 = 先完成全量截面排名，再过滤不满足条件的股票\n    float_ratio = float_mv / total_mv.where(total_mv > 0, np.nan)\n    float_ratio = float_ratio.clip(lower=0, upper=1)\n    liquid_mask = float_ratio >= 0.1\n\n    # ── Step 2: 规模因子（全股票截面排名，仅排除无效值）────────────────\n    # 表达式：cs_rank(neg(log(total_mv))) → 小市值得高分\n    # 不应在排名前用liquid_mask限制股票池，否则排名分布失真\n    mv_valid = total_mv.where(total_mv > 0, np.nan)\n    log_mv = np.log(mv_valid)\n    size_rank = (-log_mv).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 3: 价值因子（全股票截面排名，仅排除无效PB）────────────────\n    # 表达式：cs_rank(neg(pb)) → 低PB得高分\n    # pb<=0 属于数据异常排除，但不应与流动性mask混用限制排名域\n    pb_valid = pb.where(pb > 0, np.nan)\n    pb_rank = (-pb_valid).rank(axis=1, pct=True, na_option='keep')\n\n    # ── Step 4: 复合因子（小市值0.6 + 低PB0.4）──────────────────────\n    raw = size_rank * 0.6 + pb_rank * 0.4\n\n    # ── Step 5: 应用流动性mask（masked_by后置过滤，对应表达式语义）────\n    # float_mv/total_mv < 0.1 的股票置NaN，避免流动性陷阱\n    result = raw.where(liquid_mask, np.nan)\n\n    return result",
+    "expression": "add(mul(cs_rank(neg(log(total_mv))), 0.6), mul(cs_rank(neg(pb)), 0.4)), masked_by(div(float_mv, total_mv) >= 0.1)",
+    "hypothesis": {
+      "id": "H4",
+      "name": "小市值低PB规模价值因子",
+      "category": "size",
+      "time_horizon": "long(20-60d)",
+      "description": "学术研究中小盘价值股长期超额收益显著（Fama-French三因子）。A股中小市值+低PB的组合因机构覆盖率低、信息不对称大而存在持续定价偏差。用log(total_mv)取截面rank，做空大市值；用pb取截面rank，做空高PB。两者等权复合后取负值（即小市值+低PB为正）。同时加入流通市值修正（float_mv/total_mv越高流动性越好），避免极小市值的流动性陷阱。最终因子：cs_rank(-log(total_mv)) * 0.6 + cs_rank(-pb) * 0.4，再用float_mv占比做clip过滤极端小市值。",
+      "key_operators": [
+        "log",
+        "cs_rank",
+        "mul",
+        "add",
+        "div",
+        "clip"
+      ],
+      "fields_used": [
+        "total_mv",
+        "float_mv",
+        "pb",
+        "close"
+      ],
+      "expected_mechanism": "小市值股票机构覆盖少、分析师预测少，信息传播慢，存在系统性低估。低PB提供资产重置价值支撑，防止价值陷阱。A股注册制推进后小盘价值股估值修复动力强，周期长（20-60日）能捕捉资金缓慢发现价值的过程。float_mv比例过滤确保可交易性。"
+    },
+    "train_ic": 0.04069202114972613
+  }
+]

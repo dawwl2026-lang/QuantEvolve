@@ -1,0 +1,347 @@
+[
+  {
+    "id": "T0001",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H1",
+      "name": "换手率异常反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(1-5d)",
+      "description": "当个股近5日换手率相对其过去60日均值出现异常激增（超过2倍标准差）时，往往意味着散户情绪过热、短期筹码换手充分，随后股价倾向于均值回归。A股散户占比高，追涨杀跌行为显著，异常放量后往往是主力出货信号。构建因子：用近5日换手率均值除以近60日换手率均值，截面排名取反（高换手率预测负收益）。",
+      "key_operators": [
+        "ts_mean",
+        "div",
+        "cs_rank"
+      ],
+      "expected_mechanism": "A股T+1制度下，散户无法日内反向操作，追涨买入后次日若股价回落则被动持仓。异常高换手率（相对历史均值的Z-score）捕捉了情绪极值点，主力借助散户接盘完成派发，随后股价回调。截面排名去除市场整体情绪影响，聚焦个股相对过热程度。"
+    },
+    "expression": "mul(cs_rank(div(ts_mean(turnover, 5), ts_mean(turnover, 60))), -1)",
+    "rationale": "用近5日换手率均值除以近60日换手率均值，得到换手率相对历史水平的倍数，衡量个股短期交投活跃度的异常程度。截面排名（cs_rank）消除市场整体情绪偏差，聚焦个股相对过热程度；最终取反体现高换手→负收益的均值回归预测方向。A股T+1制度下追涨散户次日被动持仓，主力借机派发，异常高换手往往是情绪顶点信号。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 近5日换手率均值（捕捉短期异常活跃度）\n    turnover_5 = turnover.rolling(window=5, min_periods=3).mean()\n\n    # Step 2: 近60日换手率均值（刻画历史正常水平基准）\n    turnover_60 = turnover.rolling(window=60, min_periods=30).mean()\n\n    # Step 3: 比率 = 近期换手 / 历史均值，衡量相对异常程度\n    # 用 replace 避免除以0，turnover为0时置NaN\n    denom = turnover_60.replace(0, np.nan)\n    ratio = turnover_5 / denom\n\n    # Step 4: 截面百分位排名，消除市场整体情绪影响\n    cs_ranked = ratio.rank(axis=1, pct=True)\n\n    # Step 5: 取反——高换手率（异常过热）预测负收益（均值回归）\n    factor = -cs_ranked\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": -0.014586805551319523,
+      "ic_std": 0.26828144646451535,
+      "ic_ir": -0.054371279652575114,
+      "rank_ic_mean": -0.01327343137876265,
+      "rank_ic_std": 0.2755430835198107,
+      "sharpe": -1.1965994763327057,
+      "annual_return": -0.22587887806238383,
+      "max_drawdown": -0.4382443176105826,
+      "calmar": -0.5154176996382562,
+      "turnover": 0.08678644336365582
+    },
+    "test_metrics": {
+      "ic_mean": 0.007153738830137885,
+      "ic_std": 0.2638882590533614,
+      "ic_ir": 0.027108969742724753,
+      "rank_ic_mean": 0.014272786627853392,
+      "rank_ic_std": 0.26017638413061445,
+      "sharpe": 0.10572373785515507,
+      "annual_return": -0.00031066088369535727,
+      "max_drawdown": -0.18659890016276773,
+      "calmar": -0.0016648591359561709,
+      "turnover": 0.08292626728110598
+    },
+    "step_rewards": {
+      "hypothesis": -1.4586805551319522,
+      "expression": -1.327343137876265,
+      "code": -1.1965994763327057,
+      "overall": -1.1782105430966576
+    },
+    "ast_depth": 9,
+    "overall_score": -1.1782105430966576,
+    "is_valid": true
+  },
+  {
+    "id": "T0002",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H2",
+      "name": "量价背离动量因子",
+      "category": "momentum",
+      "time_horizon": "medium(5-20d)",
+      "description": "价格上涨伴随成交量萎缩（价涨量缩）通常意味着上涨动能不足；而价格下跌伴随成交量放大（价跌量增）往往是恐慌性抛售，后续可能超跌反弹。本因子计算过去20日价格收益率与成交量变化率的滚动相关系数的负值——价量正相关强（价涨量增）的股票动量持续性好，价量负相关（背离）的股票动量衰减快。因子 = 负的 ts_corr(close_ret, volume_change, 20)，截面标准化。",
+      "key_operators": [
+        "ts_ret",
+        "ts_delta",
+        "ts_corr",
+        "cs_zscore"
+      ],
+      "expected_mechanism": "量价正相关性高说明资金持续流入支撑价格，机构资金往往在量价齐升时建仓，趋势延续概率高；量价负相关（背离）则说明价格变动缺乏成交量支撑，可能是对倒或尾盘拉升，短期内面临修正压力。A股市场中，北向资金和机构资金的买入通常伴随成交量放大，可作为聪明钱方向的代理变量。"
+    },
+    "expression": "cs_zscore(sub(0, ts_corr(ts_ret(close, 1), div(ts_delta(volume, 1), ts_delay(volume, 1)), 20)))",
+    "rationale": "1) ts_ret(close,1) 计算每日价格涨跌幅，捕捉价格动量信号；2) ts_delta(volume,1)/ts_delay(volume,1) 计算日成交量变化率，反映资金进出强度；3) ts_corr(..., 20) 在20日滚动窗口内计算两者相关系数——正值代表量价齐升/齐跌（趋势健康），负值代表价量背离（动能不足）；4) 取负值后，量价正相关强的股票得分低（预期趋势延续，做多信号反转需要反号），量价负相关的得分高（预期修正）；5) cs_zscore 截面标准化消除市场整体偏差，使因子具备可比性。注意：因子直接反映背离程度，值越高说明价量越背离，短期面临修正压力。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # Step 1: 日价格收益率\n    close_ret = close.pct_change()\n\n    # Step 2: 日成交量变化率 = (volume_t - volume_{t-1}) / volume_{t-1}\n    volume_prev = volume.shift(1)\n    # 避免除零，替换0值为NaN\n    volume_prev_safe = volume_prev.replace(0, np.nan)\n    volume_change = (volume - volume_prev_safe) / volume_prev_safe\n\n    # Step 3: 20日滚动价量相关系数\n    window = 20\n    corr = close_ret.rolling(window=window, min_periods=int(window * 0.8)).corr(volume_change)\n\n    # Step 4: 取负值——量价背离（负相关）对应正因子值\n    factor_raw = -corr\n\n    # Step 5: 截面 z-score 标准化\n    factor_mean = factor_raw.mean(axis=1)\n    factor_std = factor_raw.std(axis=1).replace(0, np.nan)\n    factor = factor_raw.sub(factor_mean, axis=0).div(factor_std, axis=0)\n\n    # Step 6: 截断极端值，压缩至 [-3, 3]\n    factor = factor.clip(lower=-3, upper=3)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.006686819926134268,
+      "ic_std": 0.2822956579021411,
+      "ic_ir": 0.023687292875231827,
+      "rank_ic_mean": 0.0158807942042911,
+      "rank_ic_std": 0.27891055977198687,
+      "sharpe": 0.10186534949993943,
+      "annual_return": -0.002060122896155425,
+      "max_drawdown": -0.29612109910135603,
+      "calmar": -0.006957028399554496,
+      "turnover": 0.05929737292525279
+    },
+    "test_metrics": {
+      "ic_mean": 0.019396120033921084,
+      "ic_std": 0.2759794325621997,
+      "ic_ir": 0.07028103454611469,
+      "rank_ic_mean": 0.014887135153736908,
+      "rank_ic_std": 0.27691507806578525,
+      "sharpe": -0.5122017979485238,
+      "annual_return": -0.12404557508553637,
+      "max_drawdown": -0.3143329875514745,
+      "calmar": -0.3946311077682324,
+      "turnover": 0.05873271889400921
+    },
+    "step_rewards": {
+      "hypothesis": 0.6686819926134269,
+      "expression": 1.5880794204291102,
+      "code": 0.10186534949993943,
+      "overall": 0.696010088132838
+    },
+    "ast_depth": 11,
+    "overall_score": 0.696010088132838,
+    "is_valid": true
+  },
+  {
+    "id": "T0003",
+    "generation": 0,
+    "parent_ids": [],
+    "origin": "original",
+    "hypothesis": {
+      "id": "H3",
+      "name": "日内振幅压缩波动率因子",
+      "category": "volatility",
+      "time_horizon": "long(20-60d)",
+      "description": "当个股日内振幅（(high-low)/close）在近10日持续压缩且低于60日历史水平时，往往预示着能量积聚、即将爆发。结合收盘价相对开盘价的位置（(close-open)/(high-low)，即实体占振幅比），判断盘中力量方向。构建复合因子：先计算近10日振幅均值除以近60日振幅均值（振幅压缩比），再乘以近10日收盘强度均值（实体方向），得到'方向性振幅压缩因子'。振幅持续压缩且收盘偏强的股票，预期后续向上突破概率更高。",
+      "key_operators": [
+        "sub",
+        "div",
+        "ts_mean",
+        "mul",
+        "cs_rank"
+      ],
+      "expected_mechanism": "A股涨跌停板制度使得强势股在连续涨停附近形成振幅自然压缩（接近涨停开板或封板整理），日内波动率的历史分位压缩反映市场分歧收敛。当振幅压缩同时伴随收盘价偏强（实体偏多），说明多空博弈中多方占优且成本集中，形成类似'弹簧压缩'效应。60日窗口过滤掉短期噪音，聚焦中长期趋势性的波动率结构变化，适合捕捉机构建仓阶段的低波动吸筹特征。"
+    },
+    "expression": "cs_rank(div(ts_mean(div(sub(close, open), sub(high, low)), 10), div(ts_mean(div(sub(high, low), close), 10), ts_mean(div(sub(high, low), close), 60))))",
+    "rationale": "三层结构精确捕捉假设：① amplitude=(high-low)/close 计算日内振幅；② compression_ratio=ts_mean(amplitude,10)/ts_mean(amplitude,60) 衡量近期振幅相对历史的压缩程度（<1表示压缩）；③ body_ratio=(close-open)/(high-low) 计算实体占振幅比，再取10日均值closing_strength衡量多方持续占优的方向性；④ 最终因子=closing_strength/compression_ratio：分子大（多方强）、分母小（振幅压缩）时因子值最大，精准筛选'弹簧压缩+多头占优'的股票，cs_rank做截面标准化使其可比。因子值越高代表振幅压缩越充分且收盘越偏强，预期向上突破概率越高。",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── 基础序列 ──────────────────────────────────────────────\n    # 日内振幅：(high - low) / close，A股单日波动的核心度量\n    amplitude = (high - low) / close.where(close > 0, np.nan)\n\n    # 实体占振幅比 (body ratio)：多空力量在日内的方向性占比\n    # 取值 [-1, 1]：+1=全日强多，-1=全日强空，0=十字星\n    hl = (high - low).where((high - low) > 1e-8, np.nan)\n    body_ratio = ((close - open) / hl).clip(-1.0, 1.0)\n\n    # ── 滚动统计 ──────────────────────────────────────────────\n    # 振幅压缩比：近10日振幅均值 / 近60日振幅均值\n    # 小于1 → 振幅持续收窄，能量积聚信号\n    amp_10 = amplitude.rolling(10, min_periods=5).mean()\n    amp_60 = amplitude.rolling(60, min_periods=30).mean()\n    compression_ratio = amp_10 / amp_60.where(amp_60 > 1e-10, np.nan)\n\n    # 近10日收盘强度均值：捕捉多方持续主导方向\n    closing_strength = body_ratio.rolling(10, min_periods=5).mean()\n\n    # ── 复合因子 ──────────────────────────────────────────────\n    # 方向性振幅压缩因子 = closing_strength / compression_ratio\n    # 振幅越压缩（ratio→0）且收盘越偏强（strength→+1）→ 因子越大\n    # 等价于：closing_strength × (amp_60 / amp_10)\n    safe_ratio = compression_ratio.where(compression_ratio > 1e-8, np.nan)\n    factor_raw = closing_strength / safe_ratio\n\n    # ── 截面标准化 ────────────────────────────────────────────\n    # cs_rank：消除市场整体偏差，输出 [0,1] 分位值\n    factor = factor_raw.rank(axis=1, pct=True)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.010377356368605765,
+      "ic_std": 0.31026913611085727,
+      "ic_ir": 0.033446305677332984,
+      "rank_ic_mean": 0.015043611592763677,
+      "rank_ic_std": 0.31472974667970927,
+      "sharpe": -0.35423128983472185,
+      "annual_return": -0.10939615228205002,
+      "max_drawdown": -0.42851519120776477,
+      "calmar": -0.2552911880993491,
+      "turnover": 0.11290187891440501
+    },
+    "test_metrics": {
+      "ic_mean": -0.0005911961659984414,
+      "ic_std": 0.3393986876834002,
+      "ic_ir": -0.001741892904871584,
+      "rank_ic_mean": -0.001551657811142962,
+      "rank_ic_std": 0.34603563271181936,
+      "sharpe": -0.7340002641660082,
+      "annual_return": -0.1978308821746686,
+      "max_drawdown": -0.30518192531491745,
+      "calmar": -0.6482391837934922,
+      "turnover": 0.11138248847926269
+    },
+    "step_rewards": {
+      "hypothesis": 1.0377356368605766,
+      "expression": 1.5043611592763677,
+      "code": -0.35423128983472185,
+      "overall": 0.6407245432542691
+    },
+    "ast_depth": 9,
+    "overall_score": 0.6407245432542691,
+    "is_valid": true
+  },
+  {
+    "id": "T0004",
+    "generation": 1,
+    "parent_ids": [
+      "T0001"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "量价背离派发压力因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(3-10d)",
+      "description": "在A股市场，主力派发的核心特征不是'高换手率'本身，而是'量价背离'——成交量显著放大但股价涨幅相对有限甚至下跌，即资金用大量换手掩护出货。构建因子：① 计算近5日每日'价格涨幅/换手率'的比值（量价效率，低值代表背离），取5日均值；② 除以过去60日该比值的均值，得到相对量价效率；③ 截面排名取反（量价效率越低 = 背离越严重 = 预测负收益）。此因子本质是捕捉单位成交量撬动价格的能力下降，而非单纯的绝对换手率水平。",
+      "expected_mechanism": "A股T+1制度下，主力出货必须借助散户接盘，表现为放量但价格推升困难（价格弹性下降）。量价效率比（price_change / turnover）在派发阶段系统性低于历史均值：①正常上涨期量价同步，效率比稳定；②派发期主力压制价格同时制造成交量，效率比骤降；③底部吸筹期价格不涨但量也不大，效率比居中不触发信号。截面相对化（除以60日均值）去除行业/市值效应，聚焦个股自身历史偏离度，避免高换手率板块（如科技股）的系统性偏差。预期IC绝对值提升至0.03-0.05区间。",
+      "key_operators": [
+        "ts_mean",
+        "div",
+        "ts_std",
+        "cs_zscore",
+        "cs_rank"
+      ]
+    },
+    "expression": "neg(cs_rank(div(ts_mean(div(ts_ret(close, 1), turnover), 5), ts_mean(div(ts_ret(close, 1), turnover), 60))))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # --- 日收益率 (T+1安全：用昨收到今收) ---\n    returns = close.pct_change()\n\n    # --- 量价效率：单位换手率对应的价格涨幅 ---\n    # 屏蔽零换手（停牌/无成交）避免inf\n    turnover_safe = turnover.where(turnover > 0.0, np.nan)\n    efficiency = returns / turnover_safe          # shape: (days, stocks)\n\n    # --- 短期量价效率：近5日均值 ---\n    short_eff = efficiency.rolling(5, min_periods=3).mean()\n\n    # --- 长期基准效率：近60日均值（个股自身历史均值）---\n    long_eff = efficiency.rolling(60, min_periods=30).mean()\n\n    # --- 相对量价效率：短期 / 长期，剔除绝对水平差异 ---\n    # 屏蔽长期均值接近零（分母不稳定）\n    long_eff_safe = long_eff.where(long_eff.abs() > 1e-9, np.nan)\n    relative_eff = short_eff / long_eff_safe\n\n    # --- 截面排名取反 ---\n    # 相对效率越低 = 量价背离越严重 = 派发压力越大 = 预期负收益\n    # 取反后高值对应更强的看空信号\n    cs_ranked = relative_eff.rank(axis=1, pct=True)\n    factor = -cs_ranked\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.006141783895796606,
+      "ic_std": 0.2446869579589054,
+      "ic_ir": 0.025100577272402495,
+      "rank_ic_mean": 0.0010318665126448354,
+      "rank_ic_std": 0.24708739310122596,
+      "sharpe": 1.308209265737234,
+      "annual_return": 0.2490771440600048,
+      "max_drawdown": -0.12000785428293408,
+      "calmar": 2.0755070203386285,
+      "turnover": 0.1772527787758319
+    },
+    "test_metrics": {
+      "ic_mean": 0.011148380522301039,
+      "ic_std": 0.2466752058902503,
+      "ic_ir": 0.04519457268543288,
+      "rank_ic_mean": 0.017851827418439322,
+      "rank_ic_std": 0.24619835320946387,
+      "sharpe": 1.1295702840145956,
+      "annual_return": 0.2153264940953461,
+      "max_drawdown": -0.10229209133103037,
+      "calmar": 2.1050160505421855,
+      "turnover": 0.18400921658986177
+    },
+    "step_rewards": {
+      "hypothesis": 0.6141783895796605,
+      "expression": 0.10318665126448354,
+      "code": 1.308209265737234,
+      "overall": 0.8919527694684157
+    },
+    "ast_depth": 9,
+    "overall_score": 0.8919527694684157,
+    "is_valid": true
+  },
+  {
+    "id": "T0005",
+    "generation": 1,
+    "parent_ids": [
+      "T0002"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "id": "H2",
+      "name": "量价背离动量因子",
+      "category": "momentum",
+      "time_horizon": "medium(5-20d)",
+      "description": "价格上涨伴随成交量萎缩（价涨量缩）通常意味着上涨动能不足；而价格下跌伴随成交量放大（价跌量增）往往是恐慌性抛售，后续可能超跌反弹。本因子计算过去20日价格收益率与成交量变化率的滚动相关系数的负值——价量正相关强（价涨量增）的股票动量持续性好，价量负相关（背离）的股票动量衰减快。因子 = 负的 ts_corr(close_ret, volume_change, 20)，截面标准化。",
+      "key_operators": [
+        "ts_ret",
+        "ts_delta",
+        "ts_corr",
+        "cs_zscore"
+      ],
+      "expected_mechanism": "量价正相关性高说明资金持续流入支撑价格，机构资金往往在量价齐升时建仓，趋势延续概率高；量价负相关（背离）则说明价格变动缺乏成交量支撑，可能是对倒或尾盘拉升，短期内面临修正压力。A股市场中，北向资金和机构资金的买入通常伴随成交量放大，可作为聪明钱方向的代理变量。"
+    },
+    "expression": "cs_zscore(sub(0, ts_corr(ts_ret(close, 1), div(ts_delta(volume, 1), ts_delay(volume, 1)), 20)))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 日价格收益率 ts_ret(close, 1) = (close_t - close_{t-1}) / close_{t-1}\n    close_ret = close.pct_change()\n\n    # Step 2: 日成交量变化率 div(ts_delta(volume, 1), ts_delay(volume, 1))\n    #          = (volume_t - volume_{t-1}) / volume_{t-1}\n    volume_prev = volume.shift(1)\n    volume_prev_safe = volume_prev.replace(0, np.nan)\n    volume_change = (volume - volume_prev_safe) / volume_prev_safe\n\n    # Step 3: ts_corr(close_ret, volume_change, 20) — 逐股票列计算滚动时序相关系数\n    # 修复：DataFrame.rolling().corr(other_DataFrame) 会计算所有列对的 pairwise 相关\n    # 并返回 MultiIndex 结果，而非逐列时序相关；必须按列分别计算。\n    window = 20\n    min_p = int(window * 0.8)\n    corr = pd.DataFrame(\n        {\n            col: close_ret[col]\n                 .rolling(window=window, min_periods=min_p)\n                 .corr(volume_change[col])\n            for col in close_ret.columns\n        },\n        index=close_ret.index\n    )\n\n    # Step 4: sub(0, ts_corr(...)) — 取负值，量价背离（负相关）→ 正因子\n    factor_raw = -corr\n\n    # Step 5: cs_zscore — 截面 z-score 标准化（axis=1 求截面统计量，axis=0 广播对齐日期）\n    factor_mean = factor_raw.mean(axis=1)\n    factor_std  = factor_raw.std(axis=1).replace(0, np.nan)\n    factor = factor_raw.sub(factor_mean, axis=0).div(factor_std, axis=0)\n\n    # Step 6: 截断极端值\n    factor = factor.clip(lower=-3, upper=3)\n\n    # Step 7: A股 T+1 制度 — 收盘后计算的因子值对应次日持仓，向后移一期对齐收益\n    factor = factor.shift(1)\n\n    return factor",
+    "train_metrics": {
+      "ic_mean": 0.014113154537370111,
+      "ic_std": 0.2801909843085415,
+      "ic_ir": 0.05036976679388423,
+      "rank_ic_mean": 0.017176618689842056,
+      "rank_ic_std": 0.27427372554434004,
+      "sharpe": 0.7124262503994598,
+      "annual_return": 0.1407527222668481,
+      "max_drawdown": -0.19885638204071363,
+      "calmar": 0.7078109378356816,
+      "turnover": 0.05930612521226961
+    },
+    "test_metrics": {
+      "ic_mean": 0.023023457182537198,
+      "ic_std": 0.2673922275813646,
+      "ic_ir": 0.08610368891717844,
+      "rank_ic_mean": 0.01755205146671677,
+      "rank_ic_std": 0.26135568278973953,
+      "sharpe": 0.19265333325574763,
+      "annual_return": 0.018652021541410324,
+      "max_drawdown": -0.21623529658887983,
+      "calmar": 0.08625798764423147,
+      "turnover": 0.05891705069124424
+    },
+    "step_rewards": {
+      "hypothesis": 1.4113154537370112,
+      "expression": 1.7176618689842056,
+      "code": 0.7124262503994598,
+      "overall": 1.222740634463393
+    },
+    "ast_depth": 0,
+    "overall_score": 1.222740634463393,
+    "is_valid": true
+  },
+  {
+    "id": "T0007",
+    "generation": 2,
+    "parent_ids": [
+      "T0001"
+    ],
+    "origin": "mutation",
+    "hypothesis": {
+      "name": "量价背离衰竭反转因子",
+      "category": "mean_reversion",
+      "time_horizon": "short(3-7d)",
+      "description": "识别A股中'价格持续上涨但换手率动量衰减'的量价背离形态。具体构建：①计算近10日累计收益率（price_momentum）；②计算近5日换手率均值相对近10日换手率均值的变化率（turnover_momentum_decay = ts_mean(turnover,5) / ts_mean(turnover,10) - 1）；③构建量价背离分数 = price_momentum × (-turnover_momentum_decay)，即价格涨幅越大、换手率动量衰减越严重，背离分数越高；④截面标准化后取反（高背离分数预测负收益）。同时过滤掉近5日出现涨跌停的股票，避免连板打开后的噪声干扰。",
+      "expected_mechanism": "A股量价关系遵循'量能先行'规律：主力建仓期量价齐升，出货期则价格维持高位但成交量（换手率）开始萎缩——此为经典顶部背离。散户追涨惯性导致价格短期惯性上冲，但换手率动量衰减说明新增买盘减少、主力悄然撤退。T+1制度使得追涨散户被迫次日持仓，一旦无更多买盘承接，价格快速回落。相比原假设，加入价格方向过滤将信号从'无方向的高换手'收窄为'价涨量缩的背离形态'，大幅降低假阳性。截面排名消除板块轮动中整体换手率抬升的系统性影响。",
+      "key_operators": [
+        "ts_mean",
+        "ts_return",
+        "div",
+        "sub",
+        "mul",
+        "cs_zscore",
+        "cs_rank",
+        "ts_max"
+      ]
+    },
+    "expression": "neg(cs_zscore(mul(ts_ret(close, 10), sub(1, div(ts_mean(turnover, 5), ts_mean(turnover, 10))))))",
+    "rationale": "",
+    "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # ── Step 1: 10日累计收益率（价格动量）──\n    price_momentum = close.pct_change(10)\n\n    # ── Step 2: 换手率动量衰减指标 ──\n    # 近5日均值 / 近10日均值 - 1：负值代表衰减\n    turn_mean_5  = turnover.rolling(5,  min_periods=3).mean()\n    turn_mean_10 = turnover.rolling(10, min_periods=5).mean()\n    # 安全除法：避免除以0\n    safe_denom = turn_mean_10.replace(0, np.nan)\n    turnover_decay = turn_mean_5 / safe_denom - 1   # <0 表示衰减\n\n    # ── Step 3: 量价背离分数 = price_momentum × (−turnover_decay) ──\n    # 价格涨 & 换手率动量衰减 → 分数高（正）\n    neg_decay      = -turnover_decay                  # 衰减时为正\n    divergence_raw = price_momentum * neg_decay\n\n    # ── Step 4: 过滤近5日出现涨跌停的股票 ──\n    daily_ret  = close.pct_change()\n    hit_limit  = (daily_ret.abs() >= 0.095)           # 阈值9.5%覆盖10%/20%涨跌停\n    # rolling(5).max()：过去5日内任意一日触发则为1\n    limit_mask = hit_limit.astype(float).rolling(5, min_periods=1).max()\n    divergence = divergence_raw.where(limit_mask < 0.5, np.nan)\n\n    # ── Step 5: 截面 z-score ──\n    mean_cs = divergence.mean(axis=1)\n    std_cs  = divergence.std(axis=1).replace(0, np.nan)\n    factor_z = divergence.sub(mean_cs, axis=0).div(std_cs + 1e-8, axis=0)\n\n    # ── Step 6: 取反 → 高背离预测负收益，因子值越低越看多 ──\n    factor = -factor_z\n\n    # 最终清理\n    factor = factor.replace([np.inf, -np.inf], np.nan)\n    return factor",
+    "train_metrics": {
+      "ic_mean": -0.019193358505702283,
+      "ic_std": 0.2850958896616062,
+      "ic_ir": -0.06732246658653615,
+      "rank_ic_mean": -0.016568188967422688,
+      "rank_ic_std": 0.2773618752540467,
+      "sharpe": -0.43432182380393686,
+      "annual_return": -0.10735146491400716,
+      "max_drawdown": -0.35331462774458755,
+      "calmar": -0.30384098614680605,
+      "turnover": 0.16634945410725355
+    },
+    "test_metrics": {
+      "ic_mean": -0.0024005860382275194,
+      "ic_std": 0.2919853757694967,
+      "ic_ir": -0.008221596824502008,
+      "rank_ic_mean": 0.0050022758866516345,
+      "rank_ic_std": 0.2809716584423429,
+      "sharpe": 0.2776510531298653,
+      "annual_return": 0.03652254859360449,
+      "max_drawdown": -0.14466878233524758,
+      "calmar": 0.2524563212882315,
+      "turnover": 0.1719008469854881
+    },
+    "step_rewards": {
+      "hypothesis": -1.9193358505702283,
+      "expression": -1.6568188967422688,
+      "code": -0.43432182380393686,
+      "overall": -1.2204789861838976
+    },
+    "ast_depth": 11,
+    "overall_score": -1.2204789861838976,
+    "is_valid": true
+  }
+]

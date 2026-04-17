@@ -1,0 +1,119 @@
+{
+  "windows": [
+    {
+      "window_id": 1,
+      "train_start": "2020-01-02 00:00:00",
+      "train_end": "2021-12-31 00:00:00",
+      "test_start": "2022-01-04 00:00:00",
+      "test_end": "2022-07-01 00:00:00",
+      "n_factors": 14,
+      "n_selected": 1,
+      "train_ic": 0.006498472713316669,
+      "test_ic": -0.006052101256348073,
+      "test_sharpe": -1.2611272650486187,
+      "test_return": -0.06816715253440808
+    },
+    {
+      "window_id": 2,
+      "train_start": "2020-07-02 00:00:00",
+      "train_end": "2022-07-01 00:00:00",
+      "test_start": "2022-07-04 00:00:00",
+      "test_end": "2022-12-30 00:00:00",
+      "n_factors": 23,
+      "n_selected": 4,
+      "train_ic": 0.01075732134181648,
+      "test_ic": -0.010049219281324849,
+      "test_sharpe": -0.2939661548105983,
+      "test_return": -0.01723660585815623
+    },
+    {
+      "window_id": 3,
+      "train_start": "2021-01-04 00:00:00",
+      "train_end": "2022-12-30 00:00:00",
+      "test_start": "2023-01-03 00:00:00",
+      "test_end": "2023-06-30 00:00:00",
+      "n_factors": 17,
+      "n_selected": 3,
+      "train_ic": 0.006032065933962077,
+      "test_ic": -0.0090745763935367,
+      "test_sharpe": -0.3423448609819612,
+      "test_return": -0.02987199853580036
+    },
+    {
+      "window_id": 4,
+      "train_start": "2021-07-02 00:00:00",
+      "train_end": "2023-06-30 00:00:00",
+      "test_start": "2023-07-03 00:00:00",
+      "test_end": "2024-01-02 00:00:00",
+      "n_factors": 0,
+      "n_selected": 0,
+      "train_ic": 0.0,
+      "test_ic": 0.0,
+      "test_sharpe": 0.0,
+      "test_return": 0.0
+    },
+    {
+      "window_id": 5,
+      "train_start": "2022-01-04 00:00:00",
+      "train_end": "2024-01-02 00:00:00",
+      "test_start": "2024-01-03 00:00:00",
+      "test_end": "2024-07-02 00:00:00",
+      "n_factors": 0,
+      "n_selected": 0,
+      "train_ic": 0.0,
+      "test_ic": 0.0,
+      "test_sharpe": 0.0,
+      "test_return": 0.0
+    },
+    {
+      "window_id": 6,
+      "train_start": "2022-07-04 00:00:00",
+      "train_end": "2024-07-02 00:00:00",
+      "test_start": "2024-07-03 00:00:00",
+      "test_end": "2025-01-02 00:00:00",
+      "n_factors": 0,
+      "n_selected": 0,
+      "train_ic": 0.0,
+      "test_ic": 0.0,
+      "test_sharpe": 0.0,
+      "test_return": 0.0
+    },
+    {
+      "window_id": 7,
+      "train_start": "2023-01-03 00:00:00",
+      "train_end": "2025-01-02 00:00:00",
+      "test_start": "2025-01-03 00:00:00",
+      "test_end": "2025-07-02 00:00:00",
+      "n_factors": 0,
+      "n_selected": 0,
+      "train_ic": 0.0,
+      "test_ic": 0.0,
+      "test_sharpe": 0.0,
+      "test_return": 0.0
+    },
+    {
+      "window_id": 8,
+      "train_start": "2023-07-03 00:00:00",
+      "train_end": "2025-07-02 00:00:00",
+      "test_start": "2025-07-03 00:00:00",
+      "test_end": "2025-12-31 00:00:00",
+      "n_factors": 0,
+      "n_selected": 0,
+      "train_ic": 0.0,
+      "test_ic": 0.0,
+      "test_sharpe": 0.0,
+      "test_return": 0.0
+    }
+  ],
+  "oos_metrics": {
+    "ic_mean": -0.008391965643736541,
+    "sharpe": -0.5992736342276368,
+    "annual_return": -0.07948425997679676,
+    "max_drawdown": -0.13249756943831112,
+    "calmar": -0.5998922117118792,
+    "total_return": -0.11158470435429935,
+    "n_days": 360
+  },
+  "elapsed_minutes": 160.6208191116651,
+  "factor_library_size": 8
+}

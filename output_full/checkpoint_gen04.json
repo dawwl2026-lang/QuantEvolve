@@ -1,0 +1,1186 @@
+{
+  "generation": 4,
+  "population": [
+    {
+      "id": "T0004",
+      "generation": 0,
+      "parent_ids": [],
+      "origin": "original",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(ts_sum(sub(div(open, ts_delay(close, 1)), 1), 5))",
+      "rationale": "隔夜缺口 = open/prev_close - 1，捕捉隔夜信息的集中释放。ts_sum对过去5日缺口累加，幅度越大说明机构持续同向买卖力度越强；同向缺口（符号相同）会相互叠加，反向缺口则抵消，天然筛出方向一致性。最后cs_zscore做截面标准化，消除市场整体跳空偏差，突出个股相对强弱，构成短期动量信号。",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 计算隔夜缺口 = open / prev_close - 1\n    # 使用 ts_delay(close, 1) 获取前一日收盘价，避免前视偏差\n    prev_close = close.shift(1)\n\n    # 防止除零：前收为0或NaN时置NaN\n    prev_close_safe = prev_close.replace(0, np.nan)\n    overnight_gap = open / prev_close_safe - 1\n\n    # 剔除异常值（停牌、复权跳变等）：超过±20%的缺口视为噪声\n    overnight_gap = overnight_gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 过去5日缺口累计值\n    # 同向缺口叠加→信号增强；反向缺口抵消→无持续性，天然体现一致性\n    gap_sum_5 = overnight_gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，突出个股相对持续动量\n    cross_mean = gap_sum_5.mean(axis=1)\n    cross_std  = gap_sum_5.std(axis=1).replace(0, np.nan)\n    factor = gap_sum_5.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    # 最终填充：仍为NaN的位置（如上市首日）保留NaN\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.026066476693358605,
+        "ic_std": 0.15177097367407422,
+        "ic_ir": 0.17174876105977915,
+        "rank_ic_mean": 0.0023241845180638587,
+        "rank_ic_std": 0.12811136286836874,
+        "sharpe": 0.395460460238188,
+        "annual_return": 0.04716347702501755,
+        "max_drawdown": -0.2881721563127471,
+        "calmar": 0.16366424025307993,
+        "turnover": 0.12625809896011653
+      },
+      "test_metrics": {
+        "ic_mean": -0.0005048365832923379,
+        "ic_std": 0.17635929963640123,
+        "ic_ir": -0.0028625458613929407,
+        "rank_ic_mean": -0.00508205583570619,
+        "rank_ic_std": 0.1686647009117101,
+        "sharpe": 0.053201721464572256,
+        "annual_return": -0.006632949694626689,
+        "max_drawdown": -0.29683835621672744,
+        "calmar": -0.022345325513741368,
+        "turnover": 0.126912137569251
+      },
+      "step_rewards": {
+        "hypothesis": 2.6066476693358607,
+        "expression": 0.23241845180638587,
+        "code": 0.395460460238188,
+        "overall": 0.9635447764409274
+      },
+      "ast_depth": 9,
+      "overall_score": 0.9635447764409274,
+      "is_valid": true
+    },
+    {
+      "id": "T0028",
+      "generation": 3,
+      "parent_ids": [
+        "T0011"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sub(div(open, ts_delay(close, 1)), 1), 5), div(abs(ts_sum(sign(sub(div(open, ts_delay(close, 1)), 1)), 5)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 gap = open / prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 5日累计缺口幅度 = ts_sum(gap, 5)\n    # 对应假设中「累计幅度」，比 ts_mean 保留绝对量级\n    cumulative_gap = gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 5日缺口方向一致性 = |ts_sum(sign(gap), 5)| / 5\n    # 全部同向 → 1.0；完全交替 → 0.0~0.2\n    # 用 sign 的累计和而非 std，避免5点 std 噪声过大\n    gap_sign = np.sign(gap)\n    sign_sum = gap_sign.rolling(window=5, min_periods=3).sum()\n    consistency = sign_sum.abs() / 5.0   # [0, 1]\n\n    # Step 4: 综合信号 = 累计幅度 × 方向一致性\n    # mul(ts_sum(gap,5), div(abs(ts_sum(sign(gap),5)), 5))\n    # 连续同向大缺口 → 幅度大且一致性高 → 高分\n    # 方向交替或幅度小 → 任一项趋近0 → 信号衰减\n    combined = cumulative_gap * consistency\n\n    # Step 5: 截面 Z-score，消除当日市场整体跳空偏差\n    # cs_zscore(combined)\n    cross_mean = combined.mean(axis=1)\n    cross_std  = combined.std(axis=1).replace(0, np.nan)\n    factor = combined.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.024780372937563303,
+        "ic_std": 0.1447419515745303,
+        "ic_ir": 0.17120380558640896,
+        "rank_ic_mean": 0.0018527966623553176,
+        "rank_ic_std": 0.11726582541259996,
+        "sharpe": 0.41917407065825324,
+        "annual_return": 0.047769452595152195,
+        "max_drawdown": -0.34511318412848685,
+        "calmar": 0.1384167710537754,
+        "turnover": 0.14269746659872706
+      },
+      "test_metrics": {
+        "ic_mean": 0.003212915321066023,
+        "ic_std": 0.15225693112127106,
+        "ic_ir": 0.021101931435272194,
+        "rank_ic_mean": -0.008100728695496889,
+        "rank_ic_std": 0.1422489910404813,
+        "sharpe": -0.33774769641262375,
+        "annual_return": -0.05736240703218787,
+        "max_drawdown": -0.2882560563575716,
+        "calmar": -0.19899809827770554,
+        "turnover": 0.14382126500977974
+      },
+      "step_rewards": {
+        "hypothesis": 2.4780372937563304,
+        "expression": 0.18527966623553177,
+        "code": 0.41917407065825324,
+        "overall": 0.9105132563399642
+      },
+      "ast_depth": 0,
+      "overall_score": 0.9105132563399642,
+      "is_valid": true
+    },
+    {
+      "id": "T0011",
+      "generation": 1,
+      "parent_ids": [
+        "T0004"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(div(ts_mean(sub(div(open, ts_delay(close, 1)), 1), 5), ts_std(sub(div(open, ts_delay(close, 1)), 1), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) 对应 close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 缺口一致性 = ts_mean(gap,5) / ts_std(gap,5)  —— 缺口方向的 t 统计量\n    # 连续同向缺口：均值大、标准差小 → 比值高（一致性强）\n    # 方向交替缺口：均值趋近 0 或标准差大 → 比值低（一致性弱）\n    # 对应算子：div(ts_mean(gap, 5), ts_std(gap, 5))\n    gap_mean = gap.rolling(window=5, min_periods=3).mean()\n    gap_std  = gap.rolling(window=5, min_periods=3).std().replace(0, np.nan)\n    gap_consistency = gap_mean / gap_std\n\n    # Step 3: 截面 Z-score —— 消除当日市场整体偏差\n    # 对应算子：cs_zscore(gap_consistency)\n    cross_mean = gap_consistency.mean(axis=1)\n    cross_std  = gap_consistency.std(axis=1).replace(0, np.nan)\n    factor = gap_consistency.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.019752915217891107,
+        "ic_std": 0.12639662314419525,
+        "ic_ir": 0.156277238477777,
+        "rank_ic_mean": 0.002826823435799656,
+        "rank_ic_std": 0.1133796947217051,
+        "sharpe": 0.6445177293146382,
+        "annual_return": 0.07524623776919759,
+        "max_drawdown": -0.20454522929965363,
+        "calmar": 0.3678709008605805,
+        "turnover": 0.1332229700372195
+      },
+      "test_metrics": {
+        "ic_mean": -0.007424331036302757,
+        "ic_std": 0.11512507658201236,
+        "ic_ir": -0.06448926034819044,
+        "rank_ic_mean": -0.010695631642364629,
+        "rank_ic_std": 0.12810666226017564,
+        "sharpe": -0.9051640579716824,
+        "annual_return": -0.11196087596991,
+        "max_drawdown": -0.3140964525215113,
+        "calmar": -0.35645380605577587,
+        "turnover": 0.13254135793546712
+      },
+      "step_rewards": {
+        "hypothesis": 1.9752915217891107,
+        "expression": 0.2826823435799656,
+        "code": 0.6445177293146382,
+        "overall": 0.8798698856457666
+      },
+      "ast_depth": 0,
+      "overall_score": 0.8798698856457666,
+      "is_valid": true
+    },
+    {
+      "id": "T0038",
+      "generation": 4,
+      "parent_ids": [
+        "T0004"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(div(ts_sum(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5), ts_std(clip(sub(div(open, ts_delay(close, 1)), 1), -0.2, 0.2), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) — 无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = open / prev_close - 1\n\n    # Step 2: clip(-0.2, 0.2) — 去除停牌复权等极值污染\n    gap_clipped = gap.clip(lower=-0.20, upper=0.20)\n\n    # Step 3: 5日滚动统计\n    # ts_sum  → 累计方向与幅度（分子：净动量）\n    # ts_std  → 方向离散度（分母：一致性惩罚项）\n    gap_sum = gap_clipped.rolling(window=5, min_periods=3).sum()\n    gap_std = gap_clipped.rolling(window=5, min_periods=3).std()\n\n    # Step 4: 缺口 t 统计量 = sum / std\n    # 核心改进：连续同向缺口 → std↓ → t↑（一致性溢价）\n    #          方向交替震荡  → std↑ → t↓（噪声折扣）\n    # 分母保护：std 为 0 时（所有缺口完全相同）置 NaN\n    gap_std_safe = gap_std.where(gap_std > 1e-8, np.nan)\n    gap_tstat = gap_sum / gap_std_safe\n\n    # Step 5: 截面 Z-score 标准化\n    # 消除当日市场整体跳空偏差，聚焦个股相对一致性动量\n    cross_mean = gap_tstat.mean(axis=1)\n    cross_std  = gap_tstat.std(axis=1).replace(0, np.nan)\n    factor = gap_tstat.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.019734317796440644,
+        "ic_std": 0.12627280265359744,
+        "ic_ir": 0.1562832009880825,
+        "rank_ic_mean": 0.0028159028524865817,
+        "rank_ic_std": 0.11336708446789685,
+        "sharpe": 0.6409733614918504,
+        "annual_return": 0.07476592222123846,
+        "max_drawdown": -0.204545229299654,
+        "calmar": 0.3655226889291469,
+        "turnover": 0.13322431593232764
+      },
+      "test_metrics": {
+        "ic_mean": -0.007424331036302755,
+        "ic_std": 0.11512507658201236,
+        "ic_ir": -0.06448926034819041,
+        "rank_ic_mean": -0.010695631642364629,
+        "rank_ic_std": 0.12810666226017564,
+        "sharpe": -0.9051640579716824,
+        "annual_return": -0.11196087596991,
+        "max_drawdown": -0.3140964525215113,
+        "calmar": -0.35645380605577587,
+        "turnover": 0.13254135793546712
+      },
+      "step_rewards": {
+        "hypothesis": 1.9734317796440644,
+        "expression": 0.28159028524865815,
+        "code": 0.6409733614918504,
+        "overall": 0.8778058295520162
+      },
+      "ast_depth": 0,
+      "overall_score": 0.8778058295520162,
+      "is_valid": true
+    },
+    {
+      "id": "T0020",
+      "generation": 2,
+      "parent_ids": [
+        "T0011"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sign(sub(div(open, ts_delay(close, 1)), 1)), 5), ts_mean(abs(sub(div(open, ts_delay(close, 1)), 1)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，无前视偏差\n    prev_close = close.shift(1).replace(0, np.nan)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 方向一致性得分 = ts_sum(sign(gap), 5)\n    # 连续5日同向缺口 → ±5；方向交替 → 趋近 0\n    # 不依赖 std，无不稳定除法\n    sign_gap = np.sign(gap)\n    direction_consistency = sign_gap.rolling(window=5, min_periods=3).sum()\n\n    # Step 3: 平均缺口幅度 = ts_mean(abs(gap), 5)\n    # 衡量缺口的平均绝对量级，作为方向强度的权重\n    avg_magnitude = gap.abs().rolling(window=5, min_periods=3).mean()\n\n    # Step 4: 信号 = 方向一致性 × 平均幅度\n    # 连续正缺口: (+5) × positive = 大正值 (看多)\n    # 连续负缺口: (-5) × positive = 大负值 (看空)\n    # 方向混乱:   (~0) × positive ≈ 0    (无信号)\n    # 对应算子: mul(ts_sum(sign(gap), 5), ts_mean(abs(gap), 5))\n    signal = direction_consistency * avg_magnitude\n\n    # Step 5: 截面 Z-score，消除当日市场整体偏差\n    # 对应算子: cs_zscore(...)\n    cross_mean = signal.mean(axis=1)\n    cross_std  = signal.std(axis=1).replace(0, np.nan)\n    factor = signal.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.022105896786633775,
+        "ic_std": 0.14709946944611496,
+        "ic_ir": 0.15027856232161016,
+        "rank_ic_mean": 0.0021026717995145812,
+        "rank_ic_std": 0.1179480595390082,
+        "sharpe": -0.1042007569150053,
+        "annual_return": -0.022203417451987617,
+        "max_drawdown": -0.3551901236333259,
+        "calmar": -0.06251135933866481,
+        "turnover": 0.13356818509403984
+      },
+      "test_metrics": {
+        "ic_mean": 0.0030436384087938455,
+        "ic_std": 0.15170708885792542,
+        "ic_ir": 0.020062598469898996,
+        "rank_ic_mean": -0.00025481722484880696,
+        "rank_ic_std": 0.1367906626979064,
+        "sharpe": -0.337345179509716,
+        "annual_return": -0.05544226034818556,
+        "max_drawdown": -0.22059131975535867,
+        "calmar": -0.25133473252561533,
+        "turnover": 0.13308189312047605
+      },
+      "step_rewards": {
+        "hypothesis": 2.2105896786633776,
+        "expression": 0.21026717995145813,
+        "code": -0.1042007569150053,
+        "overall": 0.6929146343337166
+      },
+      "ast_depth": 0,
+      "overall_score": 0.6929146343337166,
+      "is_valid": true
+    },
+    {
+      "id": "T0039",
+      "generation": 4,
+      "parent_ids": [
+        "T0020"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H4",
+        "name": "隔夜缺口持续性因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "开盘价相对前一日收盘价的跳空缺口（open/prev_close - 1）反映隔夜信息消化。计算过去5日缺口方向的一致性及累计幅度，连续同向缺口代表趋势信息持续流入，形成短期动量。用5日缺口累计值的截面Z分数构建因子。",
+        "key_operators": [
+          "ts_delay",
+          "div",
+          "sub",
+          "ts_sum",
+          "cs_zscore"
+        ],
+        "expected_mechanism": "A股T+1制度导致当日无法卖出，信息在隔夜缺口中集中释放。连续同向缺口说明机构资金持续定向买入/卖出，具有短期动量效应，且散户往往反应滞后。"
+      },
+      "expression": "cs_zscore(mul(ts_sum(sign(sub(div(open, ts_delay(close, 1)), 1)), 5), ts_mean(abs(sub(div(open, ts_delay(close, 1)), 1)), 5)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # Step 1: 隔夜缺口 = open / prev_close - 1\n    # ts_delay(close, 1) → close.shift(1)，无前视偏差\n    # 用 .where(>0) 替换所有非正值（比 replace(0,nan) 更健壮，也覆盖负价异常值）\n    prev_close = close.shift(1)\n    prev_close = prev_close.where(prev_close > 0)\n    gap = (open / prev_close - 1).clip(lower=-0.20, upper=0.20)\n\n    # Step 2: 方向一致性得分 = ts_sum(sign(gap), 5)\n    # min_periods=5：与表达式 ts_sum(,5) 语义一致，必须满窗才输出\n    # 避免不完整窗口产生幅度偏小的噪声方向得分\n    sign_gap = np.sign(gap)\n    direction_consistency = sign_gap.rolling(window=5, min_periods=5).sum()\n\n    # Step 3: 平均缺口幅度 = ts_mean(abs(gap), 5)\n    # min_periods=5：同上，保证与方向得分的窗口完全对齐\n    avg_magnitude = gap.abs().rolling(window=5, min_periods=5).mean()\n\n    # Step 4: 信号 = 方向一致性 × 平均幅度\n    # 连续正缺口: (+5) × magnitude > 0 (看多)\n    # 连续负缺口: (-5) × magnitude < 0 (看空)\n    # 方向混乱:   (~0) × magnitude ≈ 0 (无信号)\n    signal = direction_consistency * avg_magnitude\n\n    # Step 5: 截面 Z-score，消除当日市场整体偏差\n    # .clip(lower=1e-8) 而非 .replace(0, nan)：\n    #   防止极小截面std产生巨量z分数outlier（outlier会虚增Pearson IC但RankIC≈0）\n    cross_mean = signal.mean(axis=1)\n    cross_std  = signal.std(axis=1).clip(lower=1e-8)\n    factor = signal.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    # Step 6: A股 T+1 制度处理\n    # 因子在 t 日（open_t 可观测后）生成信号，\n    # 但 T+1 要求 t 日买入后最早 t+1 日才可卖出建立完整头寸，\n    # shift(1) 使回测用 t-1 日信号预测 t 日收益，时序对齐正确\n    factor = factor.shift(1)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.0164073473366824,
+        "ic_std": 0.1355330906533054,
+        "ic_ir": 0.12105787049933443,
+        "rank_ic_mean": 0.004860530136252581,
+        "rank_ic_std": 0.11418942819413676,
+        "sharpe": -0.13356450990780278,
+        "annual_return": -0.02452209389895954,
+        "max_drawdown": -0.321276473204256,
+        "calmar": -0.07632707634763308,
+        "turnover": 0.13366260131570387
+      },
+      "test_metrics": {
+        "ic_mean": 5.8408399711777546e-05,
+        "ic_std": 0.143603235712282,
+        "ic_ir": 0.0004067345657085499,
+        "rank_ic_mean": 0.0005090342235675645,
+        "rank_ic_std": 0.13170068396501344,
+        "sharpe": -0.631419248966242,
+        "annual_return": -0.08359112636518651,
+        "max_drawdown": -0.20240899375915883,
+        "calmar": -0.4129812851332555,
+        "turnover": 0.13309569131278548
+      },
+      "step_rewards": {
+        "hypothesis": 1.64073473366824,
+        "expression": 0.48605301362525816,
+        "code": -0.13356450990780278,
+        "overall": 0.5960580069369623
+      },
+      "ast_depth": 0,
+      "overall_score": 0.5960580069369623,
+      "is_valid": true
+    },
+    {
+      "id": "T0012",
+      "generation": 1,
+      "parent_ids": [
+        "T0003"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H3",
+        "name": "日内振幅波动率因子",
+        "category": "volatility",
+        "time_horizon": "short(1-5d)",
+        "description": "用每日(high-low)/close衡量日内振幅，计算过去5日振幅的均值与近期变化趋势。振幅突然放大往往预示不确定性上升或主力洗盘，振幅连续收窄则可能酝酿方向性突破。构建振幅趋势指标：近3日振幅均值 vs 近10日振幅均值之比的截面排名。",
+        "key_operators": [
+          "sub",
+          "div",
+          "ts_mean",
+          "cs_rank",
+          "ts_delta"
+        ],
+        "expected_mechanism": "日内高低价差反映市场分歧程度。A股涨跌停板限制使振幅具有天然上限，振幅收窄后的突破更具方向性。短期振幅扩大后的反转收益可观。"
+      },
+      "expression": "cs_rank(mul(sub(ts_mean(div(sub(high, low), close), 20), ts_mean(div(sub(high, low), close), 5)), sub(ts_delay(ts_mean(div(sub(high, low), close), 5), 5), ts_mean(div(sub(high, low), close), 5))))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # 日内振幅：(high - low) / close\n    amp = (high - low) / close.replace(0, float('nan'))\n\n    # 短期振幅均值（5日，与长期窗口明确分离）\n    amp_short = amp.rolling(window=5, min_periods=3).mean()\n\n    # 长期振幅基准（20日，与短期无重叠，代表背景水平）\n    amp_long = amp.rolling(window=20, min_periods=10).mean()\n\n    # 分量1：振幅水平压缩度 = 长期均值 - 短期均值\n    # 正值 => 当前振幅低于长期水平 => 处于压缩状态\n    level_compress = amp_long - amp_short\n\n    # 分量2：振幅趋势压缩度 = 5日前短期均值 - 当前短期均值\n    # 正值 => 振幅在持续下降 => 趋势仍在收窄\n    trend_compress = amp_short.shift(5) - amp_short\n\n    # 联合信号：两个分量相乘\n    # 两者同为正（水平压缩 AND 趋势下降）=> 乘积大正 => 强烈的'连续收窄'信号\n    # 水平已低但趋势反弹 => 乘积变负 => 压缩结束，信号消失\n    # 振幅突然放大（trend_compress 大负）=> 乘积负值 => 不确定性上升，反向信号\n    signal = level_compress * trend_compress\n\n    # 截面排名标准化\n    factor = signal.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.007639409261845901,
+        "ic_std": 0.1144686138609919,
+        "ic_ir": 0.06673802542173723,
+        "rank_ic_mean": -0.004402625509717356,
+        "rank_ic_std": 0.11855135852894634,
+        "sharpe": 1.0471470825778852,
+        "annual_return": 0.13797164113726357,
+        "max_drawdown": -0.17074323671202105,
+        "calmar": 0.8080650442978851,
+        "turnover": 0.18402724011710914
+      },
+      "test_metrics": {
+        "ic_mean": -0.0035866461636365654,
+        "ic_std": 0.12297018859388907,
+        "ic_ir": -0.0291667940388505,
+        "rank_ic_mean": -0.015857979609639524,
+        "rank_ic_std": 0.13010956240065866,
+        "sharpe": 0.3341822473591294,
+        "annual_return": 0.040777683750941485,
+        "max_drawdown": -0.22393728597267212,
+        "calmar": 0.18209421255519606,
+        "turnover": 0.18467450170481975
+      },
+      "step_rewards": {
+        "hypothesis": 0.7639409261845901,
+        "expression": -0.4402625509717356,
+        "code": 1.0471470825778852,
+        "overall": 0.46814593793901044
+      },
+      "ast_depth": 0,
+      "overall_score": 0.46814593793901044,
+      "is_valid": true
+    },
+    {
+      "id": "T0043",
+      "generation": 4,
+      "parent_ids": [
+        "T0031"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H8",
+        "name": "换手率趋势与价格趋势协同因子",
+        "category": "volume",
+        "time_horizon": "medium(5-20d)",
+        "description": "同时考察换手率趋势（近5日换手率均值/近20日换手率均值）与价格趋势（近5日涨幅/近20日涨幅）的协同性。量增价涨的协同上升为强势信号（两者均>1时取乘积），量价均弱则看空。用两个比率的乘积取截面排名构建复合因子。",
+        "key_operators": [
+          "ts_mean",
+          "div",
+          "ts_ret",
+          "mul",
+          "cs_rank",
+          "if_else",
+          "gt"
+        ],
+        "expected_mechanism": "量价同向协同是资金驱动行情的最直接证据。A股板块轮动特征明显，量价齐升的板块往往具有持续性，而量价背离则快速衰减。此因子通过双重确认提高信号质量。"
+      },
+      "expression": "cs_rank(mul(div(ts_mean(turnover, 5), ts_mean(turnover, 20)), div(ts_mean(close, 5), ts_mean(close, 20))))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- 换手率趋势比率：近5日均值 / 近20日均值 ---\n    # >1 表示近期量能放大，<1 表示量能萎缩\n    # 保留原始比率，不预先排名，维持阈值信息\n    turn_5  = turnover.rolling(window=5,  min_periods=3).mean()\n    turn_20 = turnover.rolling(window=20, min_periods=10).mean()\n    turn_20_safe = turn_20.where(turn_20.abs() > 1e-8, np.nan)\n    turn_ratio = turn_5.div(turn_20_safe)          # shape: (T, N), 值域约 (0, +inf)\n\n    # --- 价格趋势比率：近5日均价 / 近20日均价 ---\n    # >1 表示近期价格站在中长期均线之上（上升趋势）\n    # 用均价比代替涨幅比，分母恒正，数值稳定\n    close_5  = close.rolling(window=5,  min_periods=3).mean()\n    close_20 = close.rolling(window=20, min_periods=10).mean()\n    close_20_safe = close_20.where(close_20.abs() > 1e-4, np.nan)\n    price_ratio = close_5.div(close_20_safe)       # shape: (T, N), 值域约 (0.7, 1.3)\n\n    # --- 乘性协同：直接相乘，不预先排名 ---\n    # 量增(>1) × 价涨(>1) → 乘积 >> 1  → 强势协同（最高分）\n    # 量缩(<1) × 价跌(<1) → 乘积 << 1  → 弱势协同（最低分）\n    # 量增 × 价跌 或 量缩 × 价涨 → 乘积 ≈ 1 → 量价背离（中性）\n    # 乘法正确捕捉非线性协同：add 无法区分 (2+0) 与 (1+1)，mul 可以\n    synergy = turn_ratio.mul(price_ratio)\n\n    # --- 截面排名：消除市场整体水平影响，输出 [0,1] 的相对强弱 ---\n    factor = synergy.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.007331916013628729,
+        "ic_std": 0.13904910287154246,
+        "ic_ir": 0.052728970286145344,
+        "rank_ic_mean": -0.004950621744026043,
+        "rank_ic_std": 0.1479936641511022,
+        "sharpe": 0.9865243154347636,
+        "annual_return": 0.1541040256745536,
+        "max_drawdown": -0.16406168989103187,
+        "calmar": 0.9393053660297414,
+        "turnover": 0.0823397755311055
+      },
+      "test_metrics": {
+        "ic_mean": -0.006202990955022464,
+        "ic_std": 0.13527528508213646,
+        "ic_ir": -0.04585457684495828,
+        "rank_ic_mean": -0.022439258910212843,
+        "rank_ic_std": 0.14896736945426245,
+        "sharpe": -0.09132521523135081,
+        "annual_return": -0.024267772355762385,
+        "max_drawdown": -0.1734918563084099,
+        "calmar": -0.13987845235007737,
+        "turnover": 0.08365157431342905
+      },
+      "step_rewards": {
+        "hypothesis": 0.7331916013628729,
+        "expression": -0.49506217440260425,
+        "code": 0.9865243154347636,
+        "overall": 0.45660476438098163
+      },
+      "ast_depth": 0,
+      "overall_score": 0.45660476438098163,
+      "is_valid": true
+    },
+    {
+      "id": "T0007",
+      "generation": 0,
+      "parent_ids": [],
+      "origin": "original",
+      "hypothesis": {
+        "id": "H7",
+        "name": "中期价格动量-波动率比因子",
+        "category": "momentum",
+        "time_horizon": "medium(5-20d)",
+        "description": "经波动率调整的中期动量因子（类Sharpe动量）：计算过去20日收益率均值除以过去20日收益率标准差，剔除高波动率导致的虚假动量。相比原始动量，波动率调整后的动量在A股中信噪比更高，尤其对中小盘有效。",
+        "key_operators": [
+          "ts_mean",
+          "ts_std",
+          "ts_ret",
+          "div",
+          "cs_rank"
+        ],
+        "expected_mechanism": "纯价格动量在A股中受高波动噪音干扰严重。波动率调整相当于计算信息比率，筛选出'稳定上涨'而非'剧烈波动'的股票。A股机构化程度提升后，稳定趋势的持续性增强。"
+      },
+      "expression": "cs_rank(div(ts_mean(ts_ret(close, 1), 20), ts_std(ts_ret(close, 1), 20)))",
+      "rationale": "对每只股票计算过去20个交易日的日收益率序列，再用该窗口内收益率均值除以收益率标准差，得到类Sharpe信息比率——分子捕捉趋势方向与强度，分母惩罚高波动噪音，最终做截面百分位排名使因子具备可比性。只使用昨收及以前数据，符合A股T+1规则。",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # T+1: 使用日收益率（pct_change 仅依赖历史收盘价，无未来信息）\n    daily_ret = close.pct_change()\n\n    # 过去20日收益率的滚动均值（动量方向与强度）\n    ret_mean = daily_ret.rolling(window=20, min_periods=15).mean()\n\n    # 过去20日收益率的滚动标准差（波动率，用于惩罚噪音）\n    ret_std = daily_ret.rolling(window=20, min_periods=15).std()\n\n    # 防止除以零或极小值：将 std < 1e-8 的位置置 NaN\n    ret_std_safe = ret_std.where(ret_std > 1e-8, np.nan)\n\n    # 波动率调整动量（类 Sharpe 信息比率）\n    sharpe_mom = ret_mean / ret_std_safe\n\n    # 截面百分位排名，输出 [0, 1] 区间\n    factor = sharpe_mom.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.010014767742556269,
+        "ic_std": 0.19901490702611455,
+        "ic_ir": 0.05032169646086934,
+        "rank_ic_mean": -0.006418348061877532,
+        "rank_ic_std": 0.216579191764466,
+        "sharpe": 0.765208371333051,
+        "annual_return": 0.15927160964665887,
+        "max_drawdown": -0.18007571194158073,
+        "calmar": 0.8844702482605149,
+        "turnover": 0.07148584897632627
+      },
+      "test_metrics": {
+        "ic_mean": -0.0003175238304876155,
+        "ic_std": 0.18851482222351612,
+        "ic_ir": -0.0016843441101471448,
+        "rank_ic_mean": -0.019666689118793476,
+        "rank_ic_std": 0.20783832673662272,
+        "sharpe": 0.320605715655699,
+        "annual_return": 0.045409763208356324,
+        "max_drawdown": -0.17158307271557763,
+        "calmar": 0.26465176599109635,
+        "turnover": 0.07353300664350558
+      },
+      "step_rewards": {
+        "hypothesis": 1.001476774255627,
+        "expression": -0.6418348061877531,
+        "code": 0.765208371333051,
+        "overall": 0.4378283143390753
+      },
+      "ast_depth": 9,
+      "overall_score": 0.4378283143390753,
+      "is_valid": true
+    },
+    {
+      "id": "T0008",
+      "generation": 0,
+      "parent_ids": [],
+      "origin": "original",
+      "hypothesis": {
+        "id": "H8",
+        "name": "换手率趋势与价格趋势协同因子",
+        "category": "volume",
+        "time_horizon": "medium(5-20d)",
+        "description": "同时考察换手率趋势（近5日换手率均值/近20日换手率均值）与价格趋势（近5日涨幅/近20日涨幅）的协同性。量增价涨的协同上升为强势信号（两者均>1时取乘积），量价均弱则看空。用两个比率的乘积取截面排名构建复合因子。",
+        "key_operators": [
+          "ts_mean",
+          "div",
+          "ts_ret",
+          "mul",
+          "cs_rank",
+          "if_else",
+          "gt"
+        ],
+        "expected_mechanism": "量价同向协同是资金驱动行情的最直接证据。A股板块轮动特征明显，量价齐升的板块往往具有持续性，而量价背离则快速衰减。此因子通过双重确认提高信号质量。"
+      },
+      "expression": "cs_rank(mul(div(ts_mean(turnover, 5), ts_mean(turnover, 20)), div(add(ts_ret(close, 5), 1), add(ts_ret(close, 20), 1))))",
+      "rationale": "换手率趋势 = 近5日均换手率 / 近20日均换手率，衡量资金活跃度是否在加速；价格趋势 = (1+5日收益) / (1+20日收益)，用总收益率之比衡量近期价格动能相对中期是否在加速（用毛收益率避免负值除法陷阱）。两者相乘得到量价协同强度：同时>1时(量增价涨)乘积最大，同时<1时(量缩价跌)乘积最小，背离时居中。最后截面排名标准化，去除市场整体效应。",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # --- 换手率趋势：近5日均值 / 近20日均值 ---\n    turn_5  = turnover.rolling(window=5,  min_periods=3).mean()\n    turn_20 = turnover.rolling(window=20, min_periods=10).mean()\n    # 安全除法：分母为0或NaN时置NaN\n    turn_20_safe = turn_20.where(turn_20.abs() > 1e-8, np.nan)\n    turnover_trend = turn_5.div(turn_20_safe)\n\n    # --- 价格趋势：(1 + 5日收益) / (1 + 20日收益) ---\n    # 用毛收益率之比，规避20日收益为负时除法符号翻转的问题\n    ret_5  = close.pct_change(5)\n    ret_20 = close.pct_change(20)\n    gross_5  = 1.0 + ret_5\n    gross_20 = 1.0 + ret_20\n    # 20日毛收益接近0（-100%跌停穿越）时保护\n    gross_20_safe = gross_20.where(gross_20.abs() > 1e-4, np.nan)\n    price_trend = gross_5.div(gross_20_safe)\n\n    # --- 量价协同乘积 ---\n    synergy = turnover_trend.mul(price_trend)\n\n    # --- 截面排名（百分位，消除市场共同因子）---\n    factor = synergy.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.0062766926174560676,
+        "ic_std": 0.12986199808185622,
+        "ic_ir": 0.04833355954911201,
+        "rank_ic_mean": -0.0010375650865266936,
+        "rank_ic_std": 0.1365198170116254,
+        "sharpe": 0.8130698364329036,
+        "annual_return": 0.11561367693023583,
+        "max_drawdown": -0.2271159020946647,
+        "calmar": 0.5090514396567732,
+        "turnover": 0.0874521721534071
+      },
+      "test_metrics": {
+        "ic_mean": -0.003839391001901531,
+        "ic_std": 0.1291313881271118,
+        "ic_ir": -0.029732438081763568,
+        "rank_ic_mean": -0.014565305157124538,
+        "rank_ic_std": 0.1398585857011521,
+        "sharpe": -0.26464788068593875,
+        "annual_return": -0.04277791896592431,
+        "max_drawdown": -0.1920921549697927,
+        "calmar": -0.22269477362389586,
+        "turnover": 0.088949003620826
+      },
+      "step_rewards": {
+        "hypothesis": 0.6276692617456068,
+        "expression": -0.10375650865266936,
+        "code": 0.8130698364329036,
+        "overall": 0.4215980811458166
+      },
+      "ast_depth": 9,
+      "overall_score": 0.4215980811458166,
+      "is_valid": true
+    },
+    {
+      "id": "T0041",
+      "generation": 4,
+      "parent_ids": [
+        "T0007"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H7",
+        "name": "中期价格动量-波动率比因子",
+        "category": "momentum",
+        "time_horizon": "medium(5-20d)",
+        "description": "经波动率调整的中期动量因子（类Sharpe动量）：计算过去20日收益率均值除以过去20日收益率标准差，剔除高波动率导致的虚假动量。相比原始动量，波动率调整后的动量在A股中信噪比更高，尤其对中小盘有效。",
+        "key_operators": [
+          "ts_mean",
+          "ts_std",
+          "ts_ret",
+          "div",
+          "cs_rank"
+        ],
+        "expected_mechanism": "纯价格动量在A股中受高波动噪音干扰严重。波动率调整相当于计算信息比率，筛选出'稳定上涨'而非'剧烈波动'的股票。A股机构化程度提升后，稳定趋势的持续性增强。"
+      },
+      "expression": "cs_rank(div(sub(ts_ret(close, 20), ts_ret(close, 5)), ts_std(ts_ret(close, 1), 60)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ---- 日收益率（用于估计波动率）----\n    daily_ret = close.pct_change()\n\n    # ---- 中期动量：过去20日累积收益 ----\n    # ts_ret(close, 20) ≈ Σ daily_ret，捕捉中期趋势\n    ret_20 = close.pct_change(20)\n\n    # ---- 短期收益：过去5日累积收益 ----\n    # A股中小盘存在显著5日内反转效应，需从中期动量中剔除\n    ret_5 = close.pct_change(5)\n\n    # ---- 净中期动量：剔除短期反转污染 ----\n    # sub(ts_ret(close,20), ts_ret(close,5))\n    # 保留 [t-20, t-5] 区间的动量，屏蔽近期噪音\n    net_mom = ret_20 - ret_5\n\n    # ---- 60日滚动波动率：更稳健的分母 ----\n    # ts_std(ts_ret(close,1), 60)：60个观测值估计远比20个稳定\n    # 与动量窗口解耦，避免同窗口下信噪比伪提升\n    vol_60 = daily_ret.rolling(window=60, min_periods=40).std()\n\n    # ---- 安全除法：防止极小波动率导致的爆炸信号 ----\n    vol_safe = vol_60.where(vol_60 > 1e-8, np.nan)\n\n    # ---- 波动率调整后的净动量（类Sharpe动量） ----\n    # div(sub(ts_ret(close,20), ts_ret(close,5)), ts_std(ts_ret(close,1), 60))\n    sharpe_mom = net_mom / vol_safe\n\n    # ---- 截面百分位排名，输出 [0, 1] ----\n    factor = sharpe_mom.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.005785623498404758,
+        "ic_std": 0.18868159397467227,
+        "ic_ir": 0.03066342284124117,
+        "rank_ic_mean": -0.0013395638507303256,
+        "rank_ic_std": 0.20500890843067263,
+        "sharpe": 0.6699472657654579,
+        "annual_return": 0.1254945989237346,
+        "max_drawdown": -0.17631359888947096,
+        "calmar": 0.7117692549762187,
+        "turnover": 0.082944721150318
+      },
+      "test_metrics": {
+        "ic_mean": 0.0060741277677813215,
+        "ic_std": 0.18514862402805438,
+        "ic_ir": 0.03280676699417949,
+        "rank_ic_mean": -0.0030327890265816797,
+        "rank_ic_std": 0.20208885851204716,
+        "sharpe": 0.6269498933416887,
+        "annual_return": 0.10482756868581711,
+        "max_drawdown": -0.13468857739614518,
+        "calmar": 0.7782959083270955,
+        "turnover": 0.08257430008138812
+      },
+      "step_rewards": {
+        "hypothesis": 0.5785623498404757,
+        "expression": -0.13395638507303256,
+        "code": 0.6699472657654579,
+        "overall": 0.40972509357856834
+      },
+      "ast_depth": 0,
+      "overall_score": 0.40972509357856834,
+      "is_valid": true
+    },
+    {
+      "id": "T0031",
+      "generation": 3,
+      "parent_ids": [
+        "T0008"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H8",
+        "name": "换手率趋势与价格趋势协同因子",
+        "category": "volume",
+        "time_horizon": "medium(5-20d)",
+        "description": "同时考察换手率趋势（近5日换手率均值/近20日换手率均值）与价格趋势（近5日涨幅/近20日涨幅）的协同性。量增价涨的协同上升为强势信号（两者均>1时取乘积），量价均弱则看空。用两个比率的乘积取截面排名构建复合因子。",
+        "key_operators": [
+          "ts_mean",
+          "div",
+          "ts_ret",
+          "mul",
+          "cs_rank",
+          "if_else",
+          "gt"
+        ],
+        "expected_mechanism": "量价同向协同是资金驱动行情的最直接证据。A股板块轮动特征明显，量价齐升的板块往往具有持续性，而量价背离则快速衰减。此因子通过双重确认提高信号质量。"
+      },
+      "expression": "cs_rank(add(cs_rank(div(ts_mean(turnover, 5), ts_mean(turnover, 20))), cs_rank(div(ts_mean(close, 5), ts_mean(close, 20)))))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- 换手率趋势：近5日均值 / 近20日均值 ---\n    # 近期相对长期成交活跃度，>1 表示量能放大\n    turn_5  = turnover.rolling(window=5,  min_periods=3).mean()\n    turn_20 = turnover.rolling(window=20, min_periods=10).mean()\n    turn_20_safe = turn_20.where(turn_20.abs() > 1e-8, np.nan)\n    turnover_trend = turn_5.div(turn_20_safe)\n\n    # --- 价格趋势：近5日均价 / 近20日均价 ---\n    # 用均价比替代收益率比，分母永远>0，数值稳定\n    # >1 表示近期价格站在均线上方，处于上升趋势\n    close_5  = close.rolling(window=5,  min_periods=3).mean()\n    close_20 = close.rolling(window=20, min_periods=10).mean()\n    close_20_safe = close_20.where(close_20.abs() > 1e-4, np.nan)\n    price_trend = close_5.div(close_20_safe)\n\n    # --- 对每个分量独立截面排名（消除行业/市值偏差，统一量纲到[0,1]）---\n    rank_turn  = turnover_trend.rank(axis=1, pct=True)\n    rank_price = price_trend.rank(axis=1, pct=True)\n\n    # --- 量价协同线性叠加 ---\n    # 量增价涨：rank_turn高 + rank_price高 → 和高 → 强势\n    # 量缩价跌：rank_turn低 + rank_price低 → 和低 → 弱势\n    # 量价分歧：一高一低 → 和中等 → 中性\n    synergy = rank_turn.add(rank_price)\n\n    # --- 截面排名（消除市场整体水平影响）---\n    factor = synergy.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.008105164329657407,
+        "ic_std": 0.17501967935400886,
+        "ic_ir": 0.04631001701964755,
+        "rank_ic_mean": -0.006192515153274077,
+        "rank_ic_std": 0.18953196090237043,
+        "sharpe": 0.7662317001600213,
+        "annual_return": 0.1399062366184296,
+        "max_drawdown": -0.1634360343198554,
+        "calmar": 0.8560305394135029,
+        "turnover": 0.06887862812585265
+      },
+      "test_metrics": {
+        "ic_mean": -0.0023994608853430983,
+        "ic_std": 0.17366159163077835,
+        "ic_ir": -0.0138168771966837,
+        "rank_ic_mean": -0.021884085794192938,
+        "rank_ic_std": 0.19490138469337456,
+        "sharpe": 0.11955028292404696,
+        "annual_return": 0.004813533661442326,
+        "max_drawdown": -0.14952100207631755,
+        "calmar": 0.03219302703031266,
+        "turnover": 0.06972494973378847
+      },
+      "step_rewards": {
+        "hypothesis": 0.8105164329657407,
+        "expression": -0.6192515153274076,
+        "code": 0.7662317001600213,
+        "overall": 0.3818319232062048
+      },
+      "ast_depth": 0,
+      "overall_score": 0.3818319232062048,
+      "is_valid": true
+    },
+    {
+      "id": "T0042",
+      "generation": 4,
+      "parent_ids": [
+        "T0008"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H8",
+        "name": "换手率趋势与价格趋势协同因子",
+        "category": "volume",
+        "time_horizon": "medium(5-20d)",
+        "description": "同时考察换手率趋势（近5日换手率均值/近20日换手率均值）与价格趋势（近5日涨幅/近20日涨幅）的协同性。量增价涨的协同上升为强势信号（两者均>1时取乘积），量价均弱则看空。用两个比率的乘积取截面排名构建复合因子。",
+        "key_operators": [
+          "ts_mean",
+          "div",
+          "ts_ret",
+          "mul",
+          "cs_rank",
+          "if_else",
+          "gt"
+        ],
+        "expected_mechanism": "量价同向协同是资金驱动行情的最直接证据。A股板块轮动特征明显，量价齐升的板块往往具有持续性，而量价背离则快速衰减。此因子通过双重确认提高信号质量。"
+      },
+      "expression": "cs_rank(mul(cs_rank(div(ts_mean(turnover, 5), ts_mean(turnover, 20))), cs_rank(div(ts_mean(close, 5), ts_mean(close, 20)))))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # --- 换手率趋势：近5日均值 / 近20日均值 ---\n    # 比率>1: 近期换手放量；<1: 近期缩量\n    turn_5  = turnover.rolling(window=5,  min_periods=3).mean()\n    turn_20 = turnover.rolling(window=20, min_periods=10).mean()\n    turn_20_safe = turn_20.where(turn_20.abs() > 1e-8, np.nan)\n    turnover_trend = turn_5 / turn_20_safe\n\n    # --- 价格趋势：近5日均价 / 近20日均价（均线多头排列度）---\n    # 结构与换手率趋势完全对称；比率>1: 短期均价在长期均价上方（上升趋势）\n    # 修正原始错误：原来用(1+ret5)/(1+ret20)=close_{t-20}/close_{t-5}，方向反转\n    close_5  = close.rolling(window=5,  min_periods=3).mean()\n    close_20 = close.rolling(window=20, min_periods=10).mean()\n    close_20_safe = close_20.where(close_20.abs() > 1e-4, np.nan)\n    price_trend = close_5 / close_20_safe\n\n    # --- 截面排名归一化各分量（消除极端值，保留相对强弱，映射到[0,1]）---\n    turn_rank  = turnover_trend.rank(axis=1, pct=True)\n    price_rank = price_trend.rank(axis=1, pct=True)\n\n    # --- AND逻辑协同乘积 ---\n    # 两者均高(近1)  → 乘积趋近1 → 量增价涨强势信号\n    # 两者均低(近0)  → 乘积趋近0 → 量价齐弱看空信号\n    # 一高一低(分歧) → 乘积居中  → 量价背离信号弱\n    synergy = turn_rank * price_rank\n\n    # --- 最终截面排名 ---\n    factor = synergy.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.006646385881182722,
+        "ic_std": 0.17608105649250969,
+        "ic_ir": 0.03774617220941909,
+        "rank_ic_mean": -0.005115260543905462,
+        "rank_ic_std": 0.18981624742936787,
+        "sharpe": 0.5829520173403036,
+        "annual_return": 0.10045623847346352,
+        "max_drawdown": -0.18864868596406362,
+        "calmar": 0.5325043106454492,
+        "turnover": 0.06852049742346222
+      },
+      "test_metrics": {
+        "ic_mean": -0.002773389219289687,
+        "ic_std": 0.174227699302923,
+        "ic_ir": -0.01591818769567577,
+        "rank_ic_mean": -0.019699090894003797,
+        "rank_ic_std": 0.19416427045090023,
+        "sharpe": 0.33576719524569815,
+        "annual_return": 0.046055965849040925,
+        "max_drawdown": -0.14206114395394656,
+        "calmar": 0.32419819077320233,
+        "turnover": 0.06932584487629614
+      },
+      "step_rewards": {
+        "hypothesis": 0.6646385881182721,
+        "expression": -0.5115260543905462,
+        "code": 0.5829520173403036,
+        "overall": 0.2690250257154684
+      },
+      "ast_depth": 0,
+      "overall_score": 0.2690250257154684,
+      "is_valid": true
+    },
+    {
+      "id": "T0021",
+      "generation": 2,
+      "parent_ids": [
+        "T0012"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H3",
+        "name": "日内振幅波动率因子",
+        "category": "volatility",
+        "time_horizon": "short(1-5d)",
+        "description": "用每日(high-low)/close衡量日内振幅，计算过去5日振幅的均值与近期变化趋势。振幅突然放大往往预示不确定性上升或主力洗盘，振幅连续收窄则可能酝酿方向性突破。构建振幅趋势指标：近3日振幅均值 vs 近10日振幅均值之比的截面排名。",
+        "key_operators": [
+          "sub",
+          "div",
+          "ts_mean",
+          "cs_rank",
+          "ts_delta"
+        ],
+        "expected_mechanism": "日内高低价差反映市场分歧程度。A股涨跌停板限制使振幅具有天然上限，振幅收窄后的突破更具方向性。短期振幅扩大后的反转收益可观。"
+      },
+      "expression": "cs_rank(div(ts_mean(div(sub(high, low), close), 3), ts_mean(div(sub(high, low), close), 10)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # 日内振幅：(high - low) / close\n    amp = (high - low) / close.replace(0, float('nan'))\n\n    # 近3日振幅均值（短期，捕捉近期状态）\n    amp_short = amp.rolling(window=3, min_periods=2).mean()\n\n    # 近10日振幅均值（中期，代表背景水平）\n    amp_long = amp.rolling(window=10, min_periods=5).mean()\n\n    # 核心信号：短期/长期振幅比值\n    # ratio > 1 => 近期振幅放大，不确定性上升\n    # ratio < 1 => 近期振幅收窄，可能酝酿方向性突破\n    ratio = amp_short / amp_long.replace(0, float('nan'))\n\n    # 截面排名标准化\n    factor = ratio.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.004826596533552432,
+        "ic_std": 0.12237899440693875,
+        "ic_ir": 0.03943974664069285,
+        "rank_ic_mean": -0.0017412371925990676,
+        "rank_ic_std": 0.13177639047667966,
+        "sharpe": 0.4981243488584823,
+        "annual_return": 0.06093553889742731,
+        "max_drawdown": -0.1796490710785373,
+        "calmar": 0.3391920622333086,
+        "turnover": 0.17146989598504828
+      },
+      "test_metrics": {
+        "ic_mean": -0.006887337686018035,
+        "ic_std": 0.12294766982603487,
+        "ic_ir": -0.056018448302137744,
+        "rank_ic_mean": -0.016357564700136655,
+        "rank_ic_std": 0.13264390423358655,
+        "sharpe": 0.09955049572645973,
+        "annual_return": 0.004207254786558368,
+        "max_drawdown": -0.16219782858323162,
+        "calmar": 0.025939032743582138,
+        "turnover": 0.17158429479779813
+      },
+      "step_rewards": {
+        "hypothesis": 0.4826596533552432,
+        "expression": -0.17412371925990677,
+        "code": 0.4981243488584823,
+        "overall": 0.2600240624469591
+      },
+      "ast_depth": 0,
+      "overall_score": 0.2600240624469591,
+      "is_valid": true
+    },
+    {
+      "id": "T0029",
+      "generation": 3,
+      "parent_ids": [
+        "T0012"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H3",
+        "name": "日内振幅波动率因子",
+        "category": "volatility",
+        "time_horizon": "short(1-5d)",
+        "description": "用每日(high-low)/close衡量日内振幅，计算过去5日振幅的均值与近期变化趋势。振幅突然放大往往预示不确定性上升或主力洗盘，振幅连续收窄则可能酝酿方向性突破。构建振幅趋势指标：近3日振幅均值 vs 近10日振幅均值之比的截面排名。",
+        "key_operators": [
+          "sub",
+          "div",
+          "ts_mean",
+          "cs_rank",
+          "ts_delta"
+        ],
+        "expected_mechanism": "日内高低价差反映市场分歧程度。A股涨跌停板限制使振幅具有天然上限，振幅收窄后的突破更具方向性。短期振幅扩大后的反转收益可观。"
+      },
+      "expression": "cs_rank(div(ts_mean(div(sub(high, low), close), 3), ts_mean(div(sub(high, low), close), 10)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # 日内振幅：(high - low) / close\n    # 假设的基础特征，衡量单日价格波动幈度\n    amp = (high - low) / close.replace(0, float('nan'))\n\n    # 近3日振幅均值：捕捉最近极短期振幅水平\n    amp_short = amp.rolling(window=3, min_periods=2).mean()\n\n    # 近10日振幅均值：作为中期基准水平\n    amp_long = amp.rolling(window=10, min_periods=5).mean()\n\n    # 核心信号：近3日均幅 / 近10日均幅\n    # ratio > 1：短期振幅放大 → 不确定性上升 / 主力洗盘\n    # ratio < 1：短期振幅收窄 → 酝酿方向性突破\n    # 用比值而非差值，可以消除绝对振幅水平对不同价格股票的干扰（相对度量）\n    ratio = amp_short / amp_long.replace(0, float('nan'))\n\n    # 截面排名标准化：在同一时间截面上对所有股票排名，输出0~1的百分位\n    factor = ratio.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.004826596533552432,
+        "ic_std": 0.12237899440693875,
+        "ic_ir": 0.03943974664069285,
+        "rank_ic_mean": -0.0017412371925990676,
+        "rank_ic_std": 0.13177639047667966,
+        "sharpe": 0.4981243488584823,
+        "annual_return": 0.06093553889742731,
+        "max_drawdown": -0.1796490710785373,
+        "calmar": 0.3391920622333086,
+        "turnover": 0.17146989598504828
+      },
+      "test_metrics": {
+        "ic_mean": -0.006887337686018035,
+        "ic_std": 0.12294766982603487,
+        "ic_ir": -0.056018448302137744,
+        "rank_ic_mean": -0.016357564700136655,
+        "rank_ic_std": 0.13264390423358655,
+        "sharpe": 0.09955049572645973,
+        "annual_return": 0.004207254786558368,
+        "max_drawdown": -0.16219782858323162,
+        "calmar": 0.025939032743582138,
+        "turnover": 0.17158429479779813
+      },
+      "step_rewards": {
+        "hypothesis": 0.4826596533552432,
+        "expression": -0.17412371925990677,
+        "code": 0.4981243488584823,
+        "overall": 0.2600240624469591
+      },
+      "ast_depth": 0,
+      "overall_score": 0.2600240624469591,
+      "is_valid": true
+    },
+    {
+      "id": "T0040",
+      "generation": 4,
+      "parent_ids": [
+        "T0012"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H3",
+        "name": "日内振幅波动率因子",
+        "category": "volatility",
+        "time_horizon": "short(1-5d)",
+        "description": "用每日(high-low)/close衡量日内振幅，计算过去5日振幅的均值与近期变化趋势。振幅突然放大往往预示不确定性上升或主力洗盘，振幅连续收窄则可能酝酿方向性突破。构建振幅趋势指标：近3日振幅均值 vs 近10日振幅均值之比的截面排名。",
+        "key_operators": [
+          "sub",
+          "div",
+          "ts_mean",
+          "cs_rank",
+          "ts_delta"
+        ],
+        "expected_mechanism": "日内高低价差反映市场分歧程度。A股涨跌停板限制使振幅具有天然上限，振幅收窄后的突破更具方向性。短期振幅扩大后的反转收益可观。"
+      },
+      "expression": "cs_rank(div(ts_mean(div(sub(high, low), close), 3), ts_mean(div(sub(high, low), close), 10)))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # 日内振幅：(high - low) / close\n    amp = (high - low) / close.replace(0, np.nan)\n\n    # 近3日振幅均值（短期，捕捉当前状态）\n    amp_short = amp.rolling(window=3, min_periods=2).mean()\n\n    # 近10日振幅均值（中期基准，代表近期背景水平）\n    amp_long = amp.rolling(window=10, min_periods=5).mean()\n\n    # 振幅趋势比率：近3日均值 / 近10日均值\n    # 比率 < 1 => 振幅收窄，相对中期处于压缩状态，可能酝酿方向性突破\n    # 比率 > 1 => 振幅放大，不确定性上升或主力洗盘\n    # 用'比'而非'差'：消除振幅绝对水平的截面差异，使高/低波动标的具有可比性\n    ratio = amp_short / amp_long.replace(0, np.nan)\n\n    # 截面百分位排名标准化\n    factor = ratio.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.004826596533552432,
+        "ic_std": 0.12237899440693875,
+        "ic_ir": 0.03943974664069285,
+        "rank_ic_mean": -0.0017412371925990676,
+        "rank_ic_std": 0.13177639047667966,
+        "sharpe": 0.4981243488584823,
+        "annual_return": 0.06093553889742731,
+        "max_drawdown": -0.1796490710785373,
+        "calmar": 0.3391920622333086,
+        "turnover": 0.17146989598504828
+      },
+      "test_metrics": {
+        "ic_mean": -0.006887337686018035,
+        "ic_std": 0.12294766982603487,
+        "ic_ir": -0.056018448302137744,
+        "rank_ic_mean": -0.016357564700136655,
+        "rank_ic_std": 0.13264390423358655,
+        "sharpe": 0.09955049572645973,
+        "annual_return": 0.004207254786558368,
+        "max_drawdown": -0.16219782858323162,
+        "calmar": 0.025939032743582138,
+        "turnover": 0.17158429479779813
+      },
+      "step_rewards": {
+        "hypothesis": 0.4826596533552432,
+        "expression": -0.17412371925990677,
+        "code": 0.4981243488584823,
+        "overall": 0.2600240624469591
+      },
+      "ast_depth": 0,
+      "overall_score": 0.2600240624469591,
+      "is_valid": true
+    },
+    {
+      "id": "T0030",
+      "generation": 3,
+      "parent_ids": [
+        "T0007"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H7",
+        "name": "中期价格动量-波动率比因子",
+        "category": "momentum",
+        "time_horizon": "medium(5-20d)",
+        "description": "经波动率调整的中期动量因子（类Sharpe动量）：计算过去20日收益率均值除以过去20日收益率标准差，剔除高波动率导致的虚假动量。相比原始动量，波动率调整后的动量在A股中信噪比更高，尤其对中小盘有效。",
+        "key_operators": [
+          "ts_mean",
+          "ts_std",
+          "ts_ret",
+          "div",
+          "cs_rank"
+        ],
+        "expected_mechanism": "纯价格动量在A股中受高波动噪音干扰严重。波动率调整相当于计算信息比率，筛选出'稳定上涨'而非'剧烈波动'的股票。A股机构化程度提升后，稳定趋势的持续性增强。"
+      },
+      "expression": "cs_rank(ts_zscore(div(ts_ret(close, 20), ts_std(ts_ret(close, 1), 20)), 60))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ── 信号层 ──────────────────────────────────────────────────────────\n    # 20日累计收益率：直接刻画中期动量方向与幅度\n    # 比 ts_mean(daily_ret, 20) 信噪比更高，避免均值压缩\n    ret_20 = close.pct_change(20)\n\n    # 日收益率\n    daily_ret = close.pct_change()\n\n    # 20日实现波动率：惩罚高噪音/高波动股票\n    ret_std = daily_ret.rolling(window=20, min_periods=15).std()\n    ret_std_safe = ret_std.where(ret_std > 1e-8, np.nan)\n\n    # 波动率调整动量（类 Sharpe 比率）\n    sharpe_mom = ret_20 / ret_std_safe\n\n    # ── 标准化层 ────────────────────────────────────────────────────────\n    # 时序 z-score（60日窗口）：\n    #   每只股票的 Sharpe 相对自身近60日均值/标准差标准化\n    #   消除市场体制漂移，捕捉「Sharpe 改善趋势」而非绝对水平\n    #   对 A 股波动率体制频繁切换尤为重要\n    rolling_mean = sharpe_mom.rolling(window=60, min_periods=40).mean()\n    rolling_std  = sharpe_mom.rolling(window=60, min_periods=40).std()\n    ts_z = (sharpe_mom - rolling_mean) / (rolling_std + 1e-8)\n\n    # ── 截面层 ──────────────────────────────────────────────────────────\n    # 截面百分位排名，输出 [0, 1]；消除截面异方差\n    factor = ts_z.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.005748385702322465,
+        "ic_std": 0.1716717610000178,
+        "ic_ir": 0.033484748270985985,
+        "rank_ic_mean": -0.0065865700892625756,
+        "rank_ic_std": 0.18902648795008112,
+        "sharpe": 0.5673461923724579,
+        "annual_return": 0.09163849112123845,
+        "max_drawdown": -0.14706738100740616,
+        "calmar": 0.6231054805866411,
+        "turnover": 0.07791425959052954
+      },
+      "test_metrics": {
+        "ic_mean": -0.005574358239403423,
+        "ic_std": 0.16993290831961022,
+        "ic_ir": -0.03280328863035262,
+        "rank_ic_mean": -0.022413938628460733,
+        "rank_ic_std": 0.1894278749479257,
+        "sharpe": -0.3278849250206817,
+        "annual_return": -0.06920937795132487,
+        "max_drawdown": -0.1912233260061188,
+        "calmar": -0.3619295793919529,
+        "turnover": 0.079142907171426
+      },
+      "step_rewards": {
+        "hypothesis": 0.5748385702322465,
+        "expression": -0.6586570089262576,
+        "code": 0.5673461923724579,
+        "overall": 0.21294480298361645
+      },
+      "ast_depth": 0,
+      "overall_score": 0.21294480298361645,
+      "is_valid": true
+    },
+    {
+      "id": "T0003",
+      "generation": 0,
+      "parent_ids": [],
+      "origin": "original",
+      "hypothesis": {
+        "id": "H3",
+        "name": "日内振幅波动率因子",
+        "category": "volatility",
+        "time_horizon": "short(1-5d)",
+        "description": "用每日(high-low)/close衡量日内振幅，计算过去5日振幅的均值与近期变化趋势。振幅突然放大往往预示不确定性上升或主力洗盘，振幅连续收窄则可能酝酿方向性突破。构建振幅趋势指标：近3日振幅均值 vs 近10日振幅均值之比的截面排名。",
+        "key_operators": [
+          "sub",
+          "div",
+          "ts_mean",
+          "cs_rank",
+          "ts_delta"
+        ],
+        "expected_mechanism": "日内高低价差反映市场分歧程度。A股涨跌停板限制使振幅具有天然上限，振幅收窄后的突破更具方向性。短期振幅扩大后的反转收益可观。"
+      },
+      "expression": "cs_rank(div(ts_mean(div(sub(high, low), close), 3), ts_mean(div(sub(high, low), close), 10)))",
+      "rationale": "每日日内振幅 = (high - low) / close，用3日短期均值除以10日长期均值衡量振幅趋势：比值 > 1 表示近期振幅扩大（不确定性上升/洗盘），比值 < 1 表示振幅收窄（酝酿突破）。截面排名标准化后可跨股票横向比较振幅相对变化趋势，捕捉'振幅收窄后方向性突破'的预期机制。",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # 日内振幅：(high - low) / close\n    amplitude = (high - low) / close.replace(0, float('nan'))\n    amplitude = amplitude.fillna(method='ffill').fillna(0)\n\n    # 短期振幅均值（3日）\n    amp_short = amplitude.rolling(window=3, min_periods=2).mean()\n\n    # 长期振幅均值（10日）\n    amp_long = amplitude.rolling(window=10, min_periods=5).mean()\n\n    # 振幅趋势比：短期/长期\n    amp_ratio = amp_short / amp_long.replace(0, float('nan'))\n    amp_ratio = amp_ratio.fillna(method='ffill')\n\n    # 截面排名标准化\n    factor = amp_ratio.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.004359550528136819,
+        "ic_std": 0.12166278226148304,
+        "ic_ir": 0.0358330661776835,
+        "rank_ic_mean": -0.001899385772950926,
+        "rank_ic_std": 0.13119985411518903,
+        "sharpe": 0.3946067443057132,
+        "annual_return": 0.0464183246352754,
+        "max_drawdown": -0.16811444553499116,
+        "calmar": 0.27611145780815094,
+        "turnover": 0.17106405035604091
+      },
+      "test_metrics": {
+        "ic_mean": -0.007118262996647659,
+        "ic_std": 0.12295119991550614,
+        "ic_ir": -0.05789502665723826,
+        "rank_ic_mean": -0.016438277220568738,
+        "rank_ic_std": 0.13260354953988243,
+        "sharpe": 0.08062741662549604,
+        "annual_return": 0.0015146479942034219,
+        "max_drawdown": -0.16419929379876497,
+        "calmar": 0.009224448894766285,
+        "turnover": 0.17156733348023098
+      },
+      "step_rewards": {
+        "hypothesis": 0.4359550528136819,
+        "expression": -0.18993857729509261,
+        "code": 0.3946067443057132,
+        "overall": 0.20794858307834965
+      },
+      "ast_depth": 9,
+      "overall_score": 0.20794858307834965,
+      "is_valid": true
+    },
+    {
+      "id": "T0022",
+      "generation": 2,
+      "parent_ids": [
+        "T0007"
+      ],
+      "origin": "mutation",
+      "hypothesis": {
+        "id": "H7",
+        "name": "中期价格动量-波动率比因子",
+        "category": "momentum",
+        "time_horizon": "medium(5-20d)",
+        "description": "经波动率调整的中期动量因子（类Sharpe动量）：计算过去20日收益率均值除以过去20日收益率标准差，剔除高波动率导致的虚假动量。相比原始动量，波动率调整后的动量在A股中信噪比更高，尤其对中小盘有效。",
+        "key_operators": [
+          "ts_mean",
+          "ts_std",
+          "ts_ret",
+          "div",
+          "cs_rank"
+        ],
+        "expected_mechanism": "纯价格动量在A股中受高波动噪音干扰严重。波动率调整相当于计算信息比率，筛选出'稳定上涨'而非'剧烈波动'的股票。A股机构化程度提升后，稳定趋势的持续性增强。"
+      },
+      "expression": "cs_rank(clip(div(sub(ts_ret(close, 60), ts_ret(close, 5)), ts_std(ts_ret(close, 1), 60)), -3, 3))",
+      "rationale": "",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n\n    # ---- 1. 中期动量（剔除近期反转） ----\n    # 60日累计收益（中期动量载体）\n    ret_60 = close.pct_change(60)\n    # 5日累计收益（短期反转部分，需剔除）\n    ret_5  = close.pct_change(5)\n    # 跳过期净动量 ≈ T-60 至 T-5 区间的价格涨幅，规避1-5日反转污染\n    mom_skip = ret_60 - ret_5\n\n    # ---- 2. 已实现波动率（60日，用于类Sharpe归一化） ----\n    daily_ret = close.pct_change()\n    vol_60 = daily_ret.rolling(window=60, min_periods=40).std()\n    # 防止除零：极低波动率置 NaN\n    vol_60_safe = vol_60.where(vol_60 > 1e-8, np.nan)\n\n    # ---- 3. 波动率调整动量（类Sharpe，跳过期版） ----\n    sharpe_mom = mom_skip / vol_60_safe\n\n    # ---- 4. 截断极端值，压制涨跌停/停牌复牌虚假信号 ----\n    sharpe_mom_clipped = sharpe_mom.clip(-3, 3)\n\n    # ---- 5. 截面百分位排名，输出 [0, 1] ----\n    factor = sharpe_mom_clipped.rank(axis=1, pct=True)\n\n    return factor",
+      "train_metrics": {
+        "ic_mean": 0.004111196183898011,
+        "ic_std": 0.18792218358963872,
+        "ic_ir": 0.02187712012156869,
+        "rank_ic_mean": -0.000273904778494166,
+        "rank_ic_std": 0.20506506167725794,
+        "sharpe": 0.09088343126774703,
+        "annual_return": 0.0021343659463191056,
+        "max_drawdown": -0.31213170257877504,
+        "calmar": 0.0068380300004304735,
+        "turnover": 0.0481555638273706
+      },
+      "test_metrics": {
+        "ic_mean": 0.008200410559868167,
+        "ic_std": 0.19443219762584998,
+        "ic_ir": 0.042176196432487954,
+        "rank_ic_mean": 0.005390062497560868,
+        "rank_ic_std": 0.21997712907372327,
+        "sharpe": 0.5905096430334567,
+        "annual_return": 0.0750356673769772,
+        "max_drawdown": -0.15329465199475717,
+        "calmar": 0.4894865306817324,
+        "turnover": 0.04683316096206941
+      },
+      "step_rewards": {
+        "hypothesis": 0.41111961838980104,
+        "expression": -0.0273904778494166,
+        "code": 0.09088343126774703,
+        "overall": 0.13466303441575084
+      },
+      "ast_depth": 0,
+      "overall_score": 0.13466303441575084,
+      "is_valid": true
+    },
+    {
+      "id": "T0010",
+      "generation": 0,
+      "parent_ids": [],
+      "origin": "original",
+      "hypothesis": {
+        "id": "H10",
+        "name": "成交量偏度微观结构因子",
+        "category": "microstructure",
+        "time_horizon": "short(1-5d)",
+        "description": "计算过去10日日成交量时序的偏度（ts_skew）。成交量分布右偏（偶有天量）往往说明存在单边资金集中买入或出货行为；左偏则成交平稳。结合量的偏度方向与近期价格涨跌方向：量右偏+价格下跌=主力出货（看空），量右偏+价格上涨=主力吸筹（看多），构建条件因子。",
+        "key_operators": [
+          "ts_skew",
+          "ts_ret",
+          "if_else",
+          "gt",
+          "mul",
+          "cs_zscore",
+          "sign"
+        ],
+        "expected_mechanism": "成交量偏度捕捉资金行为的不对称性。A股主力资金往往通过集中交易掌控股价节奏，天量出现的时机和方向蕴含信息。此因子通过量的分布形态与价格趋势的交互，识别主力行为模式，具有独特的微观结构alpha来源。"
+      },
+      "expression": "cs_zscore(mul(ts_skew(volume, 10), sign(ts_ret(close, 5))))",
+      "rationale": "ts_skew(volume, 10) 捕捉过去10日成交量分布的偏度：右偏(>0)代表存在天量脉冲，左偏(<0)代表成交平稳。sign(ts_ret(close, 5)) 提取近5日价格涨跌方向(+1/-1)。两者相乘实现条件逻辑：右偏+上涨=+（主力吸筹看多），右偏+下跌=−（主力出货看空），左偏信号幅度自然衰减。最后cs_zscore做截面标准化，剔除市场整体偏态偏差。",
+      "code": "def compute_factor(open, high, low, close, volume, amount, turnover):\n    # --- Step 1: 计算过去10日成交量时序偏度 ---\n    # 右偏(>0): 偶有天量，资金行为集中；左偏(<0): 成交平稳\n    vol_skew = volume.rolling(window=10, min_periods=6).skew()\n\n    # --- Step 2: 近5日价格收益方向 ---\n    # T+1制度：使用昨日收盘至5日前收盘，不含当日\n    price_ret_5 = close.shift(1).pct_change(5)\n    price_dir = np.sign(price_ret_5)\n\n    # --- Step 3: 条件因子 = 量偏度 × 价格方向 ---\n    # 右偏+上涨 → 正(吸筹看多)；右偏+下跌 → 负(出货看空)\n    # 左偏(平稳) → 信号幅度自然压缩\n    raw_factor = vol_skew * price_dir\n\n    # --- Step 4: 截面 Z-score 标准化 ---\n    cross_mean = raw_factor.mean(axis=1)\n    cross_std  = raw_factor.std(axis=1).replace(0, np.nan)\n    factor_cs  = raw_factor.sub(cross_mean, axis=0).div(cross_std, axis=0)\n\n    # --- Step 5: 处理 NaN ---\n    factor_cs = factor_cs.fillna(0)\n\n    return factor_cs",
+      "train_metrics": {
+        "ic_mean": 0.0030116849914612887,
+        "ic_std": 0.11393402026844643,
+        "ic_ir": 0.02643358835548229,
+        "rank_ic_mean": -0.002326487456570839,
+        "rank_ic_std": 0.12776620077246792,
+        "sharpe": 0.24349720665368932,
+        "annual_return": 0.02261889670287065,
+        "max_drawdown": -0.23047168607559956,
+        "calmar": 0.09814175913761128,
+        "turnover": 0.17586033651662825
+      },
+      "test_metrics": {
+        "ic_mean": -0.002674252077020499,
+        "ic_std": 0.11404674780884444,
+        "ic_ir": -0.02344873596485939,
+        "rank_ic_mean": -0.007251684632531801,
+        "rank_ic_std": 0.1301634528983293,
+        "sharpe": -0.8559493952496515,
+        "annual_return": -0.09518525783490317,
+        "max_drawdown": -0.2738615218968103,
+        "calmar": -0.3475671104711399,
+        "turnover": 0.17950569886570372
+      },
+      "step_rewards": {
+        "hypothesis": 0.30116849914612887,
+        "expression": -0.23264874565708393,
+        "code": 0.24349720665368932,
+        "overall": 0.08888371920497361
+      },
+      "ast_depth": 9,
+      "overall_score": 0.08888371920497361,
+      "is_valid": true
+    }
+  ],
+  "total_trajectories": 30
+}

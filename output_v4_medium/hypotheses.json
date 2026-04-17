@@ -1,0 +1,273 @@
+[
+  {
+    "id": "H1",
+    "name": "中期价格动量因子",
+    "category": "momentum",
+    "time_horizon": "medium(5-20d)",
+    "description": "过去20个交易日的收益率动量。基于Jegadeesh & Titman经典动量效应，在A股市场中，机构资金追涨行为和板块轮动惯性导致中期动量显著。跳过最近1日避免短期反转污染。",
+    "key_operators": [
+      "ts_ret",
+      "ts_delay",
+      "cs_rank"
+    ],
+    "fields_used": [
+      "close"
+    ],
+    "expected_mechanism": "机构资金的趋势追随行为和板块轮动惯性：过去20日强势股在资金持续流入下延续涨势；A股散户羊群效应放大动量信号，中期动量因子有效捕捉这一持续性"
+  },
+  {
+    "id": "H2",
+    "name": "EMA双线金叉动量",
+    "category": "momentum",
+    "time_horizon": "short(1-5d)",
+    "description": "短期EMA(5日)与长期EMA(20日)的比值偏离度。当短期均线显著高于长期均线时，表明近期价格加速上涨，捕捉趋势加速阶段的超额收益。比值相对于历史均值的偏差度量趋势强度。",
+    "key_operators": [
+      "ts_ema",
+      "div",
+      "ts_zscore"
+    ],
+    "fields_used": [
+      "close"
+    ],
+    "expected_mechanism": "A股技术分析盛行，大量散户和游资参照均线系统操作。金叉信号触发大量买入指令，形成自我实现的价格上涨；短期EMA/长期EMA比值的z-score捕捉趋势加速的临界状态"
+  },
+  {
+    "id": "H3",
+    "name": "短期超跌反弹因子",
+    "category": "mean_reversion",
+    "time_horizon": "short(1-5d)",
+    "description": "过去5日收益率的负值，捕捉短期超卖后的均值回归机会。A股T+1制度下，恐慌性抛售常造成过度下跌，随后出现技术性反弹。结合量能放大（恐慌量）进一步确认超卖信号。",
+    "key_operators": [
+      "ts_ret",
+      "ts_rank",
+      "cs_rank",
+      "mul"
+    ],
+    "fields_used": [
+      "close",
+      "volume"
+    ],
+    "expected_mechanism": "T+1制度造成流动性不对称：散户恐慌性抛售后次日无法买回，导致价格短期超跌；做市商和短线资金提供流动性并获取反弹收益；5日窗口是A股短期情绪周期的典型长度"
+  },
+  {
+    "id": "H4",
+    "name": "高换手率反转因子",
+    "category": "mean_reversion",
+    "time_horizon": "short(1-5d)",
+    "description": "换手率的20日z-score取负值。异常高换手率表明市场对该股的关注度和情绪热度达到顶峰，散户过度交易后资金耗尽，价格倾向于回调。A股散户占比高，换手率异常是情绪过热的可靠代理指标。",
+    "key_operators": [
+      "ts_zscore",
+      "sign",
+      "cs_rank"
+    ],
+    "fields_used": [
+      "turnover"
+    ],
+    "expected_mechanism": "换手率峰值往往对应散户情绪顶点：大量浮筹换手完成后，追高买盘耗尽；游资在高换手时出货，散户接盘后面临调整压力；涨停炒作后高换手股票的次日溢价消退是典型A股现象"
+  },
+  {
+    "id": "H5",
+    "name": "日内振幅收缩信号",
+    "category": "volatility",
+    "time_horizon": "short(1-5d)",
+    "description": "5日滚动(high-low)/close均值相对于20日历史振幅的z-score。振幅持续收缩（低z-score）往往预示方向性突破，是经典的布林带收口形态；振幅突然扩张则捕捉波动率爆发前的做多机会。",
+    "key_operators": [
+      "div",
+      "sub",
+      "ts_mean",
+      "ts_zscore"
+    ],
+    "fields_used": [
+      "high",
+      "low",
+      "close"
+    ],
+    "expected_mechanism": "A股涨跌停板制度下，振幅收缩至极低水平后，一旦突破方向确立，资金快速跟进导致振幅急剧扩张；低振幅期往往是主力建仓/洗盘阶段，随后的振幅扩张伴随方向性行情"
+  },
+  {
+    "id": "H6",
+    "name": "波动率加速变化因子",
+    "category": "volatility",
+    "time_horizon": "medium(5-20d)",
+    "description": "5日收益率标准差与20日收益率标准差的比值。比值大于1表明近期波动率显著高于历史水平（波动率扩张），通常伴随主力资金介入；结合cs_rank做截面排序，筛选全市场中波动率相对变化最大的股票。",
+    "key_operators": [
+      "ts_std",
+      "div",
+      "cs_rank",
+      "ts_ret"
+    ],
+    "fields_used": [
+      "close"
+    ],
+    "expected_mechanism": "波动率突然上升是机构资金介入或重要信息释放的信号；A股市场中，波动率从低位快速扩张往往预示行情启动，而截面上波动率变化最显著的股票具有最强的资金关注度，短期内更容易产生超额收益"
+  },
+  {
+    "id": "H7",
+    "name": "换手率趋势动量",
+    "category": "liquidity",
+    "time_horizon": "medium(5-20d)",
+    "description": "换手率的10日均值相对于30日均值的比值，捕捉流动性趋势。换手率持续上升（10日均值显著高于30日均值）表明股票受到越来越多的关注，流动性改善往往先于价格上涨。",
+    "key_operators": [
+      "ts_mean",
+      "div",
+      "ts_rank",
+      "cs_rank"
+    ],
+    "fields_used": [
+      "turnover",
+      "close"
+    ],
+    "expected_mechanism": "机构调研和北向资金进入一只股票时，换手率会持续温和上升（区别于短期爆炒的突然高换手）；流动性改善降低了大资金进出的冲击成本，吸引更多资金进入，形成正反馈；10日/30日换手率比值的截面排序有效筛选出资金持续流入的标的"
+  },
+  {
+    "id": "H8",
+    "name": "流动性冲击反转",
+    "category": "liquidity",
+    "time_horizon": "short(1-5d)",
+    "description": "成交额相对于过去20日均值的偏离度（amount z-score）与当日收益率方向的交叉信号。放量下跌（大成交额+负收益率）是典型的流动性冲击，随后倾向于价格修复；缩量上涨则是虚涨信号，预示回调。",
+    "key_operators": [
+      "ts_zscore",
+      "ts_ret",
+      "mul",
+      "sign",
+      "cs_rank"
+    ],
+    "fields_used": [
+      "amount",
+      "close"
+    ],
+    "expected_mechanism": "流动性冲击（大成交量卖出）常由被动减仓、清盘、质押爆仓等非信息交易驱动，造成价格过度下跌；市场做市商和套利者会在冲击后提供流动性；A股中ETF申赎引起的被动抛售是典型流动性冲击来源，价格修复通常在1-3个交易日内完成"
+  },
+  {
+    "id": "H9",
+    "name": "量价背离因子",
+    "category": "volume",
+    "time_horizon": "medium(5-20d)",
+    "description": "价格10日收益率与成交量10日变化率之差的负值。价涨量缩（收益率高但成交量萎缩）是弱势上涨信号，预示缺乏资金支撑的虚涨将回调；价跌量增则是超跌信号，大量换手后空头力量衰竭。",
+    "key_operators": [
+      "ts_ret",
+      "ts_delta",
+      "sub",
+      "cs_rank",
+      "log"
+    ],
+    "fields_used": [
+      "close",
+      "volume"
+    ],
+    "expected_mechanism": "量价背离是A股技术分析核心规律：主力拉升时需要成交量配合，无量上涨说明主力未介入或正在出货；价格下跌伴随成交量持续放大是筹码换手的信号，当抛压充分释放后，价格趋于企稳反弹"
+  },
+  {
+    "id": "H10",
+    "name": "量能趋势确认因子",
+    "category": "volume",
+    "time_horizon": "short(1-5d)",
+    "description": "过去5日收益率与成交量变化率的相关性（量价相关性）。高正相关表明量价同步（趋势确认），负相关表明量价背离（趋势弱化）。截面上筛选量价正相关最强的股票做多。",
+    "key_operators": [
+      "ts_corr",
+      "ts_ret",
+      "ts_delta",
+      "cs_rank"
+    ],
+    "fields_used": [
+      "close",
+      "volume"
+    ],
+    "expected_mechanism": "量价正相关说明资金的积极参与配合了价格趋势，是机构资金主动建仓的信号；A股游资和机构在拉升时往往先放量试盘，量能的持续配合是趋势延续的必要条件；量价背离则是趋势衰竭的早期预警"
+  },
+  {
+    "id": "H11",
+    "name": "隔夜缺口方向因子",
+    "category": "microstructure",
+    "time_horizon": "short(1-5d)",
+    "description": "今日开盘价相对于昨日收盘价的跳空缺口（open/delay(close,1)-1），取10日均值。持续向上跳空表明隔夜消息面持续正面，机构隔夜下单积累；反之亦然。A股盘前集合竞价包含大量信息。",
+    "key_operators": [
+      "ts_delay",
+      "div",
+      "sub",
+      "ts_mean",
+      "cs_rank"
+    ],
+    "fields_used": [
+      "open",
+      "close"
+    ],
+    "expected_mechanism": "A股隔夜跳空反映了盘后信息（公告、海外市场、政策）的消化程度；持续向上的隔夜缺口说明机构资金在盘前持续增仓，这类机构行为具有惯性；集合竞价的价格发现效率在A股中相对较低，隔夜缺口方向有短期延续性"
+  },
+  {
+    "id": "H12",
+    "name": "上影线压力因子",
+    "category": "microstructure",
+    "time_horizon": "short(1-5d)",
+    "description": "上影线比例 = (high - max(open,close)) / (high - low)，取5日均值的负值。上影线持续偏大说明股价每日冲高后遭到抛压，多头无法守住高位；下影线偏大（买盘承接强）则是正向信号。结合涨跌停板效应，接近涨停后回落的上影线信号更强。",
+    "key_operators": [
+      "sub",
+      "div",
+      "ts_mean",
+      "cs_rank",
+      "abs"
+    ],
+    "fields_used": [
+      "open",
+      "high",
+      "low",
+      "close"
+    ],
+    "expected_mechanism": "A股T+1制度下，日内做多容易而隔夜持仓有风险，投资者倾向于日内高点减仓；持续大上影线反映做空力量在高位的承接，是主力出货的技术形态；下影线大则体现护盘或抄底行为，是资金托底信号"
+  },
+  {
+    "id": "H13",
+    "name": "截面相对强弱动量",
+    "category": "cross_sectional",
+    "time_horizon": "medium(5-20d)",
+    "description": "个股20日收益率在全市场截面上的排名（cs_rank），减去60日收益率截面排名，捕捉近期相对强度的加速变化。近期排名显著高于中期排名的股票，说明在相对强度上出现加速，是资金集中流入的信号。",
+    "key_operators": [
+      "ts_ret",
+      "cs_rank",
+      "sub",
+      "ts_delay"
+    ],
+    "fields_used": [
+      "close"
+    ],
+    "expected_mechanism": "截面动量加速效应：A股板块轮动节奏快，当某只股票的相对排名从中等快速跃升至前列时，往往是资金从其他板块切换流入的开始；cs_rank的截面排名自动消除市场整体涨跌影响，纯粹度量相对强度变化"
+  },
+  {
+    "id": "H14",
+    "name": "低估值反转因子（EP+BP复合）",
+    "category": "valuation",
+    "time_horizon": "long(20-60d)",
+    "description": "盈利收益率(EP=1/pe_ttm)与账面收益率(BP=1/pb)的截面排名均值。双重低估值（高EP且高BP）的股票，在机构价值投资策略和指数再平衡时往往获得买入支撑，具有均值回归潜力。",
+    "key_operators": [
+      "div",
+      "cs_rank",
+      "add",
+      "ts_mean"
+    ],
+    "fields_used": [
+      "pe_ttm",
+      "pb"
+    ],
+    "expected_mechanism": "价值因子在A股长期有效：低估值股票提供安全边际，机构持仓偏向低PE/低PB的基本面支撑标的；北向资金偏好低估值蓝筹股，定期的指数再平衡带来系统性买入；EP和BP的复合排名比单一指标更稳健，降低行业偏差"
+  },
+  {
+    "id": "H15",
+    "name": "估值-动量复合质量因子",
+    "category": "value_momentum",
+    "time_horizon": "medium(5-20d)",
+    "description": "低估值（低PE截面排名）与中期价格动量（20日收益率截面排名）的乘积得分。同时满足低估值+上涨动量的股票是'价值加速'组合：估值提供安全边际，动量提供催化剂。单独的低估值可能是价值陷阱，叠加动量确认则大幅提升胜率。",
+    "key_operators": [
+      "ts_ret",
+      "cs_rank",
+      "div",
+      "mul",
+      "sub"
+    ],
+    "fields_used": [
+      "close",
+      "pe_ttm",
+      "float_mv"
+    ],
+    "expected_mechanism": "价值陷阱规避：纯低估值股票可能因业绩持续恶化而便宜（价值陷阱），叠加正向价格动量确认市场已开始重新定价，说明催化剂（业绩改善、行业复苏、资金关注）已出现；流通市值加入控制规模偏差，确保因子在中大盘股中同样有效"
+  }
+]
